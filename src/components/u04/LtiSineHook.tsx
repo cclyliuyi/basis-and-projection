@@ -13,6 +13,12 @@ import { LinkedToken, MathTex } from '../MathTex';
 
 const H_LEN = 24;
 
+function evalWave(kind: InputWaveKind, phase: number): number {
+  if (kind === 'sine') return Math.cos(phase);
+  if (kind === 'square') return Math.sin(phase) >= 0 ? 1 : -1;
+  return (2 / Math.PI) * Math.asin(Math.sin(phase));
+}
+
 export const LtiSineHook: React.FC = () => {
   const [impulseKey, setImpulseKey] = useState<ImpulseKey>('expDecay');
   const [customH, setCustomH] = useState<number[]>(() => makeImpulseResponse('expDecay', H_LEN));
@@ -150,29 +156,64 @@ export const LtiSineHook: React.FC = () => {
     ctx3.fill();
     ctx3.restore();
 
-    // 3. 输入 vs 输出波形
+    // 3. 输入 vs 输出波形（自适应视窗 + 640 点高密过采样，避免高频折线锯齿与假拍频）
     const hWave = 170;
     const wFull = c2.parentElement?.clientWidth || width;
     const ctx2 = setupHiDPICanvas(c2, wFull, hWave);
     const r2 = makeRect(wFull, hWave, { l: 44, r: 16, t: 28, b: 26 });
-    const maxY = Math.max(1.25, ...sim.output.slice(40).map(Math.abs)) * 1.15;
-    const mx2 = linearScale([40, 179], [r2.left, r2.right]);
+    const tStart = 40;
+    const span = Math.min(139, Math.max(24, Math.round((8 * 2 * Math.PI) / Math.max(0.08, omega))));
+    const tEnd = tStart + span;
+    const samples = 640;
+    const ts: number[] = [];
+    const denseIn: number[] = [];
+    const denseOut: number[] = [];
+    for (let i = 0; i <= samples; i++) {
+      const t = tStart + (span * i) / samples;
+      ts.push(t);
+      denseIn.push(evalWave(waveKind, omega * t));
+      let acc = 0;
+      for (let k = 0; k < h.length; k++) {
+        acc += h[k] * evalWave(waveKind, omega * (t - k));
+      }
+      denseOut.push(acc);
+    }
+    const maxY = Math.max(1.25, ...denseOut.map(Math.abs)) * 1.15;
+    const mx2 = linearScale([tStart, tEnd], [r2.left, r2.right]);
     const my2 = linearScale([-maxY, maxY], [r2.bottom, r2.top]);
     if (activeToken === 'x' || activeToken === 'y') {
       ctx2.fillStyle = activeToken === 'x' ? 'rgba(37, 99, 235, 0.06)' : 'rgba(5, 150, 105, 0.06)';
       ctx2.fillRect(r2.left, r2.top, r2.width, r2.height);
     }
     drawGridAndAxes(ctx2, r2, mx2, my2, {
-      xTicks: [{ value: 40, label: '40' }, { value: 110, label: '110' }, { value: 179, label: '179' }],
+      xTicks: [
+        { value: tStart, label: String(tStart) },
+        { value: Math.round((tStart + tEnd) / 2), label: String(Math.round((tStart + tEnd) / 2)) },
+        { value: tEnd, label: String(tEnd) },
+      ],
       yTicks: [{ value: -1, label: '-1' }, { value: 0, label: '0' }, { value: 1, label: '1' }],
       yLabel:
         waveKind === 'sine'
-          ? '正弦输入(蓝虚) vs 输出(绿实)：永远还是纯正弦！'
-          : '非正弦输入(蓝虚) vs 输出(绿实)：棱角被揉歪变形了！',
+          ? `正弦输入(蓝虚) vs 输出(绿实)${span <= 60 ? ' · 圆点为整数采样 n' : ''}：永远还是纯正弦！`
+          : `非正弦输入(蓝虚) vs 输出(红实)${span <= 60 ? ' · 圆点为整数采样 n' : ''}：棱角被揉歪变形了！`,
     });
-    const xs = Array.from({ length: 140 }, (_, i) => i + 40);
-    drawCurve(ctx2, xs, sim.input.slice(40), mx2, my2, COLORS.signal, { lineWidth: activeToken === 'x' ? 2.8 : 1.7, dashed: true });
-    drawCurve(ctx2, xs, sim.output.slice(40), mx2, my2, waveKind === 'sine' ? COLORS.proj : COLORS.error, { lineWidth: activeToken === 'y' ? 3 : 2.3 });
+    drawCurve(ctx2, ts, denseIn, mx2, my2, COLORS.signal, { lineWidth: activeToken === 'x' ? 2.8 : 1.7, dashed: true });
+    drawCurve(ctx2, ts, denseOut, mx2, my2, waveKind === 'sine' ? COLORS.proj : COLORS.error, { lineWidth: activeToken === 'y' ? 3 : 2.3 });
+    if (span <= 60) {
+      ctx2.save();
+      for (let n = tStart; n <= tEnd; n++) {
+        const px = mx2(n);
+        ctx2.fillStyle = COLORS.signal;
+        ctx2.beginPath();
+        ctx2.arc(px, my2(sim.input[n]), 2.4, 0, Math.PI * 2);
+        ctx2.fill();
+        ctx2.fillStyle = waveKind === 'sine' ? COLORS.proj : COLORS.error;
+        ctx2.beginPath();
+        ctx2.arc(px, my2(sim.output[n]), 2.4, 0, Math.PI * 2);
+        ctx2.fill();
+      }
+      ctx2.restore();
+    }
   }, [h, sim, freqCurve, omega, gain, waveKind, isCustom, activeToken, width]);
 
   return (
