@@ -14,13 +14,14 @@ import { COLORS, drawCurve, drawGridAndAxes, linearScale, makeRect, setupHiDPICa
 import { AudioABPlayer, drawRgbImageToCanvas, ImageCompareCurtain } from '../../viz/MediaCompare';
 import { useContainerWidth } from '../../viz/useContainerWidth';
 import { MathTex } from '../MathTex';
+import { QuantumCollapseDividerLab } from './AiFrontierPanels';
 
 interface CrossDomainTheaterViewProps {
   onNavigateChapter: (id: string) => void;
   onNavigateAnchor: (chapterId: string, anchorId: string) => void;
 }
 
-type ExhibitId = 'sh' | 'fourier' | 'dft' | 'standing' | 'inner' | 'svd';
+type ExhibitId = 'sh' | 'fourier' | 'dft' | 'standing' | 'inner' | 'svd' | 'quantum';
 
 const EXHIBITS: { id: ExhibitId; label: string; basisName: string; chapters: string[] }[] = [
   { id: 'sh', label: '⚛ 原子轨道 ⇄ 📡 5G 天线', basisName: '球谐基', chapters: ['U07'] },
@@ -29,6 +30,7 @@ const EXHIBITS: { id: ExhibitId; label: string; basisName: string; chapters: str
   { id: 'standing', label: '🎸 吉他泛音 ⇄ 📦 量子能级', basisName: '驻波正弦基', chapters: ['U08'] },
   { id: 'inner', label: '🛰 GPS 捕星 ⇄ 🔬 量子测量', basisName: '正交内积', chapters: ['U01', 'U02'] },
   { id: 'svd', label: '🌃 夜景降噪 ⇄ 🎬 电影推荐', basisName: '奇异值 SVD 基', chapters: ['U10'] },
+  { id: 'quantum', label: '📡 经典读数 ⇄ 🎲 量子坍缩 & Hadamard', basisName: '90%同构与10%分水岭', chapters: ['U01', 'U15'] },
 ];
 
 export const CrossDomainTheaterView: React.FC<CrossDomainTheaterViewProps> = ({
@@ -430,6 +432,8 @@ export const CrossDomainTheaterView: React.FC<CrossDomainTheaterViewProps> = ({
               <div className="shock-callout"><strong>震撼同构：</strong>一张照片是「行×列像素亮度矩阵」，一个视频网站是「用户×电影评分矩阵」——SVD 压根不在乎里面装的是光子还是人情世故，只看哪几个方向奇异值最大！</div>
             </>
           )}
+
+          {active === 'quantum' && <QuantumCollapseDividerLab />}
         </div>
       </div>
     </div>

@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Circle, Lightbulb, Scale, Search } from 'lucide-react';
 import { CHAPTER_GUIDES } from '../data/chapterGuides';
 import { FAILURE_RESOLUTIONS } from '../data/failureResolutions';
+import { useStudyStore } from '../state/studyStore';
 import { MathTex } from './MathTex';
+import { AiEraChapterSuite } from './AiNativeBlocks';
+import { ChapterGlossaryBar, PredictBetCard } from './PedagogyBlocks';
 
 interface RibbonProps {
   chapterId: string;
@@ -16,51 +19,56 @@ export const ChapterContextRibbon: React.FC<RibbonProps> = ({ chapterId, onNavig
   const { from, iso, next } = guide.bridge;
 
   return (
-    <nav className="context-ribbon" aria-label="章节知识关联">
-      <div className="context-col">
-        <div className="context-label from"><ArrowLeft size={12} /> 承接前情</div>
-        <div className="context-text">{from.text}</div>
-        {from.chapterId && (
-          <button type="button" className="context-jump-btn" onClick={() => onNavigateChapter(from.chapterId!)}>
-            回看 {from.chapterId}
-          </button>
-        )}
-      </div>
-      <div className="context-col iso-col">
-        <div className="context-label iso">⇄ 跨域共基</div>
-        <div className="context-text">{iso}</div>
-      </div>
-      <div className="context-col">
-        <div className="context-label next">下一站伏笔 <ArrowRight size={12} /></div>
-        <div className="context-text">{next.text}</div>
-        {next.chapterId && (
-          <button type="button" className="context-jump-btn next-btn" onClick={() => onNavigateChapter(next.chapterId!)}>
-            预告 {next.chapterId}
-          </button>
-        )}
-      </div>
-    </nav>
+    <>
+      <nav className="context-ribbon" aria-label="章节知识关联">
+        <div className="context-col">
+          <div className="context-label from"><ArrowLeft size={12} /> 承接前情</div>
+          <div className="context-text">{from.text}</div>
+          {from.chapterId && (
+            <button type="button" className="context-jump-btn" onClick={() => onNavigateChapter(from.chapterId!)}>
+              回看 {from.chapterId}
+            </button>
+          )}
+        </div>
+        <div className="context-col iso-col">
+          <div className="context-label iso">⇄ 跨域共基</div>
+          <div className="context-text">{iso}</div>
+        </div>
+        <div className="context-col">
+          <div className="context-label next">下一站伏笔 <ArrowRight size={12} /></div>
+          <div className="context-text">{next.text}</div>
+          {next.chapterId && (
+            <button type="button" className="context-jump-btn next-btn" onClick={() => onNavigateChapter(next.chapterId!)}>
+              预告 {next.chapterId}
+            </button>
+          )}
+        </div>
+      </nav>
+      <ChapterGlossaryBar chapterId={chapterId} />
+    </>
   );
 };
 
 /** 带着问题拉滑块：3 步对照实验导览 + 核心概念 A vs B 对比研究表 */
 export const GuidedContrastCard: React.FC<{ chapterId: string }> = ({ chapterId }) => {
   const guide = CHAPTER_GUIDES[chapterId];
+  const { state: studyState, toggleContrastTask } = useStudyStore();
   const [tab, setTab] = useState<'tasks' | 'compare'>('tasks');
-  const [done, setDone] = useState<boolean[]>([false, false, false]);
   const [revealed, setRevealed] = useState<boolean[]>([false, false, false]);
 
   if (!guide) return null;
+  const done = studyState.contrastTasksDone[chapterId] ?? [false, false, false];
   const doneCount = done.filter(Boolean).length;
   const allRevealed = revealed.every(Boolean);
 
-  const toggleDone = (idx: number) =>
-    setDone((prev) => prev.map((v, i) => (i === idx ? !v : v)));
+  const toggleDone = (idx: number) => toggleContrastTask(chapterId, idx);
   const toggleReveal = (idx: number) =>
     setRevealed((prev) => prev.map((v, i) => (i === idx ? !v : v)));
 
   return (
-    <div className="guided-contrast-card">
+    <>
+      <PredictBetCard chapterId={chapterId} />
+      <div className="guided-contrast-card">
       <div className="guided-contrast-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="guided-badge"><Lightbulb size={12} /> 边玩边对比</span>
@@ -148,6 +156,7 @@ export const GuidedContrastCard: React.FC<{ chapterId: string }> = ({ chapterId 
         </div>
       )}
     </div>
+    </>
   );
 };
 
@@ -189,7 +198,8 @@ export const FailureResolutionDrawer: React.FC<{
   if (!res) return null;
 
   return (
-    <div className="resolution-drawer" id={`${chapterId.toLowerCase()}-resolution`}>
+    <>
+      <div className="resolution-drawer" id={`${chapterId.toLowerCase()}-resolution`}>
       <button
         type="button"
         className="resolution-trigger"
@@ -242,5 +252,7 @@ export const FailureResolutionDrawer: React.FC<{
         </div>
       )}
     </div>
+    <AiEraChapterSuite chapterId={chapterId} />
+    </>
   );
 };

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { simulateMicrowaveOven, simulateNotchHowl } from '../../math/everydayCases';
-import { computeNoisyPhotoSvd, reconstructPhotoSvd, synthesizeKtvAudio } from '../../math/mediaLab';
+import { computeNoisyPhotoSvd, reconstructPhotoSvd, synthesizeKtvAudio, type RgbImage } from '../../math/mediaLab';
 import { COLORS, drawCurve, drawGridAndAxes, linearScale, makeRect, setupHiDPICanvas } from '../../viz/canvas2d';
 import { AudioABPlayer, ImageCompareCurtain } from '../../viz/MediaCompare';
+import { UserPhotoPicker } from '../../viz/UserMediaInputs';
 import { useContainerWidth } from '../../viz/useContainerWidth';
 
 /** U08：微波炉 2.45 GHz 驻波热点与转盘均匀化 */
@@ -116,15 +117,16 @@ export const U09CaseLab: React.FC = () => {
   );
 };
 
-/** U10：SVD 低秩彩色图像去噪（36×36 全彩 + 卷帘对比 + 奇异值谱） */
+/** U10：SVD 低秩彩色图像去噪（36×36 全彩 + 卷帘对比 + 奇异值谱 + 自有照片上传） */
 export const U10CaseLab: React.FC = () => {
   const [noise, setNoise] = useState<number>(0.15);
   const [rankK, setRankK] = useState<number>(6);
   const [compareClean, setCompareClean] = useState<boolean>(false);
+  const [customPhoto, setCustomPhoto] = useState<RgbImage | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const svRef = useRef<HTMLCanvasElement>(null);
   const width = useContainerWidth(wrapRef, 860);
-  const cache = useMemo(() => computeNoisyPhotoSvd(noise, 202610, 36), [noise]);
+  const cache = useMemo(() => computeNoisyPhotoSvd(noise, 202610, 36, customPhoto ?? undefined), [noise, customPhoto]);
   const res = useMemo(() => reconstructPhotoSvd(cache, rankK), [cache, rankK]);
 
   useEffect(() => {
@@ -156,9 +158,17 @@ export const U10CaseLab: React.FC = () => {
           <span className="lab-badge case-badge">每日实用 · 夜景拍照</span>
           <h4 className="lab-title">低秩 SVD 彩色夜景降噪：扔掉尾部小奇异值，杂色雪花瞬间消失！</h4>
         </div>
-        <button type="button" className="lab-btn" onClick={() => setCompareClean((v) => !v)}>
-          {compareClean ? '改与夜拍噪点图比' : '改与无噪原图比'}
-        </button>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <UserPhotoPicker
+            targetSize={36}
+            hasCustom={customPhoto !== null}
+            onSelectImage={(img) => setCustomPhoto(img)}
+            onReset={() => setCustomPhoto(null)}
+          />
+          <button type="button" className="lab-btn" onClick={() => setCompareClean((v) => !v)}>
+            {compareClean ? '改与夜拍噪点图比' : '改与无噪原图比'}
+          </button>
+        </div>
       </div>
       <div className="lab-body" ref={wrapRef}>
         <div className="lab-controls">

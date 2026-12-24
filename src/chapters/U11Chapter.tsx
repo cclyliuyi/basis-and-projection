@@ -45,13 +45,23 @@ export const U11Chapter: React.FC<U11ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 先玩一台频闪仪：亲眼看车轮倒转与冻住</h2>
-        <p>切到「7 FPS」和「8 FPS」感受采样率太低时脑补出的假动作，再切到「20 FPS」看采样跨过 Nyquist 门槛后的真相。</p>
+        <p>
+          欢迎来到第四幕！前三幕我们在优雅的连续积分和理想矩阵里畅游，但只要你想把算法装进手机芯片、雷达处理器或电脑仿真软件，就必须迈过一道铁门槛：<strong>计算机装不下无穷多个连续点，它只能每隔一小段时间（或一小段距离）咔嚓拍一张离散快照。</strong>
+        </p>
+        <p>
+          直觉很容易骗你说：“每隔 <MathTex tex="T_{\mathrm{s}}" /> 秒才采一个点，中间没看的那段波形岂不是永远丢掉了？”
+          先别急着下结论！在下面的频闪仪实验里，车轮正以每秒 8 圈高速顺时针飞转。你先切到「7 FPS」和「8 FPS」，看看快照拍太慢时眼睛是怎么被骗出“倒转”假象的；再切到「20 FPS」，体会跨过某条神秘门槛后，离散快照为什么就能锁死真实运动：
+        </p>
       </section>
 
       <WagonWheelHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 泊松求和：为什么采样点就是 sinc 基系数？</h2>
+        <p>
+          为什么只要波形抖动得不算太快（最高频率不超过采样率的一半，即带限信号），离散的几个点就能<strong>一滴信息都不漏地还原出整条连续光滑曲线</strong>？
+          用我们第一幕学的“基函数与正交投影”眼光一看，窗户纸一捅就破：在带限函数组成的小天地里，<strong>平移的 <MathTex tex="\mathrm{sinc}" /> 函数族恰好是一套标准正交基，而你在每个时刻采到的电压数值 <MathTex tex="f(nT_{\mathrm{s}})" />，分毫不差就是这套正交基上的投影坐标！</strong>
+        </p>
       </section>
 
       <ProofBox title="泊松求和与移位 sinc 正交基重建（零跳步）">
@@ -95,6 +105,10 @@ export const U11Chapter: React.FC<U11ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效实验室：非带限阶跃与抗混叠预滤波</h2>
+        <p>
+          采样定理最容易让人栽跟头的地方，是忘了它头顶悬着四个大字前提：<strong>“严格带限”</strong>。
+          真实世界里的方波跳变、开关毛刺、衣服上的细密条纹，频谱尾巴拖得老长。如果你不做任何处理就直接送进 ADC 采样，超标的高频并不会体面地消失，而是折叠回来<strong>乔装打扮成低频假信号</strong>混进真信号里，事后神仙也拆不出来！下面亲手开关“抗混叠前置低通滤波器”，看为什么这一刀必须在采样之前切下去：
+        </p>
       </section>
 
       <AliasingFailureLab />

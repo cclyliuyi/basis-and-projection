@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { type MagPhaseMode, synthesizeMagPhaseMix } from '../../math/contrastLabs';
+import type { RgbImage } from '../../math/mediaLab';
 import { COLORS, setupHiDPICanvas } from '../../viz/canvas2d';
+import { UserPhotoPicker } from '../../viz/UserMediaInputs';
 import { useContainerWidth } from '../../viz/useContainerWidth';
 import { MathTex } from '../MathTex';
 
-const SIZE = 24;
+const SIZE = 32;
 
 function drawGrayGrid(canvas: HTMLCanvasElement, data: number[], size: number, title: string, accent: string) {
   const w = canvas.parentElement?.clientWidth || 240;
@@ -41,6 +43,7 @@ export const PhaseVsMagLab: React.FC = () => {
   const [mode, setMode] = useState<MagPhaseMode>('swapAB');
   const [phaseNoiseDeg, setPhaseNoiseDeg] = useState<number>(0);
   const [magFlatten, setMagFlatten] = useState<number>(0);
+  const [customGrayA, setCustomGrayA] = useState<number[] | null>(null);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const aRef = useRef<HTMLCanvasElement>(null);
@@ -48,13 +51,21 @@ export const PhaseVsMagLab: React.FC = () => {
   const rRef = useRef<HTMLCanvasElement>(null);
   const width = useContainerWidth(wrapRef, 860);
 
+  const handleCustomPhoto = (img: RgbImage) => {
+    const gray = new Array<number>(SIZE * SIZE);
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      gray[i] = 0.299 * img.data[i * 3] + 0.587 * img.data[i * 3 + 1] + 0.114 * img.data[i * 3 + 2];
+    }
+    setCustomGrayA(gray);
+  };
+
   const mix = useMemo(
-    () => synthesizeMagPhaseMix(mode, phaseNoiseDeg, magFlatten, SIZE),
-    [mode, phaseNoiseDeg, magFlatten],
+    () => synthesizeMagPhaseMix(mode, phaseNoiseDeg, magFlatten, SIZE, customGrayA ?? undefined),
+    [mode, phaseNoiseDeg, magFlatten, customGrayA],
   );
 
   useEffect(() => {
-    if (aRef.current) drawGrayGrid(aRef.current, mix.imgA, mix.size, '原图 A（房子轮廓）', '#3b82f6');
+    if (aRef.current) drawGrayGrid(aRef.current, mix.imgA, mix.size, customGrayA ? '原图 A（你的自选照片）' : '原图 A（房子轮廓）', '#3b82f6');
     if (bRef.current) drawGrayGrid(bRef.current, mix.imgB, mix.size, '参考图 B（十字靶）', '#f59e0b');
     if (rRef.current) {
       const label =
@@ -96,6 +107,13 @@ export const PhaseVsMagLab: React.FC = () => {
           <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setMode('origA'); setPhaseNoiseDeg(120); setMagFlatten(0); }}>
             打乱相位 120° (画面秒变雪花 ⚠)
           </button>
+          <UserPhotoPicker
+            targetSize={SIZE}
+            hasCustom={customGrayA !== null}
+            onSelectImage={handleCustomPhoto}
+            onReset={() => setCustomGrayA(null)}
+            label="传你的自拍当图 A！"
+          />
         </div>
 
         <div className="formula-bar">

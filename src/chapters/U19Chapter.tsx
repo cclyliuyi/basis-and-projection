@@ -41,12 +41,23 @@ export const U19Chapter: React.FC<U19ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 拖拽解直线：感受 L¹ 菱形尖角的稀疏魔法</h2>
+        <p>
+          走到倒数第二讲，我们要见证一场真正激动人心的“大会师”：前四幕的物理方程、采样定理、加权余量法，和第五幕的优化与神经网络撞在一起，直接擦出了当今 AI for Science 与智能成像最耀眼的三朵火花——<strong>压缩感知（CS）、物理信息神经网络（PINN）与傅里叶神经算子（FNO）</strong>。
+        </p>
+        <p>
+          先看第一个奇迹：在 U11 我们刚被 Nyquist 采样定律教做人——“采样点数少于未知数个数时，方程欠定有无穷多组解，常规恢复必混叠”。
+          可为什么医院做核磁共振（MRI）只扫 25% 的数据就能拼出毫发毕现的大脑切片？奥秘在于：真实信号在好基（比如小波基）下<strong>绝大多数坐标本来就是 0（高度稀疏）</strong>！
+          在下面二维平面上，蓝线代表满足测量方程的所有无穷多组解。你看看代表 <MathTex tex="\mathrm{L}^2" /> 能量的<strong>圆球</strong>膨胀过去，是不是总切在斜线半腰（两个坐标全非零，把能量摊成一团浆糊）？而代表 <MathTex tex="\mathrm{L}^1" /> 绝对值和的<strong>菱形</strong>浑身长在坐标轴上的尖角——一膨胀过去，十有八九<strong>拿坐标轴上的尖角先撞上蓝线</strong>，当场把另一个冗余变量精准拍成 0！拖动直线斜率亲手验证这颗几何心脏：
+        </p>
       </section>
 
       <L1DiamondHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 两条核心证明：L¹ 稀疏 &amp; PINN ≡ 配点法</h2>
+        <p>
+          再把外衣剥开看另外两大顶流：所谓 <strong>PINN（物理信息神经网络）</strong>，无非是在 U12 的加权余量法里，把“试探基”换成了 U17 的神经网络 <MathTex tex="u_{\boldsymbol{\theta}}(x)" />，把“检验基”选成了撒在空间各处的狄拉克采样针 <MathTex tex="\delta(x-x_c)" />（即<strong>配点加权余量法</strong>）！而 <strong>FNO（傅里叶神经算子）</strong>则是每层先做一次 U04 的 FFT 跳进频域，只在低频截断基上乘一个可学习矩阵再逆变换回来——因为低频傅里叶模态不绑死具体网格点数，所以它在粗糙的 32×32 网格上学完物理规律，直接就能在 256×256 超细网格上零成本推理！
+        </p>
       </section>
 
       <ProofBox title="为什么 L¹ 最小化必然命中稀疏尖角 &amp; PINN ≡ 配点加权余量法">
@@ -67,6 +78,9 @@ export const U19Chapter: React.FC<U19ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 压缩感知欠采样恢复与非稀疏失效测试</h2>
+        <p>
+          在下面的实验台里，只用远低于 Nyquist 门槛的随机采样点，对比蓝色 <MathTex tex="\mathrm{L}^2" /> 最小能量解（满屏杂波伪影）与绿色 <MathTex tex="\mathrm{L}^1" /> 稀疏恢复解（分毫不差抓回隐藏窄脉冲）；接着故意把稀疏度破坏掉（让大多数基系数都非零），亲眼看看压缩感知的魔法在什么时候立刻失效：
+        </p>
       </section>
 
       <GuidedContrastCard chapterId="U19" />

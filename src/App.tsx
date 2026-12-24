@@ -1,10 +1,12 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { BookOpen, Brain, Compass, Layers, Menu, Network, X, Zap } from 'lucide-react';
+import { BookOpen, Brain, Check, Compass, Layers, Link2, Menu, Network, Search, X, Zap } from 'lucide-react';
+import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { BasisCardsView } from './components/GlobalViews/BasisCardsView';
 import { ChapterRoadmapPlaceholder } from './components/GlobalViews/ChapterRoadmapPlaceholder';
 import { IsomorphismGraphView } from './components/GlobalViews/IsomorphismGraphView';
 import { PlaybookView } from './components/GlobalViews/PlaybookView';
 import { ACTS, CHAPTERS } from './data/curriculum';
+import { formatHashRoute, parseHashRoute, useStudyStore, type ViewMode } from './state/studyStore';
 
 const U00PrefaceChapter = React.lazy(() => import('./chapters/U00PrefaceChapter').then((m) => ({ default: m.U00PrefaceChapter })));
 const U01Chapter = React.lazy(() => import('./chapters/U01Chapter').then((m) => ({ default: m.U01Chapter })));
@@ -34,8 +36,6 @@ const AiGeometrySuperLabView = React.lazy(() =>
   import('./components/GlobalViews/AiGeometrySuperLabView').then((m) => ({ default: m.AiGeometrySuperLabView })),
 );
 
-type ViewMode = 'reader' | 'cards' | 'playbook' | 'graph' | 'theater' | 'ai-lab';
-
 const ACT_CAPSTONES: Record<number, { chapterId: string; anchorId: string; title: string }> = {
   1: { chapterId: 'U03', anchorId: 'act1-capstone', title: '第 1 幕综合实验：图像通信链路' },
   2: { chapterId: 'U07', anchorId: 'act2-capstone', title: '第 2 幕综合实验：音视频与 3D' },
@@ -45,13 +45,58 @@ const ACT_CAPSTONES: Record<number, { chapterId: string; anchorId: string; title
 };
 
 export default function App() {
-  const [mode, setMode] = useState<ViewMode>('reader');
-  const [activeChapterId, setActiveChapterId] = useState<string>('U00');
-  const [pendingAnchor, setPendingAnchor] = useState<string | null>(null);
+  const initialRoute = typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { mode: 'reader' as ViewMode, chapterId: 'U00', anchorId: null };
+  const [mode, setMode] = useState<ViewMode>(initialRoute.mode);
+  const [activeChapterId, setActiveChapterId] = useState<string>(initialRoute.chapterId);
+  const [pendingAnchor, setPendingAnchor] = useState<string | null>(initialRoute.anchorId);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const { state: studyState, markChapterVisited, unlockedCardIds, exploredUnitCount } = useStudyStore();
 
   const activeChapter = CHAPTERS.find((c) => c.id === activeChapterId) ?? CHAPTERS[0];
+
+  // 记录已访问章节并自动解锁对应基函数身份证
+  useEffect(() => {
+    if (mode === 'reader') {
+      markChapterVisited(activeChapterId);
+    }
+  }, [mode, activeChapterId, markChapterVisited]);
+
+  // 同步 URL Hash，刷新页面与浏览器前进/后退不丢位置
+  useEffect(() => {
+    const targetHash = formatHashRoute(mode, activeChapterId, pendingAnchor);
+    if (window.location.hash !== targetHash && !pendingAnchor) {
+      window.history.replaceState(null, '', targetHash);
+    }
+  }, [mode, activeChapterId, pendingAnchor]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute(window.location.hash);
+      setMode(parsed.mode);
+      if (parsed.mode === 'reader') {
+        setActiveChapterId(parsed.chapterId);
+        setPendingAnchor(parsed.anchorId);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // 全局快捷键 Ctrl+K / Cmd+K 呼出秒搜
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -69,6 +114,7 @@ export default function App() {
     setActiveChapterId(id);
     setMode('reader');
     setSidebarOpen(false);
+    window.history.pushState(null, '', formatHashRoute('reader', id, null));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -77,6 +123,14 @@ export default function App() {
     setMode('reader');
     setSidebarOpen(false);
     setPendingAnchor(anchorId);
+    window.history.pushState(null, '', formatHashRoute('reader', chapterId, anchorId));
+  };
+
+  const copyShareUrl = () => {
+    const url = `${window.location.origin}${window.location.pathname}${formatHashRoute(mode, activeChapterId, null)}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopiedLink(true);
+    window.setTimeout(() => setCopiedLink(false), 1800);
   };
 
   useEffect(() => {
@@ -100,6 +154,7 @@ export default function App() {
   const switchMode = (next: ViewMode) => {
     setMode(next);
     setSidebarOpen(false);
+    window.history.pushState(null, '', formatHashRoute(next, activeChapterId, null));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -204,6 +259,42 @@ export default function App() {
               <X size={16} />
             </button>
           </div>
+
+          <div className="sidebar-quick-actions">
+            <button
+              type="button"
+              className="sidebar-search-trigger"
+              onClick={() => setSearchOpen(true)}
+              title="按 Ctrl+K 随时检索全书概念、黑话与实验台"
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Search size={13.5} /> 搜索概念 / 症状 / 实验
+              </span>
+              <kbd className="search-kbd">Ctrl K</kbd>
+            </button>
+
+            <div className="sidebar-progress-box">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5 }}>
+                <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  已探索 <strong>{exploredUnitCount}</strong>/20 讲 · 集卡 <strong>{unlockedCardIds.size}</strong>/16
+                </span>
+                <button
+                  type="button"
+                  className="share-mini-btn"
+                  onClick={copyShareUrl}
+                  title="复制当前章节或实验台的 GitHub Pages 直达链接"
+                >
+                  {copiedLink ? <><Check size={11} /> 已复制</> : <><Link2 size={11} /> 分享链接</>}
+                </button>
+              </div>
+              <div className="sidebar-progress-track">
+                <div
+                  className="sidebar-progress-fill"
+                  style={{ width: `${Math.min(100, (exploredUnitCount / 20) * 100)}%` }}
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="sidebar-modes">
@@ -269,6 +360,7 @@ export default function App() {
               <div className="act-label">{act.title}</div>
               {CHAPTERS.filter((c) => c.act === act.id).map((chapter) => {
                 const isActive = mode === 'reader' && activeChapterId === chapter.id;
+                const isVisited = studyState.visitedChapters.includes(chapter.id);
                 return (
                   <button
                     key={chapter.id}
@@ -278,6 +370,7 @@ export default function App() {
                   >
                     <span className="nav-code">{chapter.id}</span>
                     <span className="nav-title">{chapter.title}</span>
+                    {isVisited && <span className="visited-dot" title="已探索本讲" aria-label="已探索" />}
                   </button>
                 );
               })}
@@ -322,7 +415,41 @@ export default function App() {
                       ? 'AI 架构几何透视'
                       : '同构图谱'}
           </span>
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              onClick={() => setSearchOpen(true)}
+              aria-label="全局搜索"
+              title="搜索 (Ctrl+K)"
+            >
+              <Search size={16} />
+            </button>
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              onClick={copyShareUrl}
+              aria-label="复制分享链接"
+              title="复制直达链接"
+            >
+              {copiedLink ? <Check size={16} color="#059669" /> : <Link2 size={16} />}
+            </button>
+          </div>
         </header>
+
+        <GlobalSearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          onSelectTarget={(target) => {
+            if (target.mode !== 'reader') {
+              switchMode(target.mode);
+            } else if (target.chapterId && target.anchorId) {
+              navigateToAnchor(target.chapterId, target.anchorId);
+            } else if (target.chapterId) {
+              navigateChapter(target.chapterId);
+            }
+          }}
+        />
 
         <main className="main-area">
           {mode === 'reader' ? (

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, ArrowRight, Compass, Stethoscope } from 'lucide-react';
 import { BASIS_CARDS } from '../../data/basisCards';
 import { BLIND_TEST_CASES, PLAYBOOK_STEPS, RED_LIGHT_ROUTES } from '../../data/playbook';
+import { PlaybookSkillExporter } from '../AiNativeBlocks';
 
 interface PlaybookViewProps {
   onNavigateChapter: (id: string) => void;
@@ -29,6 +30,8 @@ export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter })
           遇到任何一门新课、一篇陌生论文或一个新工程系统，按下面 5 步依次解剖。
         </p>
       </header>
+
+      <PlaybookSkillExporter />
 
       {/* 五步卡片 */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 34 }}>

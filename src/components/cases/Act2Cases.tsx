@@ -5,10 +5,12 @@ import {
   renderShSphereRgb,
   synthesizeMusicalAudio,
   type AudioPreset,
+  type RgbImage,
   type SceneName,
 } from '../../math/mediaLab';
 import { COLORS, drawCurve, drawGridAndAxes, linearScale, makeRect, setupHiDPICanvas } from '../../viz/canvas2d';
 import { AudioABPlayer, ImageCompareCurtain } from '../../viz/MediaCompare';
+import { UserPhotoPicker } from '../../viz/UserMediaInputs';
 import { useContainerWidth } from '../../viz/useContainerWidth';
 
 const BAND_LABELS = ['60 Hz 低鼓', '250 Hz 贝斯', '1 kHz 人声', '4 kHz 明亮', '12 kHz 空气'];
@@ -173,12 +175,13 @@ export const U05CaseLab: React.FC = () => {
   );
 };
 
-/** U06：96×96 全彩色 JPEG 质量滑块压缩（卷帘对比 + 8×8 网格叠加） */
+/** U06：96×96 全彩色 JPEG 质量滑块压缩（卷帘对比 + 8×8 网格叠加 + 支持上传自有照片） */
 export const U06CaseLab: React.FC = () => {
   const [scene, setScene] = useState<SceneName>('citySunset');
+  const [customPhoto, setCustomPhoto] = useState<RgbImage | null>(null);
   const [quality, setQuality] = useState<number>(20);
   const [showGrid8, setShowGrid8] = useState<boolean>(true);
-  const res = useMemo(() => jpegCompressImage(scene, quality, 96), [scene, quality]);
+  const res = useMemo(() => jpegCompressImage(customPhoto ?? scene, quality, 96), [customPhoto, scene, quality]);
 
   return (
     <div className="lab-card case-card" id="u06-case">
@@ -187,9 +190,17 @@ export const U06CaseLab: React.FC = () => {
           <span className="lab-badge case-badge">每日实用 · 手机相册</span>
           <h4 className="lab-title">发微信/修图导出时拖动的「JPEG 质量滑块」，背后就是 8×8 DCT 量化表！</h4>
         </div>
-        <div className="seg-group">
-          <button type="button" className={`seg-btn ${scene === 'citySunset' ? 'active' : ''}`} onClick={() => setScene('citySunset')}>城市日落</button>
-          <button type="button" className={`seg-btn ${scene === 'stripeBoard' ? 'active' : ''}`} onClick={() => setScene('stripeBoard')}>条纹测试卡</button>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="seg-group">
+            <button type="button" className={`seg-btn ${!customPhoto && scene === 'citySunset' ? 'active' : ''}`} onClick={() => { setCustomPhoto(null); setScene('citySunset'); }}>城市日落</button>
+            <button type="button" className={`seg-btn ${!customPhoto && scene === 'stripeBoard' ? 'active' : ''}`} onClick={() => { setCustomPhoto(null); setScene('stripeBoard'); }}>条纹测试卡</button>
+          </div>
+          <UserPhotoPicker
+            targetSize={96}
+            hasCustom={customPhoto !== null}
+            onSelectImage={(img) => setCustomPhoto(img)}
+            onReset={() => setCustomPhoto(null)}
+          />
         </div>
       </div>
       <div className="lab-body">

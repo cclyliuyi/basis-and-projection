@@ -46,12 +46,22 @@ export const U14Chapter: React.FC<U14ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 亲手捏一只气球：左右拖动脉冲紫点</h2>
+        <p>
+          做工程久了，人人都遇到过甲方的“既要、又要”：做雷达的既要脉冲极短（看清两辆紧挨着的车），又要频谱极窄（看清车速多普勒且不占频宽）；做手机天线的既要天线塞进毫米级边框里，又要从低频到高频全频段驻波极佳。
+        </p>
+        <p>
+          遇到这种需求，新手会熬夜硬调参数调到怀疑人生；老手第一件事则是掏出纸笔算<strong>积分守恒天花板</strong>。就像手里捏着一只灌满水的橡皮气球：总水量被傅里叶变换的酉对称性死死焊住了，你把时间方向捏扁一分，频率方向就必定往外鼓出一分！按住下面左图的紫色手柄左右捏脉冲宽度，亲手感受这只永远捏不小的水气球：
+        </p>
       </section>
 
       <SqueezeBalloonHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 海森堡不确定性原理：三行分部积分就能证透！</h2>
+        <p>
+          很多科普书把量子力学的“海森堡不确定性原理”渲染得像某种不可理喻的神秘玄学。
+          今天你学完了 U01 的 Parseval 能量守恒和 U02 的 Cauchy–Schwarz 不等式，会惊讶地发现：<strong>它根本不需要任何额外假设，纯粹是“一对傅里叶变换基不可能在时域和频域同时缩成一根针”的初等微积分推论！</strong>看下面短短三步：
+        </p>
       </section>
 
       <ProofBox title="Cauchy–Schwarz + 分部积分完整证明 Δt · Δω ≥ 1/2">
@@ -71,6 +81,10 @@ export const U14Chapter: React.FC<U14ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 跨域深剖：悬停探测雷达模糊函数“只能挪不能灭”</h2>
+        <p>
+          既然总模糊体积（或总频谱泄漏能量）消灭不掉，那顶尖雷达和信号工程师靠什么吃饭？靠的是<strong>“精准搬家”</strong>！
+          切换下面的矩形脉冲、线性调频（LFM）和巴克码，盯紧右上角那个纹丝不动的“总体积仪表盘”——好波形只是把主峰脚下碍事的肥肉铲平，摊薄铺到远处低矮的旁瓣草坪上；下方的加窗实验室也是一样，用汉宁/Blackman 窗稍微放宽半格主瓣，就能换回旁瓣暴降 40 dB 的清净天空！
+        </p>
       </section>
 
       <GuidedContrastCard chapterId="U14" />
@@ -96,6 +110,10 @@ export const U14Chapter: React.FC<U14ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效与破局：小天线 Chu 极限与非 Foster 电路</h2>
+        <p>
+          每条物理天花板底下都刻着一行小字前提。电小天线的 Chu 极限和宽带匹配的 Bode–Fano 极限，靠的是<strong>“无源 + 线性 + 时不变 + 因果”</strong>四根柱子。
+          如果你在天线端口接上一个自带电池供电的有源负电容/负电感电路（非 Foster 电路），或者用高速电子开关做时变调制，相当于悄悄抽掉了“无源”或“时不变”这根柱子，带宽确实能跳出旧天花板——但宇宙依然公平，你立刻得在额外功耗、有源热噪声和极点起振风险（U09）上补交学费！
+        </p>
       </section>
 
       <ChuBodeFailureLab />

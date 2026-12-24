@@ -6,9 +6,11 @@ import { ArrowLeft, ArrowRight, Compass, Layers } from 'lucide-react';
 import { CollapsibleCard, ProofBox, QuestionLadder, type LadderQuestion } from '../components/ChapterBlocks';
 import { MathTex } from '../components/MathTex';
 import { CdmaWalshLab } from '../components/u15/CdmaWalshLab';
+import { QuantumCollapseDividerLab } from '../components/GlobalViews/AiFrontierPanels';
 import { FreehandWaveletLab } from '../components/u15/FreehandWaveletLab';
 import { TimeFreqZoomHook } from '../components/u15/TimeFreqZoomHook';
 import { BASIS_CARDS } from '../data/basisCards';
+import { LiveVoiceWaveletFftLab } from '../viz/UserMediaInputs';
 
 interface U15ChapterProps {
   onNavigateChapter: (id: string) => void;
@@ -46,12 +48,23 @@ export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 点击任意时频砖块：亲眼看固定窗 vs 变焦小波原子</h2>
+        <p>
+          走完上一讲的不确定性原理，我们已经认清现实：在“时间—频率”这张二维地图上，任何一个基函数原子占的地盘面积至少是 <MathTex tex="1/2" />，谁也没法缩成一个零面积的几何点。
+        </p>
+        <p>
+          虽然砖块<strong>面积</strong>不能缩小，但砖块的<strong>长宽比</strong>完全由你说了算！传统的短时傅里叶变换（STFT）有点一根筋，全场不管高低频统统铺一模一样宽的方砖——结果看低频慢波嫌窗太短（频率糊），抓高频毛刺又嫌窗太长（时刻糊）。
+          <strong>小波变换（Wavelet）</strong>干了一件极其聪明的事：<strong>低频把砖块横向拉长（慢快门看准音高），高频把砖块横向捏窄（快快门钉死冲击发生的毫秒时刻）</strong>！点击下面左右两张相平面里的任意一块砖，看看对应的时域波形原子是怎么自动变焦的：
+        </p>
       </section>
 
       <TimeFreqZoomHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 多分辨正交分解与 ±1 归纳正交</h2>
+        <p>
+          很多人以为小波公式一定长得张牙舞爪。其实最经典的<strong>哈尔（Haar）多分辨小波</strong>，每一步只干小学二年级的两件事：把相邻两个采样点求个<strong>平均</strong>（留作粗轮廓 <MathTex tex="V_j" />），再求个<strong>差值</strong>（留作突变细节 <MathTex tex="W_j" />）。
+          更有意思的是，如果把这套“只用 <MathTex tex="+1" /> 和 <MathTex tex="-1" /> 拼正交基”的思路推到极致，就会在有限群 <MathTex tex="\mathbb{Z}_2^n" /> 上长出无需任何浮点乘法的 <strong>Walsh–Hadamard 正交矩阵</strong>——它既是 3G/CDMA 手机扩频码的底座，也是量子计算机里每一段量子算法开场必敲的 <strong>Hadamard 叠加门</strong>！
+        </p>
       </section>
 
       <ProofBox title="多分辨分析正交直和 &amp; Walsh–Hadamard 归纳正交证明">
@@ -80,6 +93,8 @@ export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpe
 
       <FreehandWaveletLab />
 
+      <LiveVoiceWaveletFftLab />
+
       <div className="prose">
         <div className="comparison-table-wrap">
           <table className="comparison-table">
@@ -97,9 +112,25 @@ export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 跨域与失效实验室：CDMA 多用户码与多径串扰</h2>
+        <p>
+          既然 Walsh 正交码只靠加减法就能让多个用户共享同一频段、内积完美归零，为什么后来 4G/5G 又忍痛从 CDMA 转向了 U05 讲的 OFDM？
+          秘密就在下面的失效滑块里：Walsh 码的正交性特别“娇气”，它要求所有信号<strong>严丝合缝在同一微秒对齐到达</strong>。一旦城市高楼反射出晚到 1 个码片的多径回波，移位后的 <MathTex tex="\pm 1" /> 序列正交性当场破功，隔壁用户的声音立刻串进你的听筒！亲手打开多径滑块听听这场事故：
+        </p>
       </section>
 
       <CdmaWalshLab />
+
+      <div className="lab-card capstone-card" id="u15-quantum-hadamard">
+        <div className="lab-header">
+          <div className="lab-title-group">
+            <span className="lab-badge capstone-badge">量子力学支线收束 · Hadamard 换基与坍缩</span>
+            <h4 className="lab-title">经典波 vs 量子态：90% 的内积换基同构，与 10% 的“测量坍缩”唯一分水岭！</h4>
+          </div>
+        </div>
+        <div className="lab-body">
+          <QuantumCollapseDividerLab />
+        </div>
+      </div>
 
       <FailureResolutionDrawer chapterId="U15" onNavigateChapter={onNavigateChapter} />
 

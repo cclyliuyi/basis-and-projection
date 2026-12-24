@@ -23,12 +23,13 @@ import {
   MlpStepXrayPanel,
   TransformerAttnXrayPanel,
 } from './AiStepXrayPanels';
+import { DiffusionSpectralLabPanel, HippoMambaLabPanel } from './AiFrontierPanels';
 
 interface AiGeometrySuperLabViewProps {
   onNavigateChapter: (id: string) => void;
 }
 
-type StageTab = 'mlp' | 'cnn' | 'gnn' | 'transformer';
+type StageTab = 'mlp' | 'cnn' | 'gnn' | 'transformer' | 'mamba' | 'diffusion';
 
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 
@@ -462,12 +463,12 @@ export const AiGeometrySuperLabView: React.FC<AiGeometrySuperLabViewProps> = ({
       <header className="global-header">
         <div className="hero-meta-row">
           <span className="meta-chip purple"><Brain size={12} style={{ verticalAlign: -2, marginRight: 3 }} />全篇超级交互实验</span>
-          <span className="meta-chip green">MLP · CNN · GNN · Transformer</span>
+          <span className="meta-chip green">MLP · CNN · GNN · Transformer · Mamba · Diffusion</span>
         </div>
-        <h1>AI 架构几何透视：每一层非线性投影到底是怎么降维判别的？</h1>
+        <h1>AI 架构几何透视：从可学习基、动态注意力到状态记忆与扩散生成</h1>
         <p>
-          现代深度学习并不是魔法黑箱——撕开代码外壳，所有架构都只干三件事：
-          <strong>① 选定或学会一组基函数做投影 → ② 夹入非线性折叠/门控打破线性僵局 → ③ 逐层压缩到低维空间，最后用一条直线轻松一刀切开！</strong>
+          现代深度学习并不是魔法黑箱——撕开代码外壳，所有顶流架构都长在本书的基函数大树上：
+          <strong>MLP 折叠空间学岭基、CNN 焊死平移卷积、GNN 做图谱低通、Transformer 做动态内积软匹配、Mamba 用勒让德基在线记历史、Diffusion 在 2D 频谱上由粗到细维纳去噪！</strong>
         </p>
       </header>
 
@@ -487,6 +488,14 @@ export const AiGeometrySuperLabView: React.FC<AiGeometrySuperLabViewProps> = ({
         <button type="button" className={`theater-tab-btn ${tab === 'transformer' ? 'active' : ''}`} onClick={() => setTab('transformer')}>
           <span className="theater-tab-label">④ Transformer 透视镜</span>
           <span className="theater-tab-sub">动态内积核 + RoPE 语义消歧</span>
+        </button>
+        <button type="button" className={`theater-tab-btn ${tab === 'mamba' ? 'active' : ''}`} onClick={() => setTab('mamba')}>
+          <span className="theater-tab-label">⑤ Mamba / HiPPO 状态记忆</span>
+          <span className="theater-tab-sub">勒让德正交基 O(L) 压缩长序列</span>
+        </button>
+        <button type="button" className={`theater-tab-btn ${tab === 'diffusion' ? 'active' : ''}`} onClick={() => setTab('diffusion')}>
+          <span className="theater-tab-label">⑥ Diffusion 扩散频域透视</span>
+          <span className="theater-tab-sub">1/f 功率谱由低频到高频逐级浮出</span>
         </button>
       </div>
 
@@ -727,6 +736,10 @@ export const AiGeometrySuperLabView: React.FC<AiGeometrySuperLabViewProps> = ({
               <div className="shock-callout"><strong>一句话看透大模型：</strong>「苹果」一开始站在几何原点 <strong>(0, 0)</strong> 毫无偏向。一旦进入注意力层，它用内积 <MathTex tex="\langle\boldsymbol{q},\boldsymbol{k}\rangle" /> 动态借来周围词语的向量权重，再靠 <MathTex tex="\mathrm{SO}(2)" /> 旋转基 RoPE（U07+U18）记住相对距离——瞬间沿着橙色箭头跨过分界线，滑进「科技簇」或「水果簇」！</div>
             </>
           )}
+
+          {tab === 'mamba' && <HippoMambaLabPanel />}
+
+          {tab === 'diffusion' && <DiffusionSpectralLabPanel />}
         </div>
       </div>
 
@@ -776,7 +789,21 @@ export const AiGeometrySuperLabView: React.FC<AiGeometrySuperLabViewProps> = ({
               <td>动态内积核（U02+U16）+ RoPE（U07）</td>
               <td><MathTex tex="\mathrm{softmax}" /> + 残差 FFN</td>
               <td>上下文聚合入语义簇</td>
-              <td><button type="button" className="lab-btn" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => onNavigateChapter('U20')}>U20 <ArrowRight size={11} /></button></td>
+              <td><button type="button" className="lab-btn" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => onNavigateChapter('U18')}>U18 <ArrowRight size={11} /></button></td>
+            </tr>
+            <tr>
+              <td><strong>Mamba / S4</strong></td>
+              <td>勒让德正交多项式（U01）+ 状态极点（U09）</td>
+              <td>选择性输入门控步长 <MathTex tex="\Delta_t" /></td>
+              <td><MathTex tex="N" /> 维状态实时压缩无限历史</td>
+              <td><button type="button" className="lab-btn" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => onNavigateChapter('U09')}>U09 <ArrowRight size={11} /></button></td>
+            </tr>
+            <tr>
+              <td><strong>Diffusion 扩散</strong></td>
+              <td>2D 傅里叶 <MathTex tex="1/f^\alpha" /> 谱（U04）+ 维纳注水（U13）</td>
+              <td>U-Net / DiT 条件得分网络</td>
+              <td>由低频轮廓向高频细节逐级去噪</td>
+              <td><button type="button" className="lab-btn" style={{ padding: '3px 8px', fontSize: 12 }} onClick={() => onNavigateChapter('U13')}>U13 <ArrowRight size={11} /></button></td>
             </tr>
           </tbody>
         </table>

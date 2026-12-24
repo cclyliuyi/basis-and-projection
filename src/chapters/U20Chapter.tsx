@@ -1,5 +1,6 @@
 import React from 'react';
 import { U20CaseLab } from '../components/cases/Act5Cases';
+import { PlaybookSkillExporter } from '../components/AiNativeBlocks';
 import { ChapterContextRibbon, FailureResolutionDrawer, GuidedContrastCard, KeyDetailsDeck } from '../components/StudyGuideBlocks';
 import { Act5CapstoneLab } from '../components/capstones/Act4to5Capstones';
 import { ArrowLeft, Compass, Layers, RotateCcw } from 'lucide-react';
@@ -42,6 +43,9 @@ export const U20Chapter: React.FC<U20ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 七元思想（M1–M7）总清单</h2>
+        <p>
+          恭喜你一路通关来到第 20 讲！回头望去，从第一讲拼方波的三角积木、雷达噪声里捞暗号，到 Wi-Fi 循环前缀、JPEG 照镜子余弦、氢原子球谐花瓣、微波波导截止墙，再到 SVD 胶片、相控阵栅瓣、有限元小帐篷、海森堡水气球、小波变焦镜，直至核抛物面、神经网络活积木、RoPE 复旋转与压缩感知菱形——这横跨五六个一级学科的二十座山头，其实只反复调用了下面 <strong>7 张底层元思想底牌</strong>：
+        </p>
       </section>
       <div className="comparison-table-wrap" style={{ maxWidth: 940, margin: '10px auto 24px' }}>
         <table className="comparison-table">
@@ -76,6 +80,9 @@ export const U20Chapter: React.FC<U20ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 总控工作台：拖拽图谱 · 五步盲测 · 毕业闯关</h2>
+        <p>
+          真正把一套方法论学进骨子里的标志，不是能背诵前面讲过的老例子，而是<strong>拿到一个从未在课本里出现过的新玩意儿（比如大模型 LoRA 微调、图像扩散模型去噪、工业轴承早期裂纹诊断），能在三分钟内按五步协议扒出它的数学底裤</strong>。在下面的总控台里拖拽图谱、完成盲测并填一个你自己的课题试试：
+        </p>
       </section>
 
       <GuidedContrastCard chapterId="U20" />
@@ -86,6 +93,9 @@ export const U20Chapter: React.FC<U20ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 这套框架的诚实边界（它什么时候会失灵？）</h2>
+        <p>
+          手里拿着锤子的人容易看什么都像钉子。越是锋利的方法论，越要清清楚楚标出它的<strong>“禁飞区”</strong>——当你在真实世界撞见下面这四类系统时，千万别硬套线性算子对角化，懂得及时切换工具箱才是真正成熟的研究者：
+        </p>
       </section>
       <div className="comparison-table-wrap" style={{ maxWidth: 940, margin: '10px auto 24px' }}>
         <table className="comparison-table">
@@ -105,7 +115,9 @@ export const U20Chapter: React.FC<U20ChapterProps> = ({ onNavigateChapter, onOpe
 
       <Act5CapstoneLab onNavigateChapter={onNavigateChapter} />
 
-      <section className="prose"><h2><span className="sec-num">05</span> 集齐全部 16 张基函数身份证！</h2></section>
+      <section className="prose"><h2><span className="sec-num">05</span> 集齐全部 16 张基函数身份证 &amp; 带走你的 AI 方法论外挂！</h2></section>
+
+      <PlaybookSkillExporter />
 
       <div className="insight-callout" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <div><strong>恭喜集齐全部 16 张基函数身份证！</strong>随时把身份证卡片当成你的选基速查口袋书。</div>

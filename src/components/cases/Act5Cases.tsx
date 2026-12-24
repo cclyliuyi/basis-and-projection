@@ -9,11 +9,13 @@ import {
 import {
   applyPhotoFilter96,
   compareSuperResPhoto,
+  type RgbImage,
   type SceneName,
   type SuperResMode,
 } from '../../math/mediaLab';
 import { COLORS, drawCurve, drawGridAndAxes, linearScale, makeRect, setupHiDPICanvas } from '../../viz/canvas2d';
 import { ImageCompareCurtain } from '../../viz/MediaCompare';
+import { UserPhotoPicker } from '../../viz/UserMediaInputs';
 import { useContainerWidth } from '../../viz/useContainerWidth';
 
 /** U16：信用卡异地盗刷 RBF 核异常检测 */
@@ -83,11 +85,12 @@ export const U16CaseLab: React.FC = () => {
   );
 };
 
-/** U17：96×96 彩色图像 4× 超分辨率对比（卷帘看清模糊 vs 清晰纹理） */
+/** U17：96×96 彩色图像 4× 超分辨率对比（卷帘看清模糊 vs 清晰纹理 + 支持上传自有照片） */
 export const U17CaseLab: React.FC = () => {
   const [scene, setScene] = useState<SceneName>('citySunset');
+  const [customPhoto, setCustomPhoto] = useState<RgbImage | null>(null);
   const [srMode, setSrMode] = useState<SuperResMode>('bilinear');
-  const sr = useMemo(() => compareSuperResPhoto(scene, srMode, 96), [scene, srMode]);
+  const sr = useMemo(() => compareSuperResPhoto(customPhoto ?? scene, srMode, 96), [customPhoto, scene, srMode]);
 
   const modeLabel: Record<SuperResMode, string> = {
     nearest: '最近邻马赛克',
@@ -102,9 +105,17 @@ export const U17CaseLab: React.FC = () => {
           <span className="lab-badge case-badge">每日实用 · AI 超分</span>
           <h4 className="lab-title">模糊旧照片 4× 高清放大：马赛克、发糊插值 vs 傅里叶特征 AI 超分！</h4>
         </div>
-        <div className="seg-group">
-          <button type="button" className={`seg-btn ${scene === 'citySunset' ? 'active' : ''}`} onClick={() => setScene('citySunset')}>城市日落</button>
-          <button type="button" className={`seg-btn ${scene === 'stripeBoard' ? 'active' : ''}`} onClick={() => setScene('stripeBoard')}>条纹测试卡</button>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="seg-group">
+            <button type="button" className={`seg-btn ${!customPhoto && scene === 'citySunset' ? 'active' : ''}`} onClick={() => { setCustomPhoto(null); setScene('citySunset'); }}>城市日落</button>
+            <button type="button" className={`seg-btn ${!customPhoto && scene === 'stripeBoard' ? 'active' : ''}`} onClick={() => { setCustomPhoto(null); setScene('stripeBoard'); }}>条纹测试卡</button>
+          </div>
+          <UserPhotoPicker
+            targetSize={96}
+            hasCustom={customPhoto !== null}
+            onSelectImage={(img) => setCustomPhoto(img)}
+            onReset={() => setCustomPhoto(null)}
+          />
         </div>
       </div>
       <div className="lab-body">
@@ -137,11 +148,12 @@ export const U17CaseLab: React.FC = () => {
   );
 };
 
-/** U18：手机相册 96×96 全彩 3×3 CNN 卷积滤镜 */
+/** U18：手机相册 96×96 全彩 3×3 CNN 卷积滤镜（支持上传自有照片） */
 export const U18CaseLab: React.FC = () => {
   const [scene, setScene] = useState<SceneName>('citySunset');
+  const [customPhoto, setCustomPhoto] = useState<RgbImage | null>(null);
   const [kernel, setKernel] = useState<FilterKernelName>('edge');
-  const res = useMemo(() => applyPhotoFilter96(scene, kernel, 96), [scene, kernel]);
+  const res = useMemo(() => applyPhotoFilter96(customPhoto ?? scene, kernel, 96), [customPhoto, scene, kernel]);
 
   return (
     <div className="lab-card case-card" id="u18-case">
@@ -161,9 +173,15 @@ export const U18CaseLab: React.FC = () => {
       <div className="lab-body">
         <div className="lab-controls" style={{ marginBottom: 10 }}>
           <div className="seg-group">
-            <button type="button" className={`seg-btn ${scene === 'citySunset' ? 'active' : ''}`} onClick={() => setScene('citySunset')}>城市日落</button>
-            <button type="button" className={`seg-btn ${scene === 'stripeBoard' ? 'active' : ''}`} onClick={() => setScene('stripeBoard')}>条纹测试卡</button>
+            <button type="button" className={`seg-btn ${!customPhoto && scene === 'citySunset' ? 'active' : ''}`} onClick={() => { setCustomPhoto(null); setScene('citySunset'); }}>城市日落</button>
+            <button type="button" className={`seg-btn ${!customPhoto && scene === 'stripeBoard' ? 'active' : ''}`} onClick={() => { setCustomPhoto(null); setScene('stripeBoard'); }}>条纹测试卡</button>
           </div>
+          <UserPhotoPicker
+            targetSize={96}
+            hasCustom={customPhoto !== null}
+            onSelectImage={(img) => setCustomPhoto(img)}
+            onReset={() => setCustomPhoto(null)}
+          />
           <div className="hint-text" style={{ margin: 0, fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 12 }}>
             卷积核：[{res.kernel.map((row) => row.map((v) => (Number.isInteger(v) ? String(v) : v.toFixed(2))).join(',')).join(' | ')}]
           </div>

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Compass } from 'lucide-react';
 import { CollapsibleCard, ProofBox, QuestionLadder, type LadderQuestion } from '../components/ChapterBlocks';
 import { MathTex } from '../components/MathTex';
 import { FdtdWaveSimLab } from '../components/u09/FdtdWaveSimLab';
+import { HippoMambaLabPanel } from '../components/GlobalViews/AiFrontierPanels';
 import { NonNormalFailureLab } from '../components/u09/NonNormalFailureLab';
 import { PoleDragHook } from '../components/u09/PoleDragHook';
 
@@ -41,13 +42,24 @@ export const U09Chapter: React.FC<U09ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 动手拖一颗极点：切换 s 平面与 z 平面单位圆</h2>
-        <p>按住小叉叉往右拖，同时盯住下面的频域共振峰——越贴近虚轴（或单位圆），Q 值越高、峰越尖，直到跨过边界彻底失控。</p>
+        <p>
+          在第二幕里，我们享受够了对称性白送的漂亮解析基；到了上一讲，没了平移对称还有封闭边界帮我们锁住正弦驻波。
+          你肯定会问：<strong>如果一个现实电路、机械结构或神经网络，既歪七扭八毫无对称性，又带着损耗甚至外部放大电源，我们还能看透它吗？</strong>
+        </p>
+        <p>
+          完全可以！这时候我们退一步，不再强求特征向量长得像正弦波那么标致，而是紧盯每个本征模式的<strong>特征值（工程上常叫“极点”）落在复平面地图的哪个坐标上</strong>。
+          按住下面复平面里的小叉叉往右拖，同时盯紧右上角的时域冲激响应和下面的频域共振峰——越贴近虚轴（或离散 <MathTex tex="z" /> 平面的单位圆），品质因数 <MathTex tex="Q" /> 越高、选频峰越尖锐；一旦跨过那条生死线，系统当场自激爆炸！
+        </p>
       </section>
 
       <PoleDragHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 为什么“左边稳、右边爆，圆内稳、圆外爆”是铁律？</h2>
+        <p>
+          很多同学在《信号与系统》里考前死记硬背：“拉普拉斯变换极点在左半平面稳定，Z 变换极点在单位圆内稳定”，考完试两天就混了。
+          其实只要写出一行本征展开，这两条铁律根本不用背——因为<strong>连续微分是加法变指数 <MathTex tex="\mathrm{e}^{\lambda t}" />，离散迭代是一步乘一次 <MathTex tex="z^n" /></strong>：
+        </p>
       </section>
 
       <ProofBox title="复平面稳定性判据与离散单位圆映射">
@@ -92,6 +104,13 @@ export const U09Chapter: React.FC<U09ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效实验室：非正规瞬态暴涨与非线性限幅</h2>
+        <p>
+          学到这里，最容易产生两个危险的盲区：第一，“既然右半平面会指数爆炸，为什么手机里的射频本振电路没有炸成烟花？”——因为晶体管电压升到电源轨就会饱和变钝（非线性限幅把无限发散摁成了稳定的<strong>极限环</strong>）。
+        </p>
+        <p>
+          第二，也是无数资深工程师翻过车的暗礁：<strong>“所有极点都在左半平面，系统能量就一定乖乖往下掉吗？”</strong>
+          错！如果矩阵本身拧巴（非正规矩阵，两个特征向量几乎挤成平行线），起初一正一负抵消得很安静的两个巨大模式，一旦衰减速度稍有快慢没对齐，半路上就会突然露出一截高达几十倍的<strong>瞬态能量洪峰（伪谱效应）</strong>，先把芯片烧穿再慢慢归零！在下面亲手拉开非正规剪切角看看这惊险一幕：
+        </p>
       </section>
 
       <NonNormalFailureLab />
@@ -99,6 +118,18 @@ export const U09Chapter: React.FC<U09ChapterProps> = ({ onNavigateChapter }) => 
       <FailureResolutionDrawer chapterId="U09" onNavigateChapter={onNavigateChapter} />
 
       <U09CaseLab />
+
+      <div className="lab-card capstone-card" id="u09-hippo-mamba">
+        <div className="lab-header">
+          <div className="lab-title-group">
+            <span className="lab-badge capstone-badge">AI 时代王炸回响 · Mamba / HiPPO</span>
+            <h4 className="lab-title">信号与系统在大模型时代的复活：左半平面状态矩阵 + U01 勒让德正交基 = Mamba 长序列记忆！</h4>
+          </div>
+        </div>
+        <div className="lab-body">
+          <HippoMambaLabPanel />
+        </div>
+      </div>
 
       <section className="prose">
         <h2><span className="sec-num">05</span> 带走的方法论</h2>

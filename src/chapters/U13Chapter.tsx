@@ -45,12 +45,24 @@ export const U13Chapter: React.FC<U13ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 先点击一下悬崖：亲眼看 Slepian 窗能量怎么断崖归零</h2>
+        <p>
+          在 AI 和大数据时代，大家最爱攀比“参数量”或“采样点数”：一段 1 秒钟的音频你用超高采样率存了 100 万个点，或者一张模糊照片你插值放大成 4K 高清（800 万像素）——它里面真的装了 800 万份独立信息吗？
+        </p>
+        <p>
+          数学家 Slepian、Pollak 和 Landau 在贝尔实验室给出了一个震撼整个信息论与物理学的答案：<strong>完全不是！</strong>只要信号同时受限于有限时间窗 <MathTex tex="[-T/2, T/2]" /> 和有限频带 <MathTex tex="[-W, W]" />，“既在窗内又在带内”的双重投影算子特征值根本不是慢慢滑坡，而是像刀切豆腐一样——<strong>前 <MathTex tex="2WT" /> 个模式特征值几乎紧贴着 1，刚一迈过 <MathTex tex="2WT" /> 这道门，特征值立刻雪崩式摔成 0.00001！</strong>拖动下面的 <MathTex tex="W" /> 和 <MathTex tex="T" />，亲手摸一摸这道宇宙锁死的“自由度悬崖”：
+        </p>
       </section>
 
       <DofCliffHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 既然通道有好有坏，功率怎么分最划算？</h2>
+        <p>
+          看清了“算子特征值有高有低、最后还会跌下悬崖”，下一个极其现实的工程问题就来了：假如你手里只有固定的总发射功率 <MathTex tex="P" />（好比一壶有限的水），面前摆着由 SVD 拆出来的几条强弱不均的独立通道（好比底部高低不平的几个水槽），怎么倒水才能让总通信容量 <MathTex tex="\sum\log_2(1+p_i g_i)" /> 最大？
+        </p>
+        <p>
+          香农和拉格朗日算出来的结果充满生活哲学——<strong>“嫌贫爱富”的注水算法（Waterfilling）</strong>：把水壶往槽里一倒，水面自然齐平；信噪比高的深槽多吃水，而那些已经掉下自由度悬崖、底噪高耸出水面（<MathTex tex="1/g_i \ge \mu" />）的烂通道，<strong>一滴功率都别浪费给它！</strong>
+        </p>
       </section>
 
       <ProofBox title="MIMO 注水功率分配最优解（拉格朗日乘子零跳步）">
@@ -72,6 +84,9 @@ export const U13Chapter: React.FC<U13ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 跨域深剖：互动调节增益的 MIMO 注水功率杯</h2>
+        <p>
+          试着在下面把第 4 路子信道的底噪台阶拉高到越过蓝色水位线——你会亲眼看到最优分配器毫不犹豫地把第 4 路功率砍成 0，集中火力喂饱前 3 路好通道，总比特率反而比平均主义高出一大截！
+        </p>
       </section>
 
       <GuidedContrastCard chapterId="U13" />
@@ -95,6 +110,10 @@ export const U13Chapter: React.FC<U13ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效实验室：盲目超分辨爆炸 vs Tikhonov 正则</h2>
+        <p>
+          如果有人头铁不信邪：“既然台阶外面第 50 号奇异值 <MathTex tex="\sigma_{50}=10^{-4}" /> 还不完全等于 0，我在反演去模糊时强行乘一个 <MathTex tex="10^4" /> 把它救回来，不就能突破衍射极限实现超级分辨率了吗？”
+          下面的实验台会给你最惨痛的教训：台阶外的真信号早已微弱如尘埃，而传感器白噪声在每个基方向上却一样大——你乘 <MathTex tex="10^4" /> 救回来的不是细节，而是被狂放大一万倍的噪声风暴！只有老老实实守住台阶截断或加上 Tikhonov 阻尼 <MathTex tex="\lambda" />，图像才能重获新生：
+        </p>
       </section>
 
       <SuperResFailureLab />

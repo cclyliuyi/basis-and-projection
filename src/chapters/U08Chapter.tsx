@@ -45,14 +45,27 @@ export const U08Chapter: React.FC<U08ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 先拨一下动态驻波：点击谱线吸附，拉开墙看连续谱</h2>
-        <p>观察右墙圆点——只有它稳稳踩在 0 线上，驻波才算成立！点击右图橙色竖线直接吸附泛音，再拉大墙距 <MathTex tex="L" /> 亲眼看分立谱挤成一片连续涂色。</p>
+        <p>
+          想象你跟室友一人拽着一根跳绳的两头。如果你闭着眼睛随便乱抖，去波撞到室友手里弹回来，跟新发出去的波迎头乱撞，不用半秒钟整根绳子就互相抵消得软趴趴；
+          但只要你恰好抖在某几个“神奇节拍”上，绳子就会像被施了定身法一样，稳稳鼓起 1 个大肚皮、2 个大肚皮、3 个大肚皮！
+        </p>
+        <p>
+          这根本不是什么神秘魔法，而是<strong>两头死死按住的边界条件</strong>在筛人：波跑过去再弹回来，必须正好凑够“半波长的整数倍”，才不会自己扇自己耳光。
+          观察下方右墙上的圆点——只有它稳稳踩在 0 线上，驻波才算合法过关！点击右图橙色竖线直接吸附泛音，再拉大墙距 <MathTex tex="L" /> 亲眼看分立谱线怎么越挤越密、最终融成一片连续谱。
+        </p>
       </section>
 
       <StringResonanceHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 为什么“波导截止频率”和“量子能级”是同一道题？</h2>
-        <p>均匀波导横截面满足横向亥姆霍兹方程 <MathTex tex="-\nabla_{\mathrm{t}}^2 \psi = k_{\mathrm{c}}^2 \psi" />。下面用最干净的一维版本把“边界逼出离散”彻底推透：</p>
+        <p>
+          在大三学电磁场的同学背过微波金属波导的“截止频率”（低于某个频率电磁波死活传不过去）；学近代物理的同学背过无限深势阱的“能量量子化”（电子只能待在 <MathTex tex="E_n \propto n^2" /> 的分立台阶上，连零能量都不允许）。
+        </p>
+        <p>
+          把两门课的教材摊在一起你会笑出声：金属波导壁要求切向电场为 0，势阱硬墙要求电子出现概率幅为 0，均匀横截面里满足的全都是横向亥姆霍兹/定态薛定谔方程{' '}
+          <MathTex tex="-\nabla_{\mathrm{t}}^2 \psi = \lambda \psi" />。下面我们用最干净的一维版本，不跳任何一步，亲眼看看两堵墙是怎么把连续世界逼成离散整数的：
+        </p>
       </section>
 
       <ProofBox title="一维有界边值问题唯一导出离散谱 λ_n = (nπ/L)²">
@@ -94,6 +107,13 @@ export const U08Chapter: React.FC<U08ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效实验室：开放辐射边界打破自伴性</h2>
+        <p>
+          刚才推导出“特征值全是干净实数、不同模式严格两两垂直”，全靠一个隐藏功臣：<strong>盒子严丝合缝一滴能量都不往外漏</strong>（数学上叫自伴/厄米算子）。
+          可现实里的天线本来就是要往外辐射电磁波的，光学微腔也会往外漏光——一旦把右边的铁墙拆掉换成半透明的“开放边界”，波每撞一次墙就漏走一截能量。
+        </p>
+        <p>
+          这时候算子不再自伴，特征频率当场长出虚部（或负实部），变成<strong>边振荡边指数衰减的“准正规模式（QNM）”</strong>，连模式之间的严格正交性都会跟着松动。拉动下面的泄漏率滑块亲眼验证：
+        </p>
       </section>
 
       <OpenBoundaryFailureLab />
@@ -104,6 +124,9 @@ export const U08Chapter: React.FC<U08ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">05</span> 带走的方法论与选型身份证</h2>
+        <p>
+          以后在任何新领域听到“量子化”“离散模式”“截止门槛”，再也不用觉得玄乎——先抬头找一找<strong>“是谁充当了那两堵墙”</strong>。有界紧致空间配齐边界条件，离散谱自己就会跳出来。
+        </p>
       </section>
 
       {b09 && (

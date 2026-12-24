@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { META_IDEAS, type MetaIdeaId } from '../../data/curriculum';
+import { useStudyStore } from '../../state/studyStore';
 import {
   addGraphEdge,
   addGraphNode,
@@ -50,7 +51,14 @@ const DIAGNOSTIC_QUIZ = [
 ];
 
 export const IsomorphismWorkbench: React.FC<IsomorphismWorkbenchProps> = ({ onNavigateChapter }) => {
-  const [graph, setGraph] = useState<EditableGraph>(() => createInitialEditableGraph());
+  const { state: studyState, saveU20GraphJson, saveU20CustomBlind } = useStudyStore();
+  const [graph, setGraph] = useState<EditableGraph>(() => {
+    if (studyState.u20GraphJson) {
+      const parsed = deserializeGraph(studyState.u20GraphJson);
+      if (parsed.ok) return parsed.graph;
+    }
+    return createInitialEditableGraph();
+  });
   const [filterIdea, setFilterIdea] = useState<MetaIdeaId | 'ALL'>('ALL');
   const [selectedNodeId, setSelectedNodeId] = useState<string>('U20');
   const [hoverEdge, setHoverEdge] = useState<string | null>(null);
@@ -68,8 +76,24 @@ export const IsomorphismWorkbench: React.FC<IsomorphismWorkbenchProps> = ({ onNa
 
   // 盲测 & 诊断测试
   const [activeCaseId, setActiveCaseId] = useState<string>('lora');
-  const [customTitle, setCustomTitle] = useState('我的新课题（如：气象预报/声呐成像）');
-  const [customSteps, setCustomSteps] = useState({ step1Space: '', step2Symmetry: '', step3Boundary: '', step4Dof: '', step5Switch: '' });
+  const [customTitle, setCustomTitle] = useState(
+    studyState.u20CustomBlind?.title ?? '我的新课题（如：气象预报/声呐成像）',
+  );
+  const [customSteps, setCustomSteps] = useState({
+    step1Space: studyState.u20CustomBlind?.step1Space ?? '',
+    step2Symmetry: studyState.u20CustomBlind?.step2Symmetry ?? '',
+    step3Boundary: studyState.u20CustomBlind?.step3Boundary ?? '',
+    step4Dof: studyState.u20CustomBlind?.step4Dof ?? '',
+    step5Switch: studyState.u20CustomBlind?.step5Switch ?? '',
+  });
+
+  useEffect(() => {
+    saveU20GraphJson(serializeGraph(graph));
+  }, [graph, saveU20GraphJson]);
+
+  useEffect(() => {
+    saveU20CustomBlind({ title: customTitle, ...customSteps });
+  }, [customTitle, customSteps, saveU20CustomBlind]);
   const [exportedMd, setExportedMd] = useState<string>('');
   const [quizChoice, setQuizChoice] = useState<Record<number, number>>({});
   const svgRef = useRef<SVGSVGElement>(null);

@@ -269,8 +269,9 @@ export function synthesizeMagPhaseMix(
   phaseNoiseDeg: number,
   magFlatten: number,
   size = 24,
+  customGrayA?: number[],
 ): MagPhaseResult {
-  const imgA = buildTestImageA(size);
+  const imgA = customGrayA && customGrayA.length === size * size ? customGrayA : buildTestImageA(size);
   const imgB = buildTestImageB(size);
   const fA = dft2D(imgA, size, false);
   const fB = dft2D(imgB, size, false);

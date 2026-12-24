@@ -46,12 +46,25 @@ export const U16Chapter: React.FC<U16ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 先碰壁：用一根直线去切同心圆</h2>
+        <p>
+          欢迎踏入第五幕！在 U10 的结尾我们撞上了一堵硬墙：当红点住在圆心、蓝点围成外圈时，无论你在二维纸面上怎么旋转坐标轴（PCA）、怎么调整匹配滤波模板（U02），一条平直的分割线永远不可能把内圈和外圈切开。
+        </p>
+        <p>
+          难道前四幕苦心建立的“内积、正交投影、线性超平面”碰到非线性世界就全报废了吗？
+          恰恰相反！数学家想出了一招四两拨千斤的妙计：<strong>如果在二维纸面上直着切不开，那就别改你的直刀——把那张二维纸面往三维空间里“拱”起来，变成一只碗状抛物面 <MathTex tex="z = x_1^2 + x_2^2" />！</strong>内圈红点全部沉在碗底，外圈蓝点全部悬在碗腰，这时候你拿一把平平无奇的直刀水平横切过去，红蓝瞬间一刀两断！先在下面二维平面上试试拿直线硬切有多绝望：
+        </p>
       </section>
 
       <DrawLineFailHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 表示定理 &amp; Bochner 随机傅里叶特征无偏性</h2>
+        <p>
+          “升维平切”听着很爽，但如果你要把 100 维特征的所有高阶交叉项都列出来，新空间可能是几亿维甚至<strong>无穷维</strong>（比如高斯 RBF 核），电脑内存岂不是当场炸穿？
+        </p>
+        <p>
+          这就是<strong>核技巧（Kernel Trick）</strong>封神的地方：<strong>表示定理</strong>严格证明了，哪怕你在无穷维空间里找最优超平面，最终答案也百分之百躺在“训练样本张成的那张有限维小薄片”里！所以我们压根不需要把无穷维基函数写出来，只要能在低维原空间算出“两个样本升维后的内积得分” <MathTex tex="k(\boldsymbol{x}_i,\boldsymbol{x}_j)" /> 就彻底够用了。而当样本量 <MathTex tex="N" /> 太大导致 <MathTex tex="N\times N" /> 核矩阵也嫌慢时，<strong>Bochner 定理</strong>又把傅里叶请了回来——抽几百条随机频率的余弦波，就能无偏逼近无穷维高斯核！
+        </p>
       </section>
 
       <ProofBox title="表示定理（Representer Theorem）&amp; Bochner RFF 无偏性证明">
@@ -70,6 +83,9 @@ export const U16Chapter: React.FC<U16ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 跨域深剖：旋转 3D 抛物面 + 点击热力图动态加点</h2>
+        <p>
+          在下面左图亲手拖拽旋转那只 3D 抛物面大碗，看三维里的一张平切圆盘投影回二维地面时是怎么变成完美圆圈边界的；再在右边的 RBF 核热力图上随便点鼠标加几个新样本，调调核带宽与正则化，亲眼体会“基函数太窄（过拟合孤岛）vs 基函数太宽（欠拟合大饼）”的偏差–方差权衡：
+        </p>
       </section>
 
       <GuidedContrastCard chapterId="U16" />
@@ -95,6 +111,10 @@ export const U16Chapter: React.FC<U16ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 近似与失效实验室：重抽 RFF 种子与维数灾难</h2>
+        <p>
+          核方法与随机傅里叶特征依然有一个绕不开的软肋：<strong>它的基函数长相（核函数或随机余弦分布）是事先蒙着眼睛固定死、不看数据脸色行事的！</strong>
+          在两三维空间里撒几百条随机余弦波就能铺满各个方向；可一旦输入升到几千维（比如一张普通照片就有几万个像素维），高维球面空旷得可怕，固定基或随机撒网要凑够覆盖密度，所需基函数个数会按指数级 <MathTex tex="10^d" /> 爆炸（<strong>维数灾难</strong>）。下面拉高维度滑块亲眼看固定基怎么失灵——这也直接逼出了下一讲 U17 的终极跨越：<strong>别瞎撒网了，让基函数自己长出眼睛跟着数据动！</strong>
+        </p>
       </section>
 
       <RffAndCurseLab />

@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Compass } from 'lucide-react';
 import { CollapsibleCard, ProofBox, QuestionLadder, type LadderQuestion } from '../components/ChapterBlocks';
 import { MathTex } from '../components/MathTex';
 import { ManualNeuronHook } from '../components/u17/ManualNeuronHook';
+import { DiffusionSpectralLabPanel } from '../components/GlobalViews/AiFrontierPanels';
 import { NnBasisLab } from '../components/u17/NnBasisLab';
 import { SpectralBiasFailureLab } from '../components/u17/SpectralBiasFailureLab';
 
@@ -42,12 +43,23 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 先亲手挪 2 个“小滑梯”：感受可学习基函数</h2>
+        <p>
+          回想一下我们在 U01 玩的第一个实验：当时 <MathTex tex="\sin x,\;\sin 3x,\;\sin 5x" /> 这些积木的<strong>频率和位置全都焊死在地板上</strong>，你唯一能调的只有每块积木高矮（外部线性系数 <MathTex tex="c_n" />）。到了上一讲 U16 的随机傅里叶特征，积木虽然变多了，但撒下去之后照样一动不动，所以在高维空间里只能靠“瞎猫碰死耗子”撒海量积木，当场撞上维数灾难。
+        </p>
+        <p>
+          怎么用区区几百块积木，在几万维空间里精准包抄复杂数据？<strong>神经网络只改了一条游戏规则：给每块积木装上轮子和方向盘！</strong>
+          在单隐层网络 <MathTex tex="\hat{f}(x)=c+\sum_i a_i\tanh(w_i x + b_i)" /> 里，不仅外部高度 <MathTex tex="a_i" /> 可调，连积木内部的<strong>陡峭度（频率 <MathTex tex="w_i" />）和落脚点（平移偏置 <MathTex tex="b_i" />）</strong>也全都变成了旋钮！哪里曲线拐弯急，积木就自己滑过去扎堆出力。先在下面亲手拖动 2 个神经元小滑梯的内部旋钮，体会“活积木”比“死积木”灵活多少倍：
+        </p>
       </section>
 
       <ManualNeuronHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 单隐层岭函数反向传播推导</h2>
+        <p>
+          把旋钮塞进非线性函数 <MathTex tex="\tanh(\cdot)" /> 肚子里之后，代价是方程不再线性，没法像 U01 那样一次内积或一次矩阵求逆直接报出答案。
+          但微积分的<strong>链式法则（反向传播）</strong>给了我们一套自动导航仪：先算出当前拼出来的曲线跟真曲线还差多少（残差 <MathTex tex="\delta_n" />），再顺着导数问每块积木“往左挪一点还是变陡一点能让残差变小”，一步步滑向谷底：
+        </p>
       </section>
 
       <ProofBox title="单隐层岭函数反向传播推导（零跳步链式法则）">
@@ -64,6 +76,9 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 核心实验：手绘目标 + 点选聚焦单个神经元</h2>
+        <p>
+          点击下方「开始实时训练」，盯紧两件事：① 上图每条彩色虚线（单个神经元基函数）是怎么像有生命一样左右游走、自动卡住目标曲线的每一个拐角的；② 右下角的<strong>残差频谱</strong>里，永远是左边低频柱子先把头低下，右边高频柱子最后才慢慢消下去！你也可以随手画一条带尖角的怪曲线考考它：
+        </p>
       </section>
 
       <GuidedContrastCard chapterId="U17" />
@@ -87,6 +102,12 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效与破局：原始输入高频慢热竞速</h2>
+        <p>
+          刚才你看到的“低频秒懂、高频磨洋工”，就是深度学习界鼎鼎大名的<strong>频率原则（谱偏差 Spectral Bias）</strong>：光滑激活函数的梯度天然偏心大轮廓，对于细密条纹，相邻正负误差的梯度彼此抵消，训练一万步都糊成一团。
+        </p>
+        <p>
+          怎么破？既然网络自己现搓高频积木太费劲，<strong>我们干脆把 U04 的高频傅里叶基 <MathTex tex="[\sin(2^k\pi x),\cos(2^k\pi x)]" /> 直接垫在输入大门口（位置编码）！</strong>相当于提前把精细刻刀递到神经网络手里——在下面点一下同台竞速，亲眼看戴上傅里叶眼镜的网络是怎么瞬间秒杀高频条纹的（这正是 NeRF 三维重建封神的关键一招！）：
+        </p>
       </section>
 
       <SpectralBiasFailureLab />
@@ -94,6 +115,18 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
       <FailureResolutionDrawer chapterId="U17" onNavigateChapter={onNavigateChapter} />
 
       <U17CaseLab />
+
+      <div className="lab-card capstone-card" id="u17-diffusion-spectral">
+        <div className="lab-header">
+          <div className="lab-title-group">
+            <span className="lab-badge capstone-badge">生成式 AI 频域透视 · Diffusion</span>
+            <h4 className="lab-title">用基函数信噪比看穿 Sora / Stable Diffusion：为什么生成图像总是“先出低频大轮廓、最后长高频细纹理”？</h4>
+          </div>
+        </div>
+        <div className="lab-body">
+          <DiffusionSpectralLabPanel />
+        </div>
+      </div>
 
       {onOpenAiLab && (
         <div className="shock-callout" style={{ maxWidth: 940, margin: '0 auto 20px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>

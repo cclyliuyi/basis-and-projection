@@ -47,7 +47,14 @@ export const U10Chapter: React.FC<U10ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 亲手涂画矩阵：把任意图形拆成“秩 1 透明胶片”</h2>
-        <p>直接在左边 16×16 网格上画画，再把鼠标滑过右边奇异值柱——每根柱子都是一张只存横竖两条向量的“单层胶片”，前几张就能撑起整幅画。</p>
+        <p>
+          到目前为止，不管是傅里叶、球谐还是特征向量分解 <MathTex tex="\boldsymbol{A}=\boldsymbol{P}\boldsymbol{\Lambda}\boldsymbol{P}^{-1}" />，都有一个共同执念：<strong>强迫输入端和输出端必须使用同一套坐标系</strong>。
+          这一条死规矩直接卡死了两类最常见的工程现实：① 矩阵压根不是方阵（比如 8 根发射天线对 4 根接收天线的 <MathTex tex="4\times 8" /> 信道矩阵，或者 1000 个用户对 500 部电影的评分表）；② 方阵带了强剪切（U03/U09 见过的亏损或非正规矩阵），特征向量挤成一团根本不正交！
+        </p>
+        <p>
+          怎么破局？线性代数给出了整本书最痛快的一招退路——<strong>奇异值分解（SVD）</strong>：既然一套正交坐标轴摆不平，那就<strong>给输入空间配一套标准正交基 <MathTex tex="\boldsymbol{V}" />，给输出空间另配一套标准正交基 <MathTex tex="\boldsymbol{U}" /></strong>！
+          两套垂直尺子一配合，天底下任何一个奇形怪状的矩阵，都能瞬间拆成一叠互不干扰的“秩 1 透明胶片”。直接在下面左边 16×16 网格上涂画任意图案，再滑过右边奇异值柱亲眼看每张胶片长什么样：
+        </p>
       </section>
 
       <SvdCompressHook />
@@ -56,6 +63,10 @@ export const U10Chapter: React.FC<U10ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 为什么 SVD 截断一定是“最省力的压缩”？</h2>
+        <p>
+          你可能会好奇：把矩阵拆成 <MathTex tex="K" /> 张秩 1 胶片的方法有千千万万种（比如按行切、按傅里叶切），凭什么偏偏保留 SVD 最大的前 <MathTex tex="K" /> 个奇异值，拼出来的误差在全宇宙所有秩 <MathTex tex="K" /> 矩阵里<strong>严格最小</strong>？
+          因为酉矩阵 <MathTex tex="\boldsymbol{U}" /> 和 <MathTex tex="\boldsymbol{V}" /> 只是纯旋转，一点都不改变矩阵的总能量（Frobenius 范数），总能量刚好等于所有奇异值的平方和：
+        </p>
       </section>
 
       <ProofBox title="SVD 与 Eckart–Young 最优低秩逼近（直觉闭环）">
@@ -78,6 +89,10 @@ export const U10Chapter: React.FC<U10ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 跨域深剖：手动转轴 + 点击加点体验 PCA 主成分</h2>
+        <p>
+          把 SVD 从“分解算子”搬到“分解一堆杂乱实验数据”，它立刻换了一个在数据科学和机器学习里无人不知的名字——<strong>主成分分析（PCA）</strong>。
+          想象空中飘着一团拍扁的雪茄状星云，如果你傻乎乎用正东、正北、竖直去记坐标，三个数都得存；但如果你把第一根轴直接顺着雪茄最长的脊梁骨插过去（第一右奇异向量 <MathTex tex="\boldsymbol{v}_1" />），只留这 1 个坐标就能保住 95% 的信息！在下面亲手旋转投影轴、点击空白处添几个捣乱的离群点试试：
+        </p>
       </section>
 
       <GuidedContrastCard chapterId="U10" />
@@ -101,6 +116,10 @@ export const U10Chapter: React.FC<U10ChapterProps> = ({ onNavigateChapter, onOpe
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效实验室：弯曲非线性流形（同心圆）</h2>
+        <p>
+          SVD 和 PCA 已经是<strong>整个线性世界里的终极保底天花板</strong>了——没有任何其他固定或自适应的线性正交基能在能量压缩率上赢过它。
+          那它还有软肋吗？有！它的软肋就在于<strong>“线性”</strong>二字：它只会旋转刚体坐标轴、往平直的超平面上打影子。一旦真实数据长在弯曲的同心圆、螺旋线或瑞士卷曲面上，无论你怎么旋转直尺投影子，内圈和外圈的影子都会死死叠成一团。亲手拉一下下面的投影角，见证第三幕向第五幕（非线性升维与深度学习）交接棒的时刻：
+        </p>
       </section>
 
       <NonlinearManifoldFailureLab />

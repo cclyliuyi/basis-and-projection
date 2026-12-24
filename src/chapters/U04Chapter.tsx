@@ -109,6 +109,20 @@ export const U04Chapter: React.FC<U04ChapterProps> = ({ onNavigateChapter }) => 
         </p>
       </section>
 
+      <CollapsibleCard title="零痛感热身：为什么工程师一提傅里叶就爱写复指数 e^{jωt}？（其实比背三角公式省心十倍！）" defaultOpen>
+        <p>
+          很多本科同学一看到虚数 <MathTex tex="\mathrm{j}=\sqrt{-1}" /> 心里就打怵：“真实世界里的电压和声音明明都是实数，干嘛非要扯进虚数折磨人？”
+          其实恰恰相反——<strong>复指数是数学家发明的“免背三角积化和差偷懒神器”！</strong>
+        </p>
+        <p>
+          如果只用实数，你把 <MathTex tex="\cos(\omega t)" /> 往后推迟 <MathTex tex="\tau" /> 秒，它会裂成{' '}
+          <MathTex tex="\cos(\omega\tau)\cos(\omega t) + \sin(\omega\tau)\sin(\omega t)" />，一条基函数当场碎成两条，矩阵没法变成纯对角线。
+          但欧拉公式 <MathTex tex="\mathrm{e}^{\mathrm{j}\omega t} = \cos(\omega t) + \mathrm{j}\sin(\omega t)" /> 把横坐标（余弦）和纵坐标（正弦）捆成了<strong>二维圆盘上一根匀速转圈的秒针</strong>：
+          推迟 <MathTex tex="\tau" /> 秒，不过是把秒针顺时针拨了 <MathTex tex="\omega\tau" /> 角，写成乘法就是干干净净的{' '}
+          <MathTex tex="\mathrm{e}^{-\mathrm{j}\omega\tau}\cdot\mathrm{e}^{\mathrm{j}\omega t}" />！一根指针进去，还是同一根指针出来。
+        </p>
+      </CollapsibleCard>
+
       <ProofBox title="线性 + 与所有平移对易 ⇒ 必然是卷积，且复指数是对角化基">
         <div className="proof-step">
           <strong>1. 把任意输入拆成一排小脉冲：</strong>任意信号都能写成无穷多个平移冲激的叠加：

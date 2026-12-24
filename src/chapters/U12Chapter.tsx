@@ -41,13 +41,22 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2><span className="sec-num">01</span> 先手动摁扁方程残差，感受“投影”省多少力</h2>
-        <p>拖动下面 3 个滑块想把右侧红线（方程残差）拉成 0，再点「一键 Galerkin 投影」瞬间命中精确最优解！</p>
+        <p>
+          很多工科同学一听“计算电磁学”“有限元（FEM）”“矩量法（MoM）”“时域有限差分（FDTD）”头就大了三圈：每一门都厚得像砖头，软件操作完全不同，像是几个互不通话的帮派。
+        </p>
+        <p>
+          其实把它们的外衣一扒，底下的动作跟你在 U01 拿 4 个正弦波拼方波<strong>一模一样</strong>！微分方程 <MathTex tex="\mathcal{L}u = f" /> 无非是想找一条未知曲线 <MathTex tex="u(x)" />；因为计算机没法捏出任意连续曲线，我们就挑有限块已知的“试探积木” <MathTex tex="u_h=\sum c_j\varphi_j" /> 去凑。凑不准留下的差额 <MathTex tex="R = \mathcal{L}u_h - f" /> 就叫<strong>残差</strong>。先试着手动拖下面 3 个滑块想把右侧红线（方程残差）全部摁成 0，再点一下「一键 Galerkin 投影」看正交投影怎么一招制敌：
+        </p>
       </section>
 
       <ResidualHook />
 
       <section className="prose">
         <h2><span className="sec-num">02</span> 加权余量法：把 PDE 翻译成矩阵方程</h2>
+        <p>
+          既然手里只有 <MathTex tex="N" /> 个未知系数 <MathTex tex="c_1,\dots,c_N" />，我们不可能命令残差 <MathTex tex="R(x)" /> 在无穷多个点上全等于 0。
+          退而求其次的最聪明办法是什么？回想 U02 的最小二乘投影：<strong>挑 <MathTex tex="N" /> 个“裁判函数”（检验基 <MathTex tex="w_i" />），命令残差跟每一位裁判做内积都严格等于 0！</strong>就这么一句话，吓人的偏微分方程当场变成计算机最拿手的 <MathTex tex="\boldsymbol{A}\boldsymbol{c}=\boldsymbol{b}" />：
+        </p>
       </section>
 
       <ProofBox title="加权余量法矩阵组装与 Galerkin 能量最优性">
@@ -69,6 +78,10 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 跨域深剖：悬停格子看清稀疏 vs 稠密的成因</h2>
+        <p>
+          那商业软件 ANSYS HFSS（有限元 FEM）和 FEKO（矩量法 MoM）到底差在哪？<strong>就差在它们挑了不同脾气的积木！</strong>
+          FEM 挑的是“只管自家一亩三分地”的局部三角形小帐篷（帽函数），不挨着的两顶帐篷压根不碰面，算出来的内积 99.9% 全是 0，矩阵干干净净只有中间一条细对角带；而全局基或积分核耦合让每两块积木都隔空拉手，矩阵瞬间填满。把鼠标悬停在下方左侧矩阵的任意格子上，右边立刻亮出那两块积木究竟有没有重叠：
+        </p>
       </section>
 
       <GuidedContrastCard chapterId="U12" />
@@ -93,6 +106,9 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效实验室：粗网格波包赛跑与数值色散</h2>
+        <p>
+          既然局部网格基这么好用，把网格划粗一点省点内存行不行？千万小心！结合上一讲 U11 的空间采样眼光来看：网格太粗（每波长不足 10 个点）时，高频成分和低频成分在离散网格上跑得不再一样快——本来干脆利落的一个脉冲波包，跑着跑着身后就会拖出一条长长的虚假小尾巴，这叫<strong>数值色散</strong>。点下面播放键，看粗网格是怎么把干净波包跑散架的：
+        </p>
       </section>
 
       <FdtdDispersionFailureLab />

@@ -449,10 +449,12 @@ function encodeDecodeChannelDct(
   return { rec, nonzero, total };
 }
 
-/** U06：96×96 全彩色 JPEG 分块 8×8 DCT 压缩 */
-export function jpegCompressImage(scene: SceneName, quality: number, size = 96) {
-  const orig = generateSceneImage(size, size, scene);
-  const N = size * size;
+/** U06：96×96 全彩色 JPEG 分块 8×8 DCT 压缩（支持传入用户自选照片） */
+export function jpegCompressImage(sceneOrImg: SceneName | RgbImage, quality: number, size = 96) {
+  const orig = typeof sceneOrImg === 'string' ? generateSceneImage(size, size, sceneOrImg) : sceneOrImg;
+  const w = orig.width;
+  const h = orig.height;
+  const N = w * h;
   const Y = new Float64Array(N);
   const Cb = new Float64Array(N);
   const Cr = new Float64Array(N);
@@ -465,11 +467,11 @@ export function jpegCompressImage(scene: SceneName, quality: number, size = 96) 
   }
   const qY = buildQuantTable(JPEG_Q_LUMA, quality);
   const qC = buildQuantTable(JPEG_Q_CHROMA, quality);
-  const rY = encodeDecodeChannelDct(Y, size, size, qY);
-  const rCb = encodeDecodeChannelDct(Cb, size, size, qC);
-  const rCr = encodeDecodeChannelDct(Cr, size, size, qC);
+  const rY = encodeDecodeChannelDct(Y, w, h, qY);
+  const rCb = encodeDecodeChannelDct(Cb, w, h, qC);
+  const rCr = encodeDecodeChannelDct(Cr, w, h, qC);
 
-  const rec = createRgbImage(size, size);
+  const rec = createRgbImage(w, h);
   for (let p = 0; p < N; p++) {
     const [r, g, b] = ycbcrToRgb(rY.rec[p] + 0.5, rCb.rec[p] + 0.5, rCr.rec[p] + 0.5);
     const i = p * 3;
@@ -578,18 +580,19 @@ export interface PhotoSvdCache {
   noisyPsnr: number;
 }
 
-export function computeNoisyPhotoSvd(noiseStd: number, seed = 202610, size = 36): PhotoSvdCache {
-  const clean = generateSceneImage(size, size, 'citySunset');
-  const noisy = createRgbImage(size, size);
+export function computeNoisyPhotoSvd(noiseStd: number, seed = 202610, size = 36, customClean?: RgbImage): PhotoSvdCache {
+  const clean = customClean ?? generateSceneImage(size, size, 'citySunset');
+  const actualSize = clean.width;
+  const noisy = createRgbImage(actualSize, actualSize);
   const rng = makeRng(seed);
   const chMats: [number[][], number[][], number[][]] = [
-    Array.from({ length: size }, () => new Array<number>(size)),
-    Array.from({ length: size }, () => new Array<number>(size)),
-    Array.from({ length: size }, () => new Array<number>(size)),
+    Array.from({ length: actualSize }, () => new Array<number>(actualSize)),
+    Array.from({ length: actualSize }, () => new Array<number>(actualSize)),
+    Array.from({ length: actualSize }, () => new Array<number>(actualSize)),
   ];
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const i = (r * size + c) * 3;
+  for (let r = 0; r < actualSize; r++) {
+    for (let c = 0; c < actualSize; c++) {
+      const i = (r * actualSize + c) * 3;
       for (let ch = 0; ch < 3; ch++) {
         const val = clamp01(clean.data[i + ch] + gaussianSample(rng) * noiseStd);
         noisy.data[i + ch] = val;
@@ -603,7 +606,7 @@ export function computeNoisyPhotoSvd(noiseStd: number, seed = 202610, size = 36)
     svdReal(chMats[2]),
   ];
   const singularValues = svds[0].S.map((v, k) => (v + svds[1].S[k] + svds[2].S[k]) / 3);
-  return { clean, noisy, svds, singularValues, noisyPsnr: computeRgbPsnr(clean, noisy), size };
+  return { clean, noisy, svds, singularValues, noisyPsnr: computeRgbPsnr(clean, noisy), size: actualSize };
 }
 
 export function reconstructPhotoSvd(cache: PhotoSvdCache, rankK: number) {
@@ -634,8 +637,8 @@ export function svdDenoisePhoto36(noiseStd: number, rankK: number, seed = 202610
 /** U17：96×96 4× 超分辨率对比（最近邻 / 双线性 / 傅里叶特征 AI 超分） */
 export type SuperResMode = 'nearest' | 'bilinear' | 'fourierAi';
 
-export function compareSuperResPhoto(scene: SceneName, mode: SuperResMode, size = 96) {
-  const orig = generateSceneImage(size, size, scene);
+export function compareSuperResPhoto(sceneOrImg: SceneName | RgbImage, mode: SuperResMode, size = 96) {
+  const orig = typeof sceneOrImg === 'string' ? generateSceneImage(size, size, sceneOrImg) : sceneOrImg;
   const lr = Math.floor(size / 4); // 24×24
   const low = createRgbImage(lr, lr);
   for (let y = 0; y < lr; y++) {
@@ -694,8 +697,8 @@ export function compareSuperResPhoto(scene: SceneName, mode: SuperResMode, size 
 }
 
 /** U18：96×96 全彩色 3×3 CNN 卷积滤镜（柔化采用两遍 3×3 卷积让平滑肉眼立辨） */
-export function applyPhotoFilter96(scene: SceneName, kernelName: FilterKernelName, size = 96) {
-  const orig = generateSceneImage(size, size, scene);
+export function applyPhotoFilter96(sceneOrImg: SceneName | RgbImage, kernelName: FilterKernelName, size = 96) {
+  const orig = typeof sceneOrImg === 'string' ? generateSceneImage(size, size, sceneOrImg) : sceneOrImg;
   const K = PHOTO_KERNELS[kernelName].mat;
   const runPass = (src: RgbImage): RgbImage => {
     const dst = createRgbImage(size, size);
