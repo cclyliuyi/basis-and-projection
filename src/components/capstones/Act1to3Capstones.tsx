@@ -1,0 +1,421 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Pause, Play, SkipForward } from 'lucide-react';
+import { simulateNotchHowl, simulateWifiRoom } from '../../math/everydayCases';
+import {
+  computeNoisyPhotoSvd,
+  computeRoomModes2D,
+  reconstructPhotoSvd,
+  renderShSphereRgb,
+  simulateAct1Pipeline,
+  simulateVideoGopFrame,
+  synthesizeKtvAudio,
+  synthesizeMusicalAudio,
+  type AudioPreset,
+} from '../../math/mediaLab';
+import { COLORS, drawCurve, drawGridAndAxes, linearScale, makeRect, setupHiDPICanvas } from '../../viz/canvas2d';
+import { AudioABPlayer, drawRgbImageToCanvas, ImageCompareCurtain } from '../../viz/MediaCompare';
+import { useContainerWidth } from '../../viz/useContainerWidth';
+
+/**
+ * 第一幕综合大实验（U01 + U02 + U03）：端到端彩色图像通信链路
+ */
+export const Act1CapstoneLab: React.FC = () => {
+  const [useYcbcr, setUseYcbcr] = useState<boolean>(true);
+  const [snrDb, setSnrDb] = useState<number>(18);
+  const [matchedFilterOn, setMatchedFilterOn] = useState<boolean>(true);
+  const constRef = useRef<HTMLCanvasElement>(null);
+
+  const sim = useMemo(
+    () => simulateAct1Pipeline({ useYcbcr, snrDb, matchedFilterOn, seed: 20260101 }),
+    [useYcbcr, snrDb, matchedFilterOn],
+  );
+
+  useEffect(() => {
+    const c = constRef.current;
+    if (!c) return;
+    const w = c.parentElement?.clientWidth || 260;
+    const h = 152;
+    const ctx = setupHiDPICanvas(c, w, h);
+    const size = Math.min(w - 30, h - 42);
+    const r = makeRect(w, h, { l: (w - size) / 2, r: (w - size) / 2, t: 24, b: 18 });
+    const mx = linearScale([-1.5, 1.5], [r.left, r.right]);
+    const my = linearScale([-1.5, 1.5], [r.bottom, r.top]);
+    drawGridAndAxes(ctx, r, mx, my, {
+      xTicks: [{ value: -1, label: '-I' }, { value: 1, label: '+I' }],
+      yTicks: [{ value: -1, label: '-Q' }, { value: 1, label: '+Q' }],
+      yLabel: `16-QAM 星座 · 误符号率 ${sim.berPct.toFixed(1)}%`,
+    });
+    sim.constellationRx.forEach((z) => {
+      ctx.fillStyle = sim.berPct > 20 ? COLORS.error : COLORS.proj;
+      ctx.beginPath();
+      ctx.arc(mx(z.re), my(z.im), 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }, [sim]);
+
+  return (
+    <div className="lab-card capstone-card" id="act1-capstone">
+      <div className="lab-header">
+        <div className="lab-title-group">
+          <span className="lab-badge capstone-badge">第一幕综合实验 · U01+U02+U03</span>
+          <h4 className="lab-title">把一张彩色照片完整发过噪声信道：换基压缩 → I/Q 调制 → 匹配滤波同步</h4>
+        </div>
+      </div>
+      <div className="lab-body">
+        <div className="pipeline-strip">
+          <div className="pipeline-step-card">
+            <span className="pipeline-step-tag">第 1 站 · U03 换基即换视角</span>
+            <div className="seg-group">
+              <button type="button" className={`seg-btn ${!useYcbcr ? 'active' : ''}`} onClick={() => setUseYcbcr(false)}>RGB 减半</button>
+              <button type="button" className={`seg-btn ${useYcbcr ? 'active' : ''}`} onClick={() => setUseYcbcr(true)}>YCbCr 4:2:0</button>
+            </div>
+            <span className="hint-text" style={{ margin: 0 }}>压缩保真：{sim.stage1Psnr.toFixed(1)} dB</span>
+          </div>
+          <div className="pipeline-step-card">
+            <span className="pipeline-step-tag">第 2 站 · U01 正交投影信道</span>
+            <div className="slider-control" style={{ minWidth: 0 }}>
+              <div className="slider-label"><span>信道 SNR</span><span className="slider-value">{snrDb} dB</span></div>
+              <input type="range" className="styled-range" min={8} max={26} step={1} value={snrDb} onChange={(e) => setSnrDb(parseInt(e.target.value, 10))} />
+            </div>
+          </div>
+          <div className="pipeline-step-card">
+            <span className="pipeline-step-tag">第 3 站 · U02 匹配滤波同步</span>
+            <button type="button" className={`lab-btn ${matchedFilterOn ? 'success-active' : 'danger-active'}`} onClick={() => setMatchedFilterOn((v) => !v)}>
+              {matchedFilterOn ? '匹配滤波同步：ON ✓ (+14.9 dB)' : '匹配滤波同步：OFF（失同步！）'}
+            </button>
+            <span className="hint-text" style={{ margin: 0 }}>关掉立刻丢 9 dB 增益并引发横移错位！</span>
+          </div>
+        </div>
+
+        <div className="grid-2" style={{ alignItems: 'start' }}>
+          <ImageCompareCurtain
+            before={sim.orig}
+            after={sim.finalImg}
+            beforeLabel="发射端原图"
+            afterLabel={`接收端重建 (${sim.finalPsnr.toFixed(1)} dB)`}
+            height={236}
+            diffGain={4}
+            caption="依次切换第 1/2/3 站，亲眼看三讲知识点如何合起来保护同一张照片！"
+          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="canvas-frame"><canvas ref={constRef} /></div>
+            <div className={`status-banner ${sim.finalPsnr >= 23 ? 'ok' : 'warn'}`} style={{ margin: 0 }}>
+              <strong>链路总成绩：PSNR {sim.finalPsnr.toFixed(1)} dB · 误符号率 {sim.berPct.toFixed(1)}%</strong>
+              <div style={{ marginTop: 4, fontSize: 13 }}>
+                先换基去相关（U03）→ 再靠正交 I/Q 稳住抗噪距离（U01）→ 最后用匹配滤波锁定时间帧头（U02）。缺了任意一环，照片都会立刻长满彩噪或错位重影！
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 第二幕综合大实验（U04 + U05 + U06 + U07）：对称性多媒体压缩与渲染工坊
+ */
+export const Act2CapstoneLab: React.FC = () => {
+  const [tab, setTab] = useState<'video' | 'audio' | 'sh'>('video');
+
+  // 视频 GOP 状态
+  const [frameIdx, setFrameIdx] = useState<number>(4);
+  const [playing, setPlaying] = useState<boolean>(false);
+  const [videoQ, setVideoQ] = useState<number>(35);
+  const [cpOn, setCpOn] = useState<boolean>(true);
+  const resRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (!playing || tab !== 'video') return;
+    const id = window.setInterval(() => setFrameIdx((f) => (f + 1) % 16), 240);
+    return () => window.clearInterval(id);
+  }, [playing, tab]);
+
+  const video = useMemo(() => simulateVideoGopFrame(frameIdx, videoQ, 64), [frameIdx, videoQ]);
+  const wifi = useMemo(() => simulateWifiRoom(cpOn ? 'twoWalls' : 'bathEcho', 202605), [cpOn]);
+
+  useEffect(() => {
+    if (tab !== 'video' || !resRef.current) return;
+    const c = resRef.current;
+    const w = c.parentElement?.clientWidth || 220;
+    const h = 152;
+    const ctx = setupHiDPICanvas(c, w, h);
+    const size = Math.min(w - 20, h - 30);
+    const ox = (w - size) / 2;
+    ctx.fillStyle = COLORS.textDark;
+    ctx.font = 'bold 11px "Inter", "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`帧间残差（灰=静止省掉！只有车和球在动）`, w / 2, 15);
+    drawRgbImageToCanvas(ctx, video.residualVis, ox, 22, size, size, false);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.strokeRect(ox, 22, size, size);
+  }, [tab, video.residualVis]);
+
+  // 音频变声工坊状态
+  const [audioPreset, setAudioPreset] = useState<AudioPreset>('lowpass');
+  const audio = useMemo(() => synthesizeMusicalAudio([0, 0, 0, 0, 0], audioPreset), [audioPreset]);
+  const specRef = useRef<HTMLCanvasElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const width = useContainerWidth(wrapRef, 860);
+
+  useEffect(() => {
+    if (tab !== 'audio' || !specRef.current) return;
+    const c = specRef.current;
+    const h = 175;
+    const ctx = setupHiDPICanvas(c, width, h);
+    const r = makeRect(width, h, { l: 42, r: 16, t: 28, b: 26 });
+    const maxB = Math.max(1, ...audio.freqBandsBefore, ...audio.freqBandsAfter) * 1.15;
+    const mx = linearScale([0, 4.8], [r.left, r.right]);
+    const my = linearScale([0, maxB], [r.bottom, r.top]);
+    drawGridAndAxes(ctx, r, mx, my, {
+      xTicks: [{ value: 0.4, label: '低鼓' }, { value: 1.4, label: '贝斯' }, { value: 2.4, label: '人声' }, { value: 3.4, label: '明亮' }, { value: 4.4, label: '高频' }],
+      yTicks: [{ value: 0, label: '0' }],
+      yLabel: '变换前后 FFT 五频段能量对比：原声(蓝) vs 滤波后(绿)',
+    });
+    const bw = Math.max(12, r.width / 16);
+    for (let b = 0; b < 5; b++) {
+      const cx = mx(b + 0.4);
+      ctx.fillStyle = 'rgba(37,99,235,0.45)';
+      ctx.fillRect(cx - bw - 1, my(audio.freqBandsBefore[b]), bw, r.bottom - my(audio.freqBandsBefore[b]));
+      ctx.fillStyle = COLORS.proj;
+      ctx.fillRect(cx + 1, my(audio.freqBandsAfter[b]), bw, r.bottom - my(audio.freqBandsAfter[b]));
+    }
+  }, [tab, audio, width]);
+
+  // 3D 球谐状态
+  const [az, setAz] = useState<number>(35);
+  const [el, setEl] = useState<number>(28);
+  const [shOrder, setShOrder] = useState<0 | 1 | 2>(1);
+  const sh = useMemo(() => renderShSphereRgb(az, el, shOrder, 48), [az, el, shOrder]);
+
+  return (
+    <div className="lab-card capstone-card" id="act2-capstone">
+      <div className="lab-header">
+        <div className="lab-title-group">
+          <span className="lab-badge capstone-badge">第二幕综合实验 · U04+U05+U06+U07</span>
+          <h4 className="lab-title">对称性多媒体工坊：短视频 GOP 压缩 · FFT 音频变声 · 3D 天空球谐</h4>
+        </div>
+        <div className="seg-group">
+          <button type="button" className={`seg-btn ${tab === 'video' ? 'active' : ''}`} onClick={() => setTab('video')}>短视频 I/P 帧与 Wi-Fi</button>
+          <button type="button" className={`seg-btn ${tab === 'audio' ? 'active' : ''}`} onClick={() => setTab('audio')}>音频 FFT 变声</button>
+          <button type="button" className={`seg-btn ${tab === 'sh' ? 'active' : ''}`} onClick={() => setTab('sh')}>3D 球谐光照</button>
+        </div>
+      </div>
+      <div className="lab-body" ref={wrapRef}>
+        {tab === 'video' && (
+          <>
+            <div className="lab-controls">
+              <button type="button" className={`lab-btn ${playing ? 'danger-active' : 'primary'}`} onClick={() => setPlaying((v) => !v)}>
+                {playing ? <><Pause size={13} /> 暂停播放</> : <><Play size={13} /> 播放动画</>}
+              </button>
+              <button type="button" className="lab-btn" onClick={() => setFrameIdx((f) => (f + 1) % 16)}>
+                <SkipForward size={13} /> 下一帧 ({frameIdx}/15)
+              </button>
+              <div className="slider-control" style={{ minWidth: 165 }}>
+                <div className="slider-label"><span>DCT 压缩质量 Q</span><span className="slider-value">{videoQ}</span></div>
+                <input type="range" className="styled-range" min={15} max={90} step={5} value={videoQ} onChange={(e) => setVideoQ(parseInt(e.target.value, 10))} />
+              </div>
+              <button type="button" className={`lab-btn ${cpOn ? 'success-active' : 'danger-active'}`} onClick={() => setCpOn((v) => !v)}>
+                {cpOn ? 'U05 循环前缀 CP：开' : 'CP：关（强多径掉速）'}
+              </button>
+            </div>
+            <div className="grid-2" style={{ alignItems: 'start' }}>
+              <ImageCompareCurtain
+                before={video.iFrameRec}
+                after={video.pFrameRec}
+                beforeLabel={`I 帧独立编 (${video.iKeptPct.toFixed(1)}% 系数)`}
+                afterLabel={`P 帧残差编 (${video.pKeptPct.toFixed(1)}% 系数)`}
+                height={232}
+                gridOverlay8={true}
+                diffGain={6}
+                caption={`同样清晰度（P 帧 ${video.pPsnr.toFixed(1)} dB），静止楼房与夜空只编码一次——码率直省 ${video.bitrateSavedPct.toFixed(0)}%！`}
+              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="canvas-frame"><canvas ref={resRef} /></div>
+                <div className="status-banner ok" style={{ margin: 0 }}>
+                  <strong>省流量 + 稳传输闭环：</strong>U06 的 8×8 DCT 压掉单帧冗余，P 帧只传会动的红车与黄球再省 <strong>{video.bitrateSavedPct.toFixed(0)}%</strong> 系数；随后交给 U05 的 OFDM + CP 稳送过房间多径（当前估算吞吐 <strong>{wifi.rateMbps} Mbps</strong>）。
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {tab === 'audio' && (
+          <>
+            <div className="lab-controls">
+              <div className="seg-group">
+                <button type="button" className={`seg-btn ${audioPreset === 'lowpass' ? 'active' : ''}`} onClick={() => setAudioPreset('lowpass')}>电话/隔墙低通（闷）</button>
+                <button type="button" className={`seg-btn ${audioPreset === 'highpass' ? 'active' : ''}`} onClick={() => setAudioPreset('highpass')}>去低频轰鸣（脆薄）</button>
+                <button type="button" className={`seg-btn ${audioPreset === 'vocalCut' ? 'active' : ''}`} onClick={() => setAudioPreset('vocalCut')}>削掉中频人声区</button>
+              </div>
+            </div>
+            <AudioABPlayer
+              sampleRate={audio.sampleRate}
+              before={audio.before}
+              after={audio.after}
+              beforeLabel="听原声（全频段）"
+              afterLabel={`听变换后（${audioPreset === 'lowpass' ? '低通闷声' : audioPreset === 'highpass' ? '高通薄声' : '中频挖空'}）`}
+              summary="同一个 FFT 频谱，切掉高频就变隔墙闷声，切掉低频就变手机外放——这就是卷积即频域逐点相乘（U04）！"
+            />
+            <div className="canvas-frame"><canvas ref={specRef} /></div>
+          </>
+        )}
+
+        {tab === 'sh' && (
+          <>
+            <div className="lab-controls">
+              <div className="slider-control" style={{ minWidth: 190 }}>
+                <div className="slider-label"><span>太阳方位角</span><span className="slider-value">{az}°</span></div>
+                <input type="range" className="styled-range" min={-85} max={85} step={5} value={az} onChange={(e) => setAz(parseInt(e.target.value, 10))} />
+              </div>
+              <div className="slider-control" style={{ minWidth: 190 }}>
+                <div className="slider-label"><span>太阳仰角</span><span className="slider-value">{el}°</span></div>
+                <input type="range" className="styled-range" min={-15} max={75} step={5} value={el} onChange={(e) => setEl(parseInt(e.target.value, 10))} />
+              </div>
+              <div className="seg-group">
+                {([0, 1, 2] as const).map((o) => (
+                  <button key={o} type="button" className={`seg-btn ${shOrder === o ? 'active' : ''}`} onClick={() => setShOrder(o)}>{o} 阶 ({(o + 1) ** 2} 系数)</button>
+                ))}
+              </div>
+            </div>
+            <ImageCompareCurtain
+              before={sh.exact}
+              after={sh.approx}
+              beforeLabel="精确光照计算"
+              afterLabel={`${shOrder} 阶球谐（${sh.coeffCount} 个系数 · RMSE ${sh.rmse.toFixed(3)}）`}
+              height={236}
+              smooth={true}
+              diffGain={5}
+            />
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 第三幕综合大实验（U08 + U09 + U10）：物理驻波 · 极点啸叫 · SVD 夜景降噪三重奏
+ */
+export const Act3CapstoneLab: React.FC = () => {
+  const [mx, setMx] = useState<number>(2);
+  const [my, setMy] = useState<number>(3);
+  const [gain, setGain] = useState<number>(1.04);
+  const [notchOn, setNotchOn] = useState<boolean>(false);
+  const [rankK, setRankK] = useState<number>(6);
+
+  const modeImg = useMemo(() => computeRoomModes2D(mx, my, 48), [mx, my]);
+  const modeCanvasRef = useRef<HTMLCanvasElement>(null);
+  const poleRef = useRef<HTMLCanvasElement>(null);
+
+  const howl = useMemo(() => simulateNotchHowl(gain, notchOn), [gain, notchOn]);
+  const ktvAudio = useMemo(() => synthesizeKtvAudio(gain, true), [gain]);
+  const svdCache = useMemo(() => computeNoisyPhotoSvd(0.16, 202610, 36), []);
+  const svdRes = useMemo(() => reconstructPhotoSvd(svdCache, rankK), [svdCache, rankK]);
+
+  useEffect(() => {
+    const c = modeCanvasRef.current;
+    if (!c) return;
+    const w = c.parentElement?.clientWidth || 260;
+    const h = 165;
+    const ctx = setupHiDPICanvas(c, w, h);
+    const size = Math.min(w - 24, h - 30);
+    const ox = (w - size) / 2;
+    ctx.fillStyle = COLORS.textDark;
+    ctx.font = 'bold 11px "Inter", "PingFang SC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`房间声学驻波 (${mx}, ${my}) 模（亮=低音驻波节点）`, w / 2, 16);
+    drawRgbImageToCanvas(ctx, modeImg, ox, 24, size, size, true);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.strokeRect(ox, 24, size, size);
+  }, [modeImg, mx, my]);
+
+  useEffect(() => {
+    const c = poleRef.current;
+    if (!c) return;
+    const w = c.parentElement?.clientWidth || 260;
+    const h = 135;
+    const ctx = setupHiDPICanvas(c, w, h);
+    const r = makeRect(w, h, { l: 38, r: 12, t: 24, b: 20 });
+    const mx1 = linearScale([0, 119], [r.left, r.right]);
+    const my1 = linearScale([-3.2, 3.2], [r.bottom, r.top]);
+    drawGridAndAxes(ctx, r, mx1, my1, {
+      xTicks: [{ value: 0, label: '0' }, { value: 119, label: 't' }],
+      yTicks: [{ value: 0, label: '0' }],
+      yLabel: howl.howling ? `|z|=${howl.poleRadius.toFixed(2)} ≥ 1（发散啸叫）` : `|z|=${howl.poleRadius.toFixed(2)} < 1（稳定收敛）`,
+    });
+    ctx.save(); ctx.beginPath(); ctx.rect(r.left, r.top, r.width, r.height); ctx.clip();
+    drawCurve(ctx, howl.ys.map((_, i) => i), howl.ys, mx1, my1, howl.howling ? COLORS.error : COLORS.proj, { lineWidth: 2 });
+    ctx.restore();
+  }, [howl]);
+
+  return (
+    <div className="lab-card capstone-card" id="act3-capstone">
+      <div className="lab-header">
+        <div className="lab-title-group">
+          <span className="lab-badge capstone-badge">第三幕综合实验 · U08+U09+U10</span>
+          <h4 className="lab-title">当场馆声场、回路啸叫与夜景照片同时出现：看「谱与奇异值」如何三路拆解</h4>
+        </div>
+      </div>
+      <div className="lab-body">
+        <div className="grid-2" style={{ marginBottom: 14 }}>
+          <div className="pipeline-step-card">
+            <span className="pipeline-step-tag">① U08 边界驻波本征模</span>
+            <div style={{ display: 'flex', gap: 10 }}>
+              <div className="slider-control" style={{ flex: 1, minWidth: 0 }}>
+                <div className="slider-label"><span>横向阶数</span><span className="slider-value">{mx}</span></div>
+                <input type="range" className="styled-range" min={1} max={5} step={1} value={mx} onChange={(e) => setMx(parseInt(e.target.value, 10))} />
+              </div>
+              <div className="slider-control" style={{ flex: 1, minWidth: 0 }}>
+                <div className="slider-label"><span>纵向阶数</span><span className="slider-value">{my}</span></div>
+                <input type="range" className="styled-range" min={1} max={5} step={1} value={my} onChange={(e) => setMy(parseInt(e.target.value, 10))} />
+              </div>
+            </div>
+            <div className="canvas-frame"><canvas ref={modeCanvasRef} /></div>
+          </div>
+
+          <div className="pipeline-step-card">
+            <span className="pipeline-step-tag">② U09 极点决定生死（可听对比）</span>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div className="slider-control" style={{ flex: 1, minWidth: 110 }}>
+                <div className="slider-label"><span>回路增益</span><span className="slider-value">{gain.toFixed(2)}</span></div>
+                <input type="range" className="styled-range" min={0.88} max={1.1} step={0.01} value={gain} onChange={(e) => setGain(parseFloat(e.target.value))} />
+              </div>
+              <button type="button" className={`lab-btn ${notchOn ? 'success-active' : 'danger-active'}`} onClick={() => setNotchOn((v) => !v)}>
+                {notchOn ? '陷波 ON ✓' : '开启陷波'}
+              </button>
+            </div>
+            <AudioABPlayer
+              sampleRate={ktvAudio.sampleRate}
+              before={ktvAudio.before}
+              after={ktvAudio.after}
+              beforeLabel="听失稳啸叫"
+              afterLabel="听陷波稳定"
+              summary="安全限幅试听"
+            />
+            <div className="canvas-frame"><canvas ref={poleRef} /></div>
+          </div>
+        </div>
+
+        <div className="pipeline-step-card">
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <span className="pipeline-step-tag">③ U10 无对称性退路：SVD 低秩去噪（36×36 彩色夜景图）</span>
+            <div className="slider-control" style={{ minWidth: 220 }}>
+              <div className="slider-label"><span>保留主奇异值秩 K</span><span className="slider-value">{rankK} / 36</span></div>
+              <input type="range" className="styled-range" min={1} max={36} step={1} value={rankK} onChange={(e) => setRankK(parseInt(e.target.value, 10))} />
+            </div>
+          </div>
+          <ImageCompareCurtain
+            before={svdRes.noisy}
+            after={svdRes.denoised}
+            beforeLabel={`夜景噪点原图 (${svdRes.noisyPsnr.toFixed(1)} dB)`}
+            afterLabel={`SVD 秩 ${rankK} (${svdRes.denoisedPsnr.toFixed(1)} dB)`}
+            height={224}
+            diffGain={4}
+            caption="有物理边界用本征模（U08），有反馈回路盯极点半径（U09），没有对称性的数据矩阵就靠 SVD 把信号奇异值与噪声地板劈开（U10）！"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
