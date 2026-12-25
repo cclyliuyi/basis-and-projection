@@ -20,8 +20,8 @@ const LADDER_ITEMS: LadderQuestion[] = [
     question: '循环前缀（CP）白白占了一段发送时间又不传新数据，为什么 4G/5G/Wi-Fi 还要抢着用？',
     hint: (
       <>
-        花这一点点“过路费”，把原本难缠的线性卷积硬生生改造成了<strong>循环卷积</strong>。
-        循环卷积一遇上 DFT，立刻变成分子载波逐个相除的“小学生除法”，省掉了一大堆矩阵求逆的算力！
+        当块内信道线性时不变、同步正确、前缀覆盖最大时延时，保留的样本等价于<strong>循环卷积</strong>。
+        DFT 把它变成逐载波相乘。在无噪声且已知乘数非零时，每一路再除一次就能还原。
       </>
     ),
   },
@@ -40,7 +40,7 @@ const LADDER_ITEMS: LadderQuestion[] = [
     hint: (
       <>
         因为所有循环矩阵都和同一个“循环移位矩阵 <MathTex tex="\boldsymbol{P}" />”对易（<MathTex tex="\boldsymbol{H}_{\mathrm{c}}\boldsymbol{P}=\boldsymbol{P}\boldsymbol{H}_{\mathrm{c}}" />）。
-        而 <MathTex tex="\boldsymbol{P}" /> 的特征向量就是 DFT 基（且特征值各不相同），所以不管 <MathTex tex="\boldsymbol{H}_{\mathrm{c}}" /> 里面填什么数，它的特征向量统统被锁死在 DFT 基上！
+        <MathTex tex="\boldsymbol{P}" /> 有 N 个不同的特征值，每个只留一条复方向。所有循环矩阵都保留这些方向，因此可以共用 DFT 基。若某个循环矩阵有重特征值，它也可以有其他特征基。
       </>
     ),
   },
@@ -82,8 +82,8 @@ export const U05Chapter: React.FC<U05ChapterProps> = ({
         </div>
         <h1 className="chapter-title">循环对称：DFT 与 OFDM</h1>
         <p className="chapter-subtitle">
-          现实世界很少像教科书那样“无限长、处处平稳”。但工程师特别聪明：
-          <strong>大自然没给对称性？那我们就花一点点代价（循环前缀 CP），亲手把对称性造出来！</strong>
+          依次发送 (2, 4, 6, 8)，却会收到迟到两格的回声。先把末尾的 6、8 复制到开头，再丢掉接收端的前两格，余下的回声就像把原信号循环右移两格。现在把同一个试验放大到八路载波。
+          <strong>检查哪些矩阵元素归零，再追问剩下的对角元素能不能直接拿来做除法。</strong>
         </p>
       </header>
 
@@ -102,8 +102,8 @@ export const U05Chapter: React.FC<U05ChapterProps> = ({
       <section className="prose">
         <h2><span className="sec-num">02</span> 把一排数字首尾弯成圆环：DFT 是怎么掉出来的？</h2>
         <p>
-          上一讲我们推的是“直线上的无限平移”。现在把这有限长的 <MathTex tex="N" /> 个数字弯成一个圆环（就像时钟表盘上的刻度）：
-          往右挪一格，最后一个数字绕回开头。这个动作叫<strong>循环移位矩阵 <MathTex tex="\boldsymbol{P}" /></strong>。
+          四格实验里的循环平移 S，现在记作 <MathTex tex="\boldsymbol{P}" />，把四格推广到 <MathTex tex="N" /> 格。
+          往右挪一格，最后一个数绕回开头。下面把模板调到单位长度，虚数单位沿用工程记号 j。
         </p>
       </section>
 
@@ -117,9 +117,9 @@ export const U05Chapter: React.FC<U05ChapterProps> = ({
           <MathTex display tex="\boldsymbol{P}\boldsymbol{f}_k = \frac{1}{\sqrt{N}}\begin{bmatrix}\omega^{-k} & 1 & \omega^k & \cdots & \omega^{(N-2)k}\end{bmatrix}^{\mathrm{T}} = \omega^{-k}\boldsymbol{f}_k" />
         </div>
         <div className="proof-step">
-          <strong>3. 对易矩阵共享同一套特征基：</strong>因为 <MathTex tex="\boldsymbol{H}_{\mathrm{c}}=\sum_l h_l \boldsymbol{P}^l" />，直接代入即得：
+          <strong>3. 把循环矩阵写成右移的加权和。</strong> 每列都是第一列的移位，因此 <MathTex tex="\boldsymbol{H}_{\mathrm{c}}=\sum_l h_l \boldsymbol{P}^l" />。每移 l 格，乘数就取 l 次幂。
           <MathTex display tex="\boldsymbol{H}_{\mathrm{c}}\boldsymbol{f}_k = \left(\sum_{l=0}^{N-1} h_l \omega^{-lk}\right)\boldsymbol{f}_k = H[k]\,\boldsymbol{f}_k" />
-          写成矩阵形式就是 <MathTex tex="\boldsymbol{F}\boldsymbol{H}_{\mathrm{c}}\boldsymbol{F}^{\mathrm{H}}=\mathrm{diag}(H[0],\dots,H[N-1])" />！
+          用 <MathTex tex="\boldsymbol f_k^{\mathrm H}" /> 作第 k 行得到酉矩阵 F，于是 <MathTex tex="\boldsymbol{F}\boldsymbol{H}_{\mathrm{c}}\boldsymbol{F}^{\mathrm{H}}=\mathrm{diag}(H[0],\dots,H[N-1])" />。这里 F 的读数相当于未归一化的 DFT 读数再除以 <MathTex tex="\sqrt N" />，信道乘数 H 仍按上式求和。
         </div>
       </ProofBox>
 
@@ -133,7 +133,7 @@ export const U05Chapter: React.FC<U05ChapterProps> = ({
       <section className="prose">
         <h2><span className="sec-num">03</span> 跨域深剖：走一遍 OFDM 四步接力流水线</h2>
         <p>
-          把数学矩阵翻译成手机基带芯片里真正跑的 4 个动作——随便点击翻转任意子载波比特，看看 CP 怎样替所有回声“背锅”，让接收端用一次逐点除法就把 8 路数据原样救回来。
+          翻转一个子载波上的比特，按顺序看发送、加前缀、经过回声和接收。先确认频率同步、前缀够长，再检查要用的乘数。若乘数为零，除法无法恢复数据。乘数很小时，除法还会放大噪声。
         </p>
       </section>
 
@@ -176,9 +176,8 @@ export const U05Chapter: React.FC<U05ChapterProps> = ({
       </section>
 
       <div className="insight-callout">
-        <strong>《五步解剖协议》Step 2 进阶 · “人工造对称”：</strong>
-        真实世界很少完美对称。遇到“差一点就能解耦”的问题，不妨算一笔账：
-        <strong>花一小点冗余代价（CP 或补零）把边界接成圆环，能不能换来 <MathTex tex="O(N\log N)" /> 的降维打击？</strong>
+        <strong>人工造对称，要说清楚保留哪个窗口。</strong>
+        通信里的循环前缀保护当前块，FFT 快速线性卷积里的补零避免尾巴绕回。两种做法都能利用循环矩阵的结构，但它们的边界和目标不同。选择前先核算前缀或补零的开销，再估计 <MathTex tex="O(N\log N)" /> 变换带来的收益。
       </div>
 
       {b06 && (

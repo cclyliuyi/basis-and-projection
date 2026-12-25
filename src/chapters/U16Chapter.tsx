@@ -16,11 +16,11 @@ interface U16ChapterProps {
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
-  { level: 'L1', question: '为什么 2D 纸上分不开的同心圆，多加一个高度坐标 z = x₁² + x₂² 后瞬间一刀切开？', hint: <>区分全藏在“半径平方”里，升维后内圈沉底、外圈悬高，平切刀横划一刀就分开！</> },
-  { level: 'L2', question: '为什么核技巧不用显式写出无穷维特征向量？', hint: <>它只计算高维空间里任意两个样本的内积 <MathTex tex="k(\boldsymbol{x}_i, \boldsymbol{x}_j) = \langle \boldsymbol{\phi}(\boldsymbol{x}_i), \boldsymbol{\phi}(\boldsymbol{x}_j) \rangle" />！</> },
-  { level: 'L3', question: '为什么最优解一定落在样本核函数的张成空间里（表示定理）？', hint: <>正交补分量对每个样本内积全为 0，改善不了损失却白增惩罚项 <MathTex tex="\lambda\|\boldsymbol{w}\|^2" />，故必为 0！</> },
-  { level: 'L4', question: 'Bochner 随机傅里叶特征跟傅里叶变换是什么亲戚？', hint: <>平移不变核的逆傅里叶变换是非负概率谱，抽样余弦特征内积均值无偏逼近真实核！</> },
-  { level: 'L5', question: '固定核方法最致命的天花板是什么？', hint: <>核矩阵 <MathTex tex="N\times N" /> 膨胀算不动，固定基高维呈 <MathTex tex="10^d" /> 爆炸（维数灾难），带宽失配立刻过/欠拟合。</> },
+  { level: 'L1', question: '两个同心圆为什么能用一列平方和分开？', hint: <>圆心取为原点时，同一圆周的点具有相同的平方和。若两个半径不同，在两份平方和中间放一条门槛即可。</> },
+  { level: 'L2', question: '什么时候能省去显式展开？', hint: <>算法只需要特征内积时，可以直接计算 <MathTex tex="k(x,z)" />。若要解释某个具体特征的贡献，仍要说明特征怎样定义。</> },
+  { level: 'L3', question: '为什么惩罚范数会把解留在样本张成的空间？', hint: <>垂直部分对每个训练读数都贡献零，却增大了平方长度。若去掉范数惩罚，最优解未必唯一。</> },
+  { level: 'L4', question: '为什么随机傅里叶特征要连相位一起平均？', hint: <>余弦乘积含一个角度和、一个角度差。对均匀相位平均，把和角项消掉，留下只依赖相对位移的一项。</> },
+  { level: 'L5', question: '升维能消除测量盲点吗？', hint: <>如果两份记录的输入完全相同，给它们算同一组特征仍会得到同一个向量。回到传感器前找差异。</> },
 ];
 
 export const U16Chapter: React.FC<U16ChapterProps> = ({ onNavigateChapter, onOpenBasisCards }) => {
@@ -37,21 +37,20 @@ export const U16Chapter: React.FC<U16ChapterProps> = ({ onNavigateChapter, onOpe
         </div>
         <h1 className="chapter-title">升维与核：固定的非线性基</h1>
         <p className="chapter-subtitle">
-          前四幕的方法大多“直着走”，可现实动不动给你画两个同心圆。
-          <strong>别慌，往上抬升一个维度一刀平切就完事；核技巧还让你白嫖无穷维空间的内积！</strong>
+          一盏灯两次读数为 (2, 8) 或 (8, 2)。用前一次减后一次再除以 2，分别得 −3 和 3。只要有一次达到 8 就报警，顺序却无关紧要。
+          <strong>从这个小矛盾出发，看看怎样把一种新读数变成一个新坐标。</strong>
         </p>
       </header>
 
       <ChapterContextRibbon chapterId="U16" onNavigateChapter={onNavigateChapter} />
 
       <section className="prose">
-        <h2><span className="sec-num">01</span> 先碰壁：用一根直线去切同心圆</h2>
+        <h2><span className="sec-num">01</span> 为什么转动直线救不了同心圆？</h2>
         <p>
-          欢迎踏入第五幕！在 U10 的结尾我们撞上了一堵硬墙：当红点住在圆心、蓝点围成外圈时，无论你在二维纸面上怎么旋转坐标轴（PCA）、怎么调整匹配滤波模板（U02），一条平直的分割线永远不可能把内圈和外圈切开。
+          把外圈相对的两点写成 x、−x。任意仿射打分 <MathTex tex="g(x)=w^\top x+b" /> 满足 <MathTex tex="g(0)=(g(x)+g(-x))/2" />。若两端都过门槛，中心也过。更一般地，内外两圈各取一对相对点，两对的平均分都为 b，无法让一圈全过、另一圈全不过。这与验灯时的中点障碍相同。
         </p>
         <p>
-          难道前四幕苦心建立的“内积、正交投影、线性超平面”碰到非线性世界就全报废了吗？
-          恰恰相反！数学家想出了一招四两拨千斤的妙计：<strong>如果在二维纸面上直着切不开，那就别改你的直刀——把那张二维纸面往三维空间里“拱”起来，变成一只碗状抛物面 <MathTex tex="z = x_1^2 + x_2^2" />！</strong>内圈红点全部沉在碗底，外圈蓝点全部悬在碗腰，这时候你拿一把平平无奇的直刀水平横切过去，红蓝瞬间一刀两断！先在下面二维平面上试试拿直线硬切有多绝望：
+          现在给每个点添上 <MathTex tex="z=x_1^2+x_2^2" />。一圈点升到同一高度，可以按高度分组。<strong>在新坐标里读 z 是线性的，从原坐标算 z 是非线性的。</strong>若只给出两路总和，(2,0) 与 (1,1) 已经混在一起，再把总和平方也分不开。
         </p>
       </section>
 
@@ -60,31 +59,39 @@ export const U16Chapter: React.FC<U16ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">02</span> 表示定理 &amp; Bochner 随机傅里叶特征无偏性</h2>
         <p>
-          “升维平切”听着很爽，但如果你要把 100 维特征的所有高阶交叉项都列出来，新空间可能是几亿维甚至<strong>无穷维</strong>（比如高斯 RBF 核），电脑内存岂不是当场炸穿？
+          例如给二维向量添上所有二次乘积，取 <MathTex tex="\phi(x)=(x_1^2,x_1x_2,x_2x_1,x_2^2)" />。两排逐项相乘再相加，正是 <MathTex tex="(x^\top z)^2" />。其中两项相同，说明特征可以冗余。核读数是内积，除以参考尺量自己的读数才得到单方向投影的系数。
         </p>
         <p>
-          这就是<strong>核技巧（Kernel Trick）</strong>封神的地方：<strong>表示定理</strong>严格证明了，哪怕你在无穷维空间里找最优超平面，最终答案也百分之百躺在“训练样本张成的那张有限维小薄片”里！所以我们压根不需要把无穷维基函数写出来，只要能在低维原空间算出“两个样本升维后的内积得分” <MathTex tex="k(\boldsymbol{x}_i,\boldsymbol{x}_j)" /> 就彻底够用了。而当样本量 <MathTex tex="N" /> 太大导致 <MathTex tex="N\times N" /> 核矩阵也嫌慢时，<strong>Bochner 定理</strong>又把傅里叶请了回来——抽几百条随机频率的余弦波，就能无偏逼近无穷维高斯核！
+          若后续只需要这些内积，直接用 <MathTex tex="k(x,z)=\langle\phi(x),\phi(z)\rangle" /> 即可。用每个标定点作参考尺，把两两读数排成 Gram 矩阵 K。参考尺一般不正交，即使用五个标定点，也得联立求出五个权重。插值时要求 Kα = y。数据含噪时，可以给过长的解加一点代价。
         </p>
       </section>
 
       <ProofBox title="表示定理（Representer Theorem）&amp; Bochner RFF 无偏性证明">
         <div className="proof-step">
-          <strong>1. 最优解必落在样本张成空间：</strong>任意 <MathTex tex="\boldsymbol{w} = \boldsymbol{w}_{\parallel} + \boldsymbol{w}_{\perp}" />，其中 <MathTex tex="\langle \boldsymbol{w}_{\perp}, \boldsymbol{\phi}(\boldsymbol{x}_i)\rangle = 0" />。损失项看不见 <MathTex tex="\boldsymbol{w}_{\perp}" />，勾股定理使 <MathTex tex="\|\boldsymbol{w}\|^2 = \|\boldsymbol{w}_{\parallel}\|^2 + \|\boldsymbol{w}_{\perp}\|^2" />，故最小化必令 <MathTex tex="\boldsymbol{w}_{\perp}=\boldsymbol{0}" />，即：
+          <strong>1. 核岭回归的解在哪里？</strong>
+          <p>设损失为训练残差平方和加 <MathTex tex="\lambda\|w\|^2,\ \lambda>0" />。像 U01 那样把 w 分成样本特征张成空间内的投影和垂直残差。</p>
+          <MathTex display tex="w=w_\parallel+w_\perp,\quad \langle w_\perp,\phi(x_i)\rangle=0" />
+          <p>去掉垂直部分不改变任何训练预测，却能少付 <MathTex tex="\lambda\|w_\perp\|^2" />。因此最优解的垂直部分一定为零。这个论证同样适用于只依赖训练预测的损失加严格递增的范数惩罚。</p>
+          <p>对这里的平方损失求导并令梯度为零，得到 <MathTex tex="\lambda w=\sum_i(y_i-f(x_i))\phi(x_i)" />。把括号内的差除以 λ 记作 αᵢ，代回训练点就得到</p>
           <MathTex display tex="f(\boldsymbol{x}) = \sum_{j=1}^{N}\alpha_j k(\boldsymbol{x}_j, \boldsymbol{x}),\qquad (\boldsymbol{K} + \lambda \boldsymbol{I})\boldsymbol{\alpha} = \boldsymbol{y}" />
         </div>
         <div className="proof-step">
-          <strong>2. Bochner 随机余弦无偏逼近：</strong>设 <MathTex tex="z(\boldsymbol{x}) = \sqrt{2}\cos(\boldsymbol{\omega}^{\mathrm{T}}\boldsymbol{x}+b)" />，积化和差消去含 <MathTex tex="b" /> 交叉项即得 <MathTex tex="\mathrm{E}[z(\boldsymbol{x})z(\boldsymbol{y})] = k(\boldsymbol{x},\boldsymbol{y})" />，<MathTex tex="D" /> 项平均误差按 <MathTex tex="1/\sqrt{D}" /> 下降。
+          <strong>2. 随机余弦怎样算出一个核？</strong>
+          <p>对于实值、连续、平移不变且 k(0)=1 的正定核，Bochner 定理给出一个频率分布，满足 <MathTex tex="k(x-y)=\mathbb{E}_\omega\cos(\omega^\top(x-y))" />。以高斯核为例，<MathTex tex="e^{-\gamma\|x-y\|^2}" /> 对应 <MathTex tex="\omega\sim\mathcal N(0,2\gamma I)" />。</p>
+          <p>独立抽取 <MathTex tex="b\sim U[0,2\pi]" />，取 <MathTex tex="z(x)=\sqrt{2}\cos(\omega^\top x+b)" />。用积化和差式展开。</p>
+          <MathTex display tex="z(x)z(y)=\cos(\omega^\top(x-y))+\cos(\omega^\top(x+y)+2b)" />
+          <p>先对 b 平均，第二项为零。再对频率平均得到 k。抽取 D 对独立的频率和相位，拼成向量时除以 √D，内积就是 D 个乘积的平均。对固定点对，估计无偏，标准差按 <MathTex tex="1/\sqrt D" /> 缩小。某一次增加特征后误差仍可能变大。</p>
         </div>
       </ProofBox>
 
-      <CollapsibleCard title="进阶小贴士：核岭回归和高斯过程（GP）其实是双胞胎">
-        <p>把核矩阵 <MathTex tex="\boldsymbol{K}" /> 理解成协方差矩阵，核岭回归的均值预测和贝叶斯高斯过程后验均值公式一字不差——只是高斯过程还顺手多吐出了预测不确定度方差！</p>
+      <CollapsibleCard title="进阶 · 核岭回归与高斯过程在何时给出相同的均值？">
+        <p>取零均值高斯过程、相同的协方差核与独立同方差高斯观测噪声。把噪声方差设为上式的 λ，后验均值同样为 <MathTex tex="k_x^\top(K+\lambda I)^{-1}y" />。后验方差还依赖这些概率假设，使用前应检查是否校准。</p>
       </CollapsibleCard>
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 跨域深剖：旋转 3D 抛物面 + 点击热力图动态加点</h2>
         <p>
-          在下面左图亲手拖拽旋转那只 3D 抛物面大碗，看三维里的一张平切圆盘投影回二维地面时是怎么变成完美圆圈边界的；再在右边的 RBF 核热力图上随便点鼠标加几个新样本，调调核带宽与正则化，亲眼体会“基函数太窄（过拟合孤岛）vs 基函数太宽（欠拟合大饼）”的偏差–方差权衡：
+          转动抛物面，看水平切面在原平面对应哪条曲线。再在热力图里加一个与邻居不同类的点，试着缩短作用范围。训练点附近的边界变得多复杂？要选范围，请先留出一组不参加拟合的点。
         </p>
       </section>
 
@@ -100,7 +107,7 @@ export const U16Chapter: React.FC<U16ChapterProps> = ({ onNavigateChapter, onOpe
             <thead><tr><th>方法</th><th>本质视角</th><th>复杂度瓶颈</th></tr></thead>
             <tbody>
               <tr><td><strong>匹配滤波（U02）</strong></td><td>原始空间内积 + 门限</td><td>只能划超平面</td></tr>
-              <tr><td><strong>SVM / 核岭回归</strong></td><td>隐式无穷维内积核</td><td><MathTex tex="N\times N" /> 核矩阵求逆</td></tr>
+              <tr><td>SVM / 核岭回归</td><td>用核计算特征内积</td><td>完整核矩阵含 N² 个数</td></tr>
               <tr><td><strong>RFF 随机特征</strong></td><td>显式采样 <MathTex tex="D" /> 个余弦基</td><td>固定频率分布，高维仍吃力</td></tr>
             </tbody>
           </table>
@@ -112,8 +119,8 @@ export const U16Chapter: React.FC<U16ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">04</span> 近似与失效实验室：重抽 RFF 种子与维数灾难</h2>
         <p>
-          核方法与随机傅里叶特征依然有一个绕不开的软肋：<strong>它的基函数长相（核函数或随机余弦分布）是事先蒙着眼睛固定死、不看数据脸色行事的！</strong>
-          在两三维空间里撒几百条随机余弦波就能铺满各个方向；可一旦输入升到几千维（比如一张普通照片就有几万个像素维），高维球面空旷得可怕，固定基或随机撒网要凑够覆盖密度，所需基函数个数会按指数级 <MathTex tex="10^d" /> 爆炸（<strong>维数灾难</strong>）。下面拉高维度滑块亲眼看固定基怎么失灵——这也直接逼出了下一讲 U17 的终极跨越：<strong>别瞎撒网了，让基函数自己长出眼睛跟着数据动！</strong>
+          先区分三种成本。每轴均匀放 10 个点，d 维网格要 <MathTex tex="10^d" /> 个位置。精确核方法常受样本数 N 限制。随机傅里叶特征则要权衡特征数、计算量和近似误差。<strong>网格的指数增长不能直接套用到所有核算法。</strong>
+          回想调光曲线。如果五个点刚好落在两段直线上，能不能只学一个转折的位置和斜率？这就是 U17 要手算的第一步。
         </p>
       </section>
 

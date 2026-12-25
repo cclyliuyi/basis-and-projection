@@ -76,7 +76,7 @@ export const DofCliffHook: React.FC = () => {
       <div className="lab-body" ref={wrapRef}>
         <div className="lab-controls">
           <div className="slider-control" style={{ minWidth: 230 }}>
-            <div className="slider-label"><span>目标半带宽 W</span><span className="slider-value">{W.toFixed(2)}</span></div>
+            <div className="slider-label"><span>半带宽 W（周/样本）</span><span className="slider-value">{W.toFixed(2)}</span></div>
             <input type="range" className="styled-range" min={0.06} max={0.38} step={0.01} value={W} onChange={(e) => setW(parseFloat(e.target.value))} />
           </div>
           <div className="slider-control" style={{ minWidth: 200 }}>
@@ -89,7 +89,7 @@ export const DofCliffHook: React.FC = () => {
           <div className="canvas-frame"><canvas ref={taperRef} /></div>
         </div>
         <div className={`status-banner ${st.values[safeK] > 0.5 ? 'ok' : 'warn'}`}>
-          <strong>看见了吗？</strong>阶数小于 <code>2NW ≈ {effDof.toFixed(1)}</code> 时，几乎 100% 能量稳稳锁在频带内（绿线）；一旦跨过悬崖，哪怕只往后挪 3 阶，带内能量瞬间暴跌到接近 0%（红线）！
+          <strong>第 {safeK + 1} 个方向</strong>有约 {(100 * st.values[safeK]).toFixed(2)}% 的能量留在带内。全部集中率相加是 <code>2NW = {effDof.toFixed(2)}</code>，其中至少有九成能量通过的方向共 <strong>{st.values.filter(v => v >= .9).length}</strong> 个。把 W 换一档，再比较两个数。
         </div>
       </div>
     </div>

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatHashRoute, isBasisCardUnlocked, parseHashRoute } from './studyStore';
+import { isBasisCardUnlocked } from './studyStore';
+import { chapterRoute, formatHashRoute, parseHashRoute } from './routes';
 
 describe('studyStore hash routing & card unlocking', () => {
   it('parses empty and chapter hashes accurately', () => {
-    expect(parseHashRoute('')).toEqual({ mode: 'reader', chapterId: 'U00', anchorId: null });
+    expect(parseHashRoute('')).toMatchObject({ mode: 'guide', guide: { id: 1 }, anchorId: null });
     expect(parseHashRoute('#/U07')).toEqual({ mode: 'reader', chapterId: 'U07', anchorId: null });
     expect(parseHashRoute('#/u07/u07-atom-radiation')).toEqual({
       mode: 'reader',
@@ -20,9 +21,9 @@ describe('studyStore hash routing & card unlocking', () => {
   });
 
   it('formats hash routes deterministically for GitHub Pages sharing', () => {
-    expect(formatHashRoute('reader', 'U18', null)).toBe('#/U18');
-    expect(formatHashRoute('reader', 'U03', 'act1-capstone')).toBe('#/U03/act1-capstone');
-    expect(formatHashRoute('ai-lab', 'U00')).toBe('#/ai-lab');
+    expect(formatHashRoute(chapterRoute('U18'))).toBe('#/U18');
+    expect(formatHashRoute(chapterRoute('U03', 'act1-capstone'))).toBe('#/U03/act1-capstone');
+    expect(formatHashRoute({ mode: 'ai-lab' })).toBe('#/ai-lab');
   });
 
   it('evaluates progressive basis card unlocking across single, multi, and range chapters', () => {

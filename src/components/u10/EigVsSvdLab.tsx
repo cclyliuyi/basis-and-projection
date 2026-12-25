@@ -8,22 +8,22 @@ type PresetId = 'sym' | 'shear' | 'rotScale' | 'rank1';
 
 const PRESETS: Record<PresetId, { label: string; A: Mat2x2; tip: string }> = {
   sym: {
-    label: '对称拉伸 (EVD=SVD ✓)',
+    label: '正定对称拉伸',
     A: [[1.6, 0.55], [0.55, 1.05]],
-    tip: '对称矩阵两边都能正交对角化，EVD 特征轴与 SVD 奇异轴几乎重合。',
+    tip: '这里的矩阵对称正定，可选同一组特征向量作输入和输出轴，特征值也正好等于奇异值。',
   },
   shear: {
-    label: '纯剪切 (EVD 缺基, SVD 稳赢！)',
+    label: '纯剪切',
     A: [[1.0, 1.3], [0.0, 1.0]],
-    tip: '纯剪切是亏格矩阵，EVD 只剩 1 条特征方向；SVD 依然稳稳给出两套垂直正交基！',
+    tip: '这次剪切只有一条独立特征方向。SVD 允许两端分别选轴，仍能给出两对正交的单位向量。',
   },
   rotScale: {
-    label: '旋转+缩放 (EVD 变复数, SVD 全实数！)',
+    label: '旋转与缩放',
     A: [[0.85, -1.05], [1.05, 0.85]],
-    tip: '旋转矩阵在实数平面没有任何不变直线（EVD 变复数），但 SVD 用纯实数分解一步到位！',
+    tip: '这次旋转没有不变的实直线。每个方向的长度倍率相同，输入轴的选择有无穷多种。',
   },
   rank1: {
-    label: '降秩压扁 (σ₂=0 塌成直线)',
+    label: '秩一压缩',
     A: [[1.2, 0.9], [0.8, 0.6]],
     tip: '矩阵秩为 1，第二奇异值 σ₂ = 0，整张圆盘被压扁成一条过原点的线段！',
   },
@@ -262,7 +262,7 @@ export const EigVsSvdLab: React.FC = () => {
         <div className="formula-bar">
           <MathTex tex={`\\boldsymbol{A} = \\begin{bmatrix}${A[0][0]} & ${A[0][1]}\\\\${A[1][0]} & ${A[1][1]}\\end{bmatrix} = \\boldsymbol{U}\\boldsymbol{\\Sigma}\\boldsymbol{V}^{\\mathrm{T}}`} />
           <span style={{ margin: '0 8px', color: 'var(--text-muted)' }}>|</span>
-          <span style={{ fontSize: 12.5 }}>不管什么矩阵，两头各自选正交基就永远垂直！</span>
+          <span style={{ fontSize: 12.5 }}>先看输入的两根轴，再看哪条轴的输出会变成零。</span>
         </div>
 
         <div className="lab-controls">
@@ -306,16 +306,16 @@ export const EigVsSvdLab: React.FC = () => {
                 : evd.kind === 'realNonOrtho'
                   ? `斜交 ${evd.eigAngleDeg?.toFixed(0)}°`
                   : evd.kind === 'defective'
-                    ? '亏格缺基 ⚠'
+                    ? '只有一个独立方向'
                     : '复共轭无实轴 ⚠'}
             </div>
           </div>
         </div>
 
         <div className={`live-narrator-bar${warnEvd || geom.svd.s2 <= 1e-6 ? ' warn' : ''}`}>
-          <strong>实时解说（{geom.stageLabel}）：</strong>
-          {PRESETS[preset].tip} 左图中的蓝、橙两根奇异轴在起点与终点始终严格保持 <strong>90° 正交</strong>；
-          拖动「连续播放进度」可慢镜头拆解任何非对称矩阵的“先对齐旋转 → 沿轴缩放 → 再旋到位”三部曲！
+          <strong>{geom.stageLabel}。</strong>
+          {PRESETS[preset].tip} {preset === 'rank1' ? '第二路输出为零，没有方向，不能再谈两根输出线的夹角。' :
+            '拖动进度，观察蓝、橙两根轴。两个非零输出仍然垂直，它们的长短和方向怎样改变了？'}
         </div>
       </div>
     </div>

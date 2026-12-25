@@ -1,13 +1,19 @@
-import React, { Suspense, useEffect, useState } from 'react';
-import { BookOpen, Brain, Check, Compass, Layers, Link2, Menu, Network, Search, X, Zap } from 'lucide-react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Brain, Check, ChevronRight, CircleHelp, Compass, Layers, Link2, Menu, Network, NotebookPen, Search, X, Zap } from 'lucide-react';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { BasisCardsView } from './components/GlobalViews/BasisCardsView';
 import { ChapterRoadmapPlaceholder } from './components/GlobalViews/ChapterRoadmapPlaceholder';
 import { IsomorphismGraphView } from './components/GlobalViews/IsomorphismGraphView';
 import { PlaybookView } from './components/GlobalViews/PlaybookView';
-import { ACTS, CHAPTERS } from './data/curriculum';
-import { formatHashRoute, parseHashRoute, useStudyStore, type ViewMode } from './state/studyStore';
+import type { StepId } from './data/discoveryPath';
+import { ACT_LABS, ACTS, CHAPTERS, PREFACE_TITLE } from './data/curriculum';
+import { QUESTION_GUIDES, STEP_BY_ID, isGuideStep } from './data/questionGuides';
+import { chapterRoute, formatHashRoute, guideIndex, parseHashRoute, stepRoute, type StudyRoute, type ToolMode } from './state/routes';
+import { useStudyStore } from './state/studyStore';
 
+const QuestionIndex = React.lazy(() => import('./components/discovery/QuestionIndex'));
+
+const DiscoveryReader = React.lazy(() => import('./components/discovery/DiscoveryReader'));
 const U00PrefaceChapter = React.lazy(() => import('./chapters/U00PrefaceChapter').then((m) => ({ default: m.U00PrefaceChapter })));
 const U01Chapter = React.lazy(() => import('./chapters/U01Chapter').then((m) => ({ default: m.U01Chapter })));
 const U02Chapter = React.lazy(() => import('./chapters/U02Chapter').then((m) => ({ default: m.U02Chapter })));
@@ -36,19 +42,24 @@ const AiGeometrySuperLabView = React.lazy(() =>
   import('./components/GlobalViews/AiGeometrySuperLabView').then((m) => ({ default: m.AiGeometrySuperLabView })),
 );
 
-const ACT_CAPSTONES: Record<number, { chapterId: string; anchorId: string; title: string }> = {
-  1: { chapterId: 'U03', anchorId: 'act1-capstone', title: '第 1 幕综合实验：图像通信链路' },
-  2: { chapterId: 'U07', anchorId: 'act2-capstone', title: '第 2 幕综合实验：音视频与 3D' },
-  3: { chapterId: 'U10', anchorId: 'act3-capstone', title: '第 3 幕综合实验：声场与降噪' },
-  4: { chapterId: 'U15', anchorId: 'act4-capstone', title: '第 4 幕综合实验：智驾与复原' },
-  5: { chapterId: 'U20', anchorId: 'act5-capstone', title: '第 5 幕综合实验：修复打擂台' },
+const TOOL_TITLES: Record<ToolMode, string> = {
+  cards: '基函数身份证', playbook: '五步方法论', theater: '跨学科共基震撼馆',
+  'ai-lab': 'AI 架构几何透视', graph: '同构图谱', notebook: '我的手记',
 };
 
+function currentLocation(): { route: StudyRoute; fromStep: StepId | null } {
+  const route = parseHashRoute(typeof window === 'undefined' ? '' : window.location.hash);
+  const from: unknown = typeof window !== 'undefined' && window.history.state?.fromStep;
+  return { route, fromStep: typeof from === 'string' && (from === 'notebook' || isGuideStep(from)) ? from : null };
+}
+
 export default function App() {
-  const initialRoute = typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { mode: 'reader' as ViewMode, chapterId: 'U00', anchorId: null };
-  const [mode, setMode] = useState<ViewMode>(initialRoute.mode);
-  const [activeChapterId, setActiveChapterId] = useState<string>(initialRoute.chapterId);
-  const [pendingAnchor, setPendingAnchor] = useState<string | null>(initialRoute.anchorId);
+  const [{ route, fromStep }, setLocation] = useState(currentLocation);
+  const { mode, anchorId: anchor } = route;
+  const activeChapterId = route.mode === 'reader' ? route.chapterId : '';
+  const guide = route.mode === 'guide' ? route.guide : null;
+  const activeLab = ACT_LABS.find(lab => lab.chapterId === activeChapterId && lab.anchorId === anchor);
+  const sidebarNav = useRef<HTMLElement>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -57,34 +68,48 @@ export default function App() {
   const { state: studyState, markChapterVisited, unlockedCardIds, exploredUnitCount } = useStudyStore();
 
   const activeChapter = CHAPTERS.find((c) => c.id === activeChapterId) ?? CHAPTERS[0];
+  const pageTitle = route.mode === 'guide'
+    ? route.guide.name + ' · 问题导学' + (route.anchorId ? ' · ' + STEP_BY_ID[route.anchorId].label : '')
+    : route.mode === 'reader'
+      ? activeLab ? '进阶实验 · ' + activeLab.short
+        : activeChapterId === 'U00' ? 'U00 ' + PREFACE_TITLE : activeChapterId + ' ' + activeChapter.title
+      : TOOL_TITLES[route.mode];
 
-  // 记录已访问章节并自动解锁对应基函数身份证
   useEffect(() => {
-    if (mode === 'reader') {
-      markChapterVisited(activeChapterId);
-    }
-  }, [mode, activeChapterId, markChapterVisited]);
+    document.title = pageTitle + ' · 基与投影';
+  }, [pageTitle]);
 
-  // 同步 URL Hash，刷新页面与浏览器前进/后退不丢位置
   useEffect(() => {
-    const targetHash = formatHashRoute(mode, activeChapterId, pendingAnchor);
-    if (window.location.hash !== targetHash && !pendingAnchor) {
-      window.history.replaceState(null, '', targetHash);
-    }
-  }, [mode, activeChapterId, pendingAnchor]);
+    if (activeChapterId) markChapterVisited(activeChapterId);
+  }, [activeChapterId, markChapterVisited]);
+
+  useEffect(() => {
+    const hash = formatHashRoute(route);
+    if (window.location.hash !== hash) window.history.replaceState(window.history.state, '', hash);
+  }, [route]);
 
   useEffect(() => {
     const onHashChange = () => {
-      const parsed = parseHashRoute(window.location.hash);
-      setMode(parsed.mode);
-      if (parsed.mode === 'reader') {
-        setActiveChapterId(parsed.chapterId);
-        setPendingAnchor(parsed.anchorId);
-      }
+      setLocation(currentLocation());
+      setSidebarOpen(false);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  // 从搜索、书签和跨幕翻页进入时，也让当前入口在目录自己的滚动区内可见。
+  useEffect(() => {
+    const nav = sidebarNav.current;
+    const selected = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !selected) return;
+    const box = nav.scrollHeight > nav.clientHeight ? nav : nav.parentElement!;
+    const bounds = box.getBoundingClientRect();
+    const top = bounds.top + (box === nav ? 0 : box.querySelector('.sidebar-brand')!.clientHeight);
+    const rect = selected.getBoundingClientRect();
+    if (rect.top < top || rect.bottom > bounds.bottom) {
+      box.scrollTop += rect.top - top - Math.min(55, bounds.height / 3);
+    }
+  }, [route, sidebarOpen]);
 
   // 全局快捷键 Ctrl+K / Cmd+K 呼出秒搜
   useEffect(() => {
@@ -105,58 +130,60 @@ export default function App() {
       setScrollPct(max > 0 ? Math.min(100, Math.max(0, (doc.scrollTop / max) * 100)) : 0);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onScroll) : null;
+    observer?.observe(document.body);
     onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
   }, [mode, activeChapterId]);
 
-  const navigateChapter = (id: string) => {
-    setPendingAnchor(null);
-    setActiveChapterId(id);
-    setMode('reader');
+  const navigate = (target: StudyRoute, origin?: StepId) => {
+    const hash = formatHashRoute(target);
+    const state = origin ? { fromStep: origin } : null;
+    if (hash !== window.location.hash) window.history.pushState(state, '', hash);
+    else window.history.replaceState(state, '', hash);
+    setLocation({ route: target, fromStep: origin ?? null });
     setSidebarOpen(false);
-    window.history.pushState(null, '', formatHashRoute('reader', id, null));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const navigateToAnchor = (chapterId: string, anchorId: string) => {
-    setActiveChapterId(chapterId);
-    setMode('reader');
-    setSidebarOpen(false);
-    setPendingAnchor(anchorId);
-    window.history.pushState(null, '', formatHashRoute('reader', chapterId, anchorId));
-  };
+  const navigateToAnchor = (chapter: string, target: string | null) => navigate(chapterRoute(chapter, target));
+  const navigateChapter = (id: string) => navigate(chapterRoute(id));
 
-  const copyShareUrl = () => {
-    const url = `${window.location.origin}${window.location.pathname}${formatHashRoute(mode, activeChapterId, null)}`;
-    navigator.clipboard?.writeText(url).catch(() => {});
-    setCopiedLink(true);
-    window.setTimeout(() => setCopiedLink(false), 1800);
+  const copyShareUrl = async () => {
+    const url = new URL(window.location.href);
+    url.hash = formatHashRoute(route);
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {
+      window.prompt('请复制当前阅读位置', url.href);
+    }
   };
 
   useEffect(() => {
-    if (!pendingAnchor || mode !== 'reader') return;
+    if (mode !== 'reader' || !anchor) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    // 锚点必须保留在地址栏中，以便刷新、前进/后退和分享原实验。
     let attempts = 0;
     const timer = window.setInterval(() => {
       attempts++;
-      const el = document.getElementById(pendingAnchor);
+      const el = document.getElementById(anchor);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        setPendingAnchor(null);
+        el.scrollIntoView({ behavior: 'instant', block: 'start' });
         window.clearInterval(timer);
       } else if (attempts >= 40) {
-        setPendingAnchor(null);
         window.clearInterval(timer);
       }
     }, 60);
     return () => window.clearInterval(timer);
-  }, [pendingAnchor, activeChapterId, mode]);
+  }, [anchor, mode, route]);
 
-  const switchMode = (next: ViewMode) => {
-    setMode(next);
-    setSidebarOpen(false);
-    window.history.pushState(null, '', formatHashRoute(next, activeChapterId, null));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const switchMode = (next: ToolMode) => navigate({ mode: next });
 
   const openCards = () => switchMode('cards');
 
@@ -184,7 +211,7 @@ export default function App() {
       case 'U02':
         return <U02Chapter onNavigateChapter={navigateChapter} />;
       case 'U03':
-        return <U03Chapter onNavigateChapter={navigateChapter} onOpenBasisCards={openCards} />;
+        return <U03Chapter onNavigateChapter={navigateChapter} onNavigateAnchor={navigateToAnchor} onOpenBasisCards={openCards} />;
       case 'U04':
         return <U04Chapter onNavigateChapter={navigateChapter} />;
       case 'U05':
@@ -192,13 +219,13 @@ export default function App() {
       case 'U06':
         return <U06Chapter onNavigateChapter={navigateChapter} onOpenBasisCards={openCards} />;
       case 'U07':
-        return <U07Chapter onNavigateChapter={navigateChapter} onOpenBasisCards={openCards} />;
+        return <U07Chapter onNavigateChapter={navigateChapter} onNavigateAnchor={navigateToAnchor} onOpenBasisCards={openCards} />;
       case 'U08':
         return <U08Chapter onNavigateChapter={navigateChapter} onOpenBasisCards={openCards} />;
       case 'U09':
         return <U09Chapter onNavigateChapter={navigateChapter} />;
       case 'U10':
-        return <U10Chapter onNavigateChapter={navigateChapter} onOpenBasisCards={openCards} />;
+        return <U10Chapter onNavigateChapter={navigateChapter} onNavigateAnchor={navigateToAnchor} onOpenBasisCards={openCards} />;
       case 'U11':
         return <U11Chapter onNavigateChapter={navigateChapter} onOpenBasisCards={openCards} />;
       case 'U12':
@@ -208,7 +235,7 @@ export default function App() {
       case 'U14':
         return <U14Chapter onNavigateChapter={navigateChapter} onOpenBasisCards={openCards} />;
       case 'U15':
-        return <U15Chapter onNavigateChapter={navigateChapter} onOpenBasisCards={openCards} />;
+        return <U15Chapter onNavigateChapter={navigateChapter} onNavigateAnchor={navigateToAnchor} onOpenBasisCards={openCards} />;
       case 'U16':
         return <U16Chapter onNavigateChapter={navigateChapter} onOpenBasisCards={openCards} />;
       case 'U17':
@@ -241,7 +268,8 @@ export default function App() {
         onClick={() => setSidebarOpen(false)}
       />
 
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="教材导航">
+      <aside id="book-menu" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="教材导航"
+        onKeyDown={e => { if (e.key === 'Escape') setSidebarOpen(false); }}>
         <div className="sidebar-brand">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
@@ -276,13 +304,13 @@ export default function App() {
             <div className="sidebar-progress-box">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5 }}>
                 <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  已探索 <strong>{exploredUnitCount}</strong>/20 讲 · 集卡 <strong>{unlockedCardIds.size}</strong>/16
+                  正文 <strong>{exploredUnitCount}</strong>/20 讲 · 集卡 <strong>{unlockedCardIds.size}</strong>/16
                 </span>
                 <button
                   type="button"
                   className="share-mini-btn"
                   onClick={copyShareUrl}
-                  title="复制当前章节或实验台的 GitHub Pages 直达链接"
+                  title="复制当前学习步骤或实验的链接"
                 >
                   {copiedLink ? <><Check size={11} /> 已复制</> : <><Link2 size={11} /> 分享链接</>}
                 </button>
@@ -300,10 +328,11 @@ export default function App() {
         <div className="sidebar-modes">
           <button
             type="button"
-            className={`mode-btn ${mode === 'reader' ? 'active' : ''}`}
-            onClick={() => switchMode('reader')}
+            className={`mode-btn ${mode === 'notebook' ? 'active' : ''}`}
+            aria-current={mode === 'notebook' ? 'page' : undefined}
+            onClick={() => switchMode('notebook')}
           >
-            <BookOpen size={14} /> 教材正文
+            <NotebookPen size={14} /> 我的手记
           </button>
           <button
             type="button"
@@ -342,30 +371,44 @@ export default function App() {
           </button>
         </div>
 
-        <nav className="sidebar-scroll">
+        <nav className="sidebar-scroll" ref={sidebarNav} aria-label="五幕导学与正文目录">
           <div className="act-group">
             <div className="act-label">序言 · 全书总纲</div>
             <button
               type="button"
               className={`chapter-nav-item preface-nav-item ${mode === 'reader' && activeChapterId === 'U00' ? 'active' : ''}`}
+              aria-current={activeChapterId === 'U00' ? 'page' : undefined}
               onClick={() => navigateChapter('U00')}
             >
               <span className="nav-code" style={{ color: '#4f46e5' }}>U00</span>
-              <span className="nav-title">序言与全书导论</span>
-              <span className="nav-pill new">导读</span>
+              <span className="nav-title">{PREFACE_TITLE}</span>
             </button>
           </div>
-          {ACTS.map((act) => (
-            <div className="act-group" key={act.id}>
+          {ACTS.map((act) => {
+            const questions = QUESTION_GUIDES.find(g => g.id === act.id)!;
+            const lab = ACT_LABS.find(l => l.act === act.id)!;
+            const selected = guide === questions;
+            return <div className="act-group" key={act.id}>
               <div className="act-label">{act.title}</div>
+              <button
+                type="button"
+                className={`guide-nav-item ${selected ? 'active' : ''}`}
+                aria-current={selected ? 'page' : undefined}
+                aria-label={questions.name + '问题导学 · ' + questions.subject}
+                onClick={() => navigate(guideIndex(questions))}
+              >
+                <CircleHelp size={15} /><strong>问题导学</strong>
+                <span>{questions.subject}</span><ChevronRight size={14} />
+              </button>
               {CHAPTERS.filter((c) => c.act === act.id).map((chapter) => {
-                const isActive = mode === 'reader' && activeChapterId === chapter.id;
+                const isActive = activeChapterId === chapter.id && !activeLab;
                 const isVisited = studyState.visitedChapters.includes(chapter.id);
                 return (
                   <button
                     key={chapter.id}
                     type="button"
                     className={`chapter-nav-item ${isActive ? 'active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => navigateChapter(chapter.id)}
                   >
                     <span className="nav-code">{chapter.id}</span>
@@ -374,18 +417,17 @@ export default function App() {
                   </button>
                 );
               })}
-              {ACT_CAPSTONES[act.id] && (
-                <button
-                  type="button"
-                  className="chapter-nav-item capstone-nav-item"
-                  onClick={() => navigateToAnchor(ACT_CAPSTONES[act.id].chapterId, ACT_CAPSTONES[act.id].anchorId)}
-                >
-                  <span className="nav-code" style={{ color: '#4f46e5', minWidth: 16 }}>★</span>
-                  <span className="nav-title">{ACT_CAPSTONES[act.id].title}</span>
-                </button>
-              )}
-            </div>
-          ))}
+              <button
+                type="button"
+                className={`chapter-nav-item capstone-nav-item ${activeLab === lab ? 'active' : ''}`}
+                aria-current={activeLab === lab ? 'page' : undefined}
+                onClick={() => navigateToAnchor(lab.chapterId, lab.anchorId)}
+              >
+                <span className="nav-code" style={{ color: '#4f46e5', minWidth: 16 }}>★</span>
+                <span className="nav-title">进阶实验 · {lab.short}</span>
+              </button>
+            </div>;
+          })}
         </nav>
       </aside>
 
@@ -395,25 +437,14 @@ export default function App() {
             type="button"
             className="mobile-menu-btn"
             onClick={() => setSidebarOpen(true)}
-            aria-label="打开目录"
+            aria-label="打开目录" aria-expanded={sidebarOpen} aria-controls="book-menu"
           >
             <Menu size={18} />
           </button>
           <span style={{ fontWeight: 700, fontSize: 15 }}>
-            基与投影 ·{' '}
-            {mode === 'reader'
-              ? activeChapterId === 'U00'
-                ? '第〇章 序言与全书导论'
-                : `${activeChapter.id} ${activeChapter.title}`
-              : mode === 'cards'
-                ? '基函数身份证'
-                : mode === 'playbook'
-                  ? '五步方法论'
-                  : mode === 'theater'
-                    ? '跨学科共基震撼馆'
-                    : mode === 'ai-lab'
-                      ? 'AI 架构几何透视'
-                      : '同构图谱'}
+            {route.mode === 'guide' && route.anchorId
+              ? route.guide.name + '导学 · ' + STEP_BY_ID[route.anchorId].label
+              : route.mode === 'reader' ? pageTitle : '基与投影 · ' + pageTitle}
           </span>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
             <button
@@ -440,19 +471,11 @@ export default function App() {
         <GlobalSearchModal
           open={searchOpen}
           onClose={() => setSearchOpen(false)}
-          onSelectTarget={(target) => {
-            if (target.mode !== 'reader') {
-              switchMode(target.mode);
-            } else if (target.chapterId && target.anchorId) {
-              navigateToAnchor(target.chapterId, target.anchorId);
-            } else if (target.chapterId) {
-              navigateChapter(target.chapterId);
-            }
-          }}
+          onSelectTarget={navigate}
         />
 
         <main className="main-area">
-          {mode === 'reader' ? (
+          {route.mode === 'reader' || route.mode === 'guide' || route.mode === 'notebook' ? (
             <Suspense
               fallback={
                 <div className="prose" style={{ padding: '48px 0', color: 'var(--text-muted)' }}>
@@ -460,7 +483,28 @@ export default function App() {
                 </div>
               }
             >
-              {renderChapter()}
+              {route.mode === 'guide' && !route.anchorId ? (
+                <QuestionIndex guide={route.guide} />
+              ) : route.mode !== 'reader' ? (
+                <DiscoveryReader
+                  key={route.anchorId ?? 'notebook'}
+                  id={route.anchorId ?? 'notebook'}
+                  open={id => navigate(stepRoute(id))}
+                  onRead={(chapter, target) => navigate(chapterRoute(chapter, target), route.anchorId ?? 'notebook')}
+                />
+              ) : (
+                <>
+                  {fromStep && (
+                    <div className="chapter-container advanced-banner">
+                      <button className="lab-btn" type="button" onClick={() => navigate(stepRoute(fromStep))}>
+                        <ArrowLeft size={15} /> {fromStep === 'notebook' ? '回到我的手记' : '回到问题导学 · ' + STEP_BY_ID[fromStep].label}
+                      </button>
+                      <span>{activeLab ? pageTitle : '进阶阅读 · ' + pageTitle}</span>
+                    </div>
+                  )}
+                  {renderChapter()}
+                </>
+              )}
             </Suspense>
           ) : mode === 'cards' ? (
             <BasisCardsView onNavigateChapter={navigateChapter} />

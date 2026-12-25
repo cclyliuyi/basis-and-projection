@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { buildCirculantMatrix, buildToeplitzMatrix, dftSimilarityMag, offDiagonalLeakRatio, simulateOfdmLink } from '../../math/u05';
+import { prefixMatrix, dftSimilarityMag, offDiagonalLeakRatio, simulateOfdmLink } from '../../math/u05';
 import { COLORS, setupHiDPICanvas } from '../../viz/canvas2d';
 import { useContainerWidth } from '../../viz/useContainerWidth';
 
 const CHANNEL_H = [0.85, 0.36, -0.22, 0.12];
+const CARRIER_COUNT = 16;
 
 export const OfdmCfoFailureLab: React.FC = () => {
   const [cpLen, setCpLen] = useState<number>(3);
@@ -14,9 +15,9 @@ export const OfdmCfoFailureLab: React.FC = () => {
   const matRef = useRef<HTMLCanvasElement>(null);
   const width = useContainerWidth(wrapRef, 860);
 
-  const sim = useMemo(() => simulateOfdmLink(CHANNEL_H, 16, cpLen, cfoBins), [cpLen, cfoBins]);
+  const sim = useMemo(() => simulateOfdmLink(CHANNEL_H, CARRIER_COUNT, cpLen, cfoBins), [cpLen, cfoBins]);
   const leakMat = useMemo(() => {
-    const H = cpLen >= CHANNEL_H.length - 1 ? buildCirculantMatrix(CHANNEL_H, 12) : buildToeplitzMatrix(CHANNEL_H, 12);
+    const H = prefixMatrix(CHANNEL_H, CARRIER_COUNT, cpLen);
     return dftSimilarityMag(H, cfoBins);
   }, [cpLen, cfoBins]);
   const leakRatio = useMemo(() => offDiagonalLeakRatio(leakMat), [leakMat]);
@@ -87,7 +88,7 @@ export const OfdmCfoFailureLab: React.FC = () => {
     ctx2.fillStyle = COLORS.textDark;
     ctx2.font = 'bold 11.5px "Inter", "PingFang SC", sans-serif';
     ctx2.textAlign = 'center';
-    ctx2.fillText(`频域矩阵 |F Hc Fᴴ|（CFO=${cfoBins.toFixed(2)} 子载波）`, wHalf / 2, 18);
+    ctx2.fillText(`本块 16 路频域响应（频偏 ${cfoBins.toFixed(2)}）`, wHalf / 2, 18);
 
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
@@ -113,7 +114,7 @@ export const OfdmCfoFailureLab: React.FC = () => {
           <span className="lab-badge" style={{ background: COLORS.error }}>
             失效实验室
           </span>
-          <h4 className="lab-title">CP 太短，或高铁多普勒频偏（CFO），对角化立刻“漏水”</h4>
+          <h4 className="lab-title">改变前缀长度和频偏，分辨块间干扰与载波间串扰</h4>
         </div>
       </div>
 
@@ -127,6 +128,7 @@ export const OfdmCfoFailureLab: React.FC = () => {
             <input
               type="range"
               className="styled-range"
+              aria-label="进阶循环前缀长度"
               min={0}
               max={4}
               step={1}
@@ -142,6 +144,7 @@ export const OfdmCfoFailureLab: React.FC = () => {
             <input
               type="range"
               className="styled-range"
+              aria-label="进阶载波频偏"
               min={0}
               max={0.5}
               step={0.02}
@@ -175,9 +178,10 @@ export const OfdmCfoFailureLab: React.FC = () => {
           </div>
         </div>
 
-        <div className="status-banner warn">
-          只要 <strong>CP &lt; 信道拖尾（3）</strong> 或 <strong>CFO &gt; 0</strong>，原本乖乖落在绿圈里的 4 个星座点立刻散成一团乱麻！
-          因为循环对称被破坏，对角阵开始向旁边红格漏水（ICI 载波间干扰）。这就是为什么 5G 在高铁、低轨卫星上不得不专门对抗多普勒频偏。
+        <div className={`status-banner ${cpLen < 3 || cfoBins ? 'warn' : 'ok'}`}>
+          {cpLen < 3 ? '前缀不足三格，上一块仍影响开头。本块也没有完全接成环。' : '前缀已覆盖三格延迟，上一块不再干扰本块。'}
+          {cfoBins ? '收发频率没有对准，继续加长前缀也消不掉频偏。' : '当前无频偏。'}
+          矩阵只计算本块 16 路之间的串扰，星座误差还包括上一块的影响。
         </div>
       </div>
     </div>

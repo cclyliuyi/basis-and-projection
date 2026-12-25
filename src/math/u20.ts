@@ -1,4 +1,5 @@
 /** U20：全书同构图谱编辑器内核与陌生领域五步盲测数据结构 */
+import { METHOD } from '../data/throughline';
 import type { MetaIdeaId } from '../data/curriculum';
 import { GRAPH_EDGES, GRAPH_NODES, type GraphEdge, type GraphNode } from '../data/isomorphismGraph';
 
@@ -122,18 +123,19 @@ export interface BlindTestCase {
   linkedChapters: string[];
 }
 
+export const BLIND_CASE_KEYS = ['step1Space', 'step2Symmetry', 'step3Boundary', 'step4Dof', 'step5Switch'] as const;
 export const BLIND_TEST_CASES: BlindTestCase[] = [
   {
     id: 'lora',
     title: '大模型 LoRA 低秩微调与注意力位置',
     tag: 'AI 前沿',
-    prompt: '面对千亿参数大模型，为什么只改动极少数秩 r≪d 的参数就能适配新任务？位置编码又凭什么让句子平移不乱？',
+    prompt: '有一张 8 × 8 的权重表。现在只改动两张窄表，让它们的乘积作为更新。若中间只留 2 路，能省下几个训练参数？怎样检查模型有没有学会新任务？位置编码能替你作出这个判断吗？',
     steps: {
-      step1Space: '权重更新矩阵 ΔW ∈ ℝᵈˣᵈ 所在空间用 Frobenius 内积衡量改动能量；注意力的查询与键向量用欧氏内积衡量相似度。',
-      step2Symmetry: '语言具有“相对距离不变”的近似对称性——因此 RoPE 用 2D 旋转群给 Q/K 编码，让点积只依赖相对位移 m-n。',
-      step3Boundary: '没有几何对称性的权重矩阵 ΔW 只能直接查谱：实验发现微调增量的奇异值谱存在极窄的“陡峭台阶”（低内在维）。',
-      step4Dof: '有效自由度不是 d²，而是秩 r×(2d) 对应的前几个大奇异值！用 B·A 截断丢掉尾部噪声，极大节省显存。',
-      step5Switch: '若新任务与预训练分布差距巨大导致低秩失配（红灯），则必须提高秩 r、全量微调或加入外部检索知识库。',
+      step1Space: '给定训练预算，目标是在新样本上少出错。可以用 Frobenius 范数比较两份矩阵更新的差别，任务效果要另测。',
+      step2Symmetry: '把训练、挑选秩和最终检验用的样本分开。若模型采用 RoPE，可平移同一对内容的位置，检查点积是否只依赖相对位移。这在量位置关系。',
+      step3Boundary: '把 ΔW 写成 d×r 的 B 乘 r×d 的 A，秩至多为 r。8×2 加 2×8 共 32 个参数，比 64 少 32 个。一般要训练 2dr 个数。恰为 r 秩时矩阵有 (2d−r)r 个独立自由度。',
+      step4Dof: '把 B 加倍、A 减半，乘积不变。参数个数和独立自由度不同。位置关系也推不出更新必定低秩。若有全量更新可比，检查它的奇异值尾部是否仍大。',
+      step5Switch: '在同一预算下比较几档 r，用验证集选档。再把决定交给从未参与选档的样本，包括容易漏掉的少见任务。若加大 r 也没改善，另查数据和更新层。',
     },
     linkedChapters: ['U10', 'U13', 'U18'],
   },
@@ -141,27 +143,27 @@ export const BLIND_TEST_CASES: BlindTestCase[] = [
     id: 'diffusion',
     title: '扩散模型（Diffusion）多尺度去噪',
     tag: '生成式 AI',
-    prompt: '把一张照片一点点加高斯白噪声毁掉，再一步步逆向还原回来——它先画出轮廓还是先画出睫毛？',
+    prompt: '一张带噪照片经过多步去噪，轮廓和细小纹理通常谁先清晰？怎样验证新增的细节跟原图一致？',
     steps: {
-      step1Space: '自然图像位于高维像素空间的 L² 空间中，但能量高度集中在低频结构与局部边缘子空间里。',
-      step2Symmetry: '图像本身近似平移不变，因此去噪骨架网络选用平移等变的 U-Net 卷积，而非无结构全连接。',
-      step3Boundary: '加噪过程在频域里按不同速率淹没信号：高频细节幅值本来就小，最先被白噪声彻底埋没；低频大轮廓最后才消失。',
-      step4Dof: '逆向去噪的时间步本质上是一次“由粗到细的谱能量恢复”——先定低频结构自由度，再逐步填补高频纹理细节。',
-      step5Switch: '固定傅里叶基无法分离局域物体边缘，因此用多尺度 U-Net + 注意力在学出来的局部特征基上执行自适应去噪。',
+      step1Space: '把图像按像素排成向量。对照有干净原图的样本，分别记录整图误差、边缘误差和指定细节能否正确辨认。',
+      step2Symmetry: '平移一张照片，理想去噪结果也应随之移动。卷积可利用这种关系，边界、下采样等环节可能改变它。',
+      step3Boundary: '用傅里叶或小波分开粗细。若各频率的噪声功率相同，两段信号功率为 9 和 1，噪声功率为 3，信噪比就是 3 和 ⅓。哪一段可能先看清？',
+      step4Dof: '把能量集中在细条纹，交换刚才的两段功率。粗轮廓还一定先出现吗？再保持观测和模型相同，换随机种子重建。即使纹理一致也可能只是共同的偏好。',
+      step5Switch: '若下游判断依赖一个细小笔画，补拍更清楚的局部，或要求报告不确定性。不要用看起来清楚代替核验。',
     },
     linkedChapters: ['U04', 'U15', 'U17'],
   },
   {
     id: 'bearing',
-    title: '旋转机械轴承故障 / 脑电 EEG 诊断',
-    tag: '工业与生医',
-    prompt: '高速轴承内圈裂了一条小缝，振动传感器录下来全是吵闹背景，怎样一眼揪出“咔哒、咔哒”的故障脉冲？',
+    title: '旋转机械轴承的振动记录',
+    tag: '工业监测',
+    prompt: '高速轴承的振动记录中混有很强的背景干扰。如何检验其中是否藏着重复出现的短脉冲？',
     steps: {
-      step1Space: '采集的是带强背景噪声的一维时间序列，先用有色噪声白化或带通滤波把度量调整到信噪比最优的内积空间。',
-      step2Symmetry: '匀速转动带来了周期冲击对称性，但单次故障冲击是极短的局域瞬态——全局傅里叶基会被整段噪声淹没！',
-      step3Boundary: '查看时频谱的局部共振频带（结构固有频率即腔体/弹性体本征模），确定故障冲击激起哪个频段的振铃。',
-      step4Dof: '受不确定性原理约束，用窄窗才能抓住瞬态冲击时刻（Δt 小），宽带才能包住全部衰减振铃（Δω 大）。',
-      step5Switch: '红灯亮起：傅里叶失败！果断换用多尺度小波基（Gabor/Morlet 小波）做包络解调，故障特征频率瞬间跳出噪声底。',
+      step1Space: '先记采样率、振动单位和转速。选取相同转速和负载下的对照记录，约定比较的指标。',
+      step2Symmetry: '匀速转动可能带来近似周期性。先用全局频谱寻找重复频率，再用局部方法检查突变时刻。',
+      step3Boundary: '若相邻冲击约隔 0.05 秒，可以先查 1 ÷ 0.05 = 20 Hz 的重复节奏，再用小波或带通后的包络查看每次振铃。短窗利于定位，长窗利于分辨相近频率。',
+      step4Dof: '工位上的另一台机器也可能每秒敲 20 次。只找到一个谱峰不足以定位来源。检查采样间隔和记录长度，再改变其中一台的转速，看节奏跟谁走。',
+      step5Switch: '用另一批事先留出的记录核对误报与漏报。若只在一种转速下试过，就把结论限定在这档转速。',
     },
     linkedChapters: ['U02', 'U08', 'U14', 'U15'],
   },
@@ -169,13 +171,9 @@ export const BLIND_TEST_CASES: BlindTestCase[] = [
 
 export function exportBlindTestMarkdown(title: string, steps: BlindTestCase['steps']): string {
   return [
-    `# 陌生系统五步解剖报告：${title || '未命名课题'}`,
+    `# 陌生系统五步解剖报告　${title || '未命名课题'}`,
     '',
-    `1. **定空间与度量（M1/M2）**：${steps.step1Space || '（待填写）'}`,
-    `2. **找算子与对称群（M3）**：${steps.step2Symmetry || '（待填写）'}`,
-    `3. **查边界与谱（M4）**：${steps.step3Boundary || '（待填写）'}`,
-    `4. **算自由度与天花板（M5/M6）**：${steps.step4Dof || '（待填写）'}`,
-    `5. **失配诊断与换基（M7）**：${steps.step5Switch || '（待填写）'}`,
+    ...BLIND_CASE_KEYS.map((k, i) => `${i + 1}. **${METHOD[i].name}**　${steps[k] || '（待填写）'}`),
     '',
     '> 由《基与投影》U20 陌生领域盲测工作台导出',
   ].join('\n');

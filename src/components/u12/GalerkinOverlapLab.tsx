@@ -7,7 +7,7 @@ import { LinkedToken } from '../MathTex';
 const BASIS_META: Record<GalerkinBasis, { label: string; tag: string }> = {
   hat: { label: '局部帽函数 (FEM)', tag: '三对角稀疏阵' },
   sine: { label: '正弦本征基 (谱方法)', tag: '纯对角阵' },
-  legendre: { label: '全局多项式 (似 MoM)', tag: '稠密满阵' },
+  legendre: { label: '全局多项式 (勒让德)', tag: '奇偶分开的带状阵' },
 };
 
 export const GalerkinOverlapLab: React.FC = () => {
@@ -28,7 +28,7 @@ export const GalerkinOverlapLab: React.FC = () => {
 
   const sparsityPct = useMemo(() => {
     let zeros = 0;
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (Math.abs(solved.A[i][j]) < 1e-6) zeros++;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (Math.abs(solved.A[i][j]) < 1e-12) zeros++;
     return (zeros / (N * N)) * 100;
   }, [solved, N]);
 
@@ -51,7 +51,7 @@ export const GalerkinOverlapLab: React.FC = () => {
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
         const v = Math.abs(solved.A[r][c]) / maxAbs;
-        ctx.fillStyle = v < 1e-6 ? '#f8f7f3' : `rgba(37, 99, 235, ${Math.min(1, 0.16 + v * 0.84).toFixed(3)})`;
+        ctx.fillStyle = Math.abs(solved.A[r][c]) < 1e-12 ? '#f8f7f3' : `rgba(37, 99, 235, ${Math.min(1, 0.16 + v * 0.84).toFixed(3)})`;
         ctx.fillRect(ox + c * cell, oy + r * cell, cell - 0.5, cell - 0.5);
       }
     }
@@ -79,11 +79,11 @@ export const GalerkinOverlapLab: React.FC = () => {
     drawGridAndAxes(ctx, r, mx, my, {
       xTicks: [{ value: 0, label: '0' }, { value: 0.5, label: '0.5' }, { value: 1, label: '1' }],
       yTicks: [{ value: 0, label: '0' }],
-      yLabel: `φ_${safeR}(蓝) ∩ φ_${safeC}(橙) · A[${safeR},${safeC}] = ${entryVal.toFixed(3)}`,
+      yLabel: `φ_${safeR}(蓝) ∩ φ_${safeC}(橙) · A[${safeR},${safeC}] = ${Math.abs(entryVal) < 1e-12 ? 0 : Number(entryVal.toPrecision(4))}`,
     });
     for (let i = 0; i < xs.length - 1; i++) {
       if (Math.abs(y1[i] * y2[i]) > 1e-6) {
-        ctx.fillStyle = Math.abs(entryVal) < 1e-6 ? 'rgba(5,150,105,0.12)' : 'rgba(220,38,38,0.16)';
+        ctx.fillStyle = Math.abs(entryVal) < 1e-12 ? 'rgba(5,150,105,0.12)' : 'rgba(220,38,38,0.16)';
         ctx.fillRect(mx(xs[i]), r.top, mx(xs[i + 1]) - mx(xs[i]) + 0.5, r.height);
       }
     }
@@ -128,7 +128,7 @@ export const GalerkinOverlapLab: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge">核心实验室</span>
-          <h4 className="lab-title">把鼠标滑过矩阵格子：1 秒看懂 FEM 为什么稀疏、MoM 为什么稠密！</h4>
+          <h4 className="lab-title">同一道方程换三组基 · 点一个格子，查谁和谁耦合</h4>
         </div>
       </div>
 
@@ -136,11 +136,10 @@ export const GalerkinOverlapLab: React.FC = () => {
         <div className="formula-bar">
           <LinkedToken id="A" activeId={activeToken} onActiveChange={setActiveToken} tone="accent" tex="A_{ij}" title="左图刚度矩阵中悬停的那个格子" />
           <span>=</span>
-          <span>⟨</span>
-          <LinkedToken id="phi" activeId={activeToken} onActiveChange={setActiveToken} tone="signal" tex="\mathcal{L}\varphi_j" title="蓝色试探基函数作用算子" />
-          <span>,</span>
-          <LinkedToken id="w" activeId={activeToken} onActiveChange={setActiveToken} tone="basis" tex="w_i" title="橙色检验基函数（Galerkin 取 w=φ）" />
-          <span>⟩</span>
+          <span>∫₀¹ (</span>
+          <LinkedToken id="phi" activeId={activeToken} onActiveChange={setActiveToken} tone="signal" tex="\varphi_i'" title="蓝色检验函数的斜率" />
+          <LinkedToken id="w" activeId={activeToken} onActiveChange={setActiveToken} tone="basis" tex="\varphi_j'" title="橙色试探函数的斜率" />
+          <span>− φᵢ φⱼ ) dx</span>
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 10 }}>
@@ -155,7 +154,10 @@ export const GalerkinOverlapLab: React.FC = () => {
             谱方法正弦全局正交 (对角)
           </button>
           <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setBasisType('legendre'); setN(8); setHoverCell({ r: 1, c: 3 }); }}>
-            多项式全局打架 (稠密满阵)
+            多项式同奇偶 · 有耦合
+          </button>
+          <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setBasisType('legendre'); setN(8); setHoverCell({ r: 1, c: 4 }); }}>
+            多项式奇偶不同 · 抵消
           </button>
         </div>
 
@@ -169,7 +171,7 @@ export const GalerkinOverlapLab: React.FC = () => {
           </div>
           <div className="slider-control" style={{ minWidth: 160 }}>
             <div className="slider-label"><span>基函数个数 N</span><span className="slider-value">{N}</span></div>
-            <input type="range" className="styled-range" min={4} max={14} step={1} value={N} onChange={(e) => setN(parseInt(e.target.value, 10))} />
+            <input type="range" aria-label="基函数个数" className="styled-range" min={4} max={14} step={1} value={N} onChange={(e) => setN(parseInt(e.target.value, 10))} />
           </div>
         </div>
 
@@ -180,16 +182,14 @@ export const GalerkinOverlapLab: React.FC = () => {
         <div className="canvas-frame"><canvas ref={solRef} /></div>
 
         <div className={`live-narrator-bar${basisType === 'legendre' ? ' warn' : ''}`}>
-          <strong>实时解说（{BASIS_META[basisType].tag}）：</strong>当前探查格子{' '}
-          <code>A[{safeR}, {safeC}] = {solved.A[safeR][safeC].toFixed(3)}</code>，整张刚度矩阵的零元素占比高达{' '}
-          <strong>{sparsityPct.toFixed(0)}%</strong>！
-          {Math.abs(solved.A[safeR][safeC]) < 1e-6
-            ? ' 为什么这一格精准为 0？右图蓝、橙两个基函数要么压根没碰面（局部支撑），要么乘积正负相消（全局正交）！'
-            : basisType === 'hat'
-              ? ' 只有紧挨着的帽函数才会在右图里打架重叠（红阴影区），所以刚度矩阵只有主对角线附近 3 条非零——FEM 解百万网格全靠这份稀疏性！'
-              : basisType === 'sine'
-                ? ' 正弦基恰好是拉普拉斯算子的本征函数，只有自己跟自己对角格子非零，解方程直接变成一次除法！'
-                : ' 全局多项式彼此铺满整个区间又不对算子正交，几乎格格都非零（稠密满阵），规模一大计算量就按 N³ 飙升。'}
+          <strong>{BASIS_META[basisType].tag}</strong>　格子从 0 编号。
+          <code>A[{safeR}, {safeC}] = {Math.abs(solved.A[safeR][safeC]) < 1e-12 ? '0' : Number(solved.A[safeR][safeC].toPrecision(5))}</code>。
+          绝对值小于 10⁻¹² 的格子按零计，共 <strong>{sparsityPct.toFixed(0)}%</strong>。
+          {basisType === 'hat' ? '每顶帽子只和自己、紧挨的帽子耦合。选两个相隔较远的格子，重叠区域就消失了。'
+            : basisType === 'sine' ? '不同正弦的形状重叠。斜率乘积与函数乘积各自积分为零，所以非对角线仍然是零。'
+              : (safeR + safeC) % 2 ? '一行关于中点对称，另一行反对称。积分左右两半抵消，即使整段都有重叠。'
+                : Math.abs(safeR - safeC) > 4 ? '两行虽然同奇偶，次数却相差超过四。勒让德正交性仍会让积分归零。'
+                  : '这对函数同奇偶、次数相近，积分后仍有贡献。试把列号挪一格，看看为什么有些重叠也能抵消。'}
         </div>
       </div>
     </div>

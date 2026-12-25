@@ -1,15 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Search, X } from 'lucide-react';
 import { searchTextbook, type SearchHit } from '../data/searchIndex';
-import type { ViewMode } from '../state/studyStore';
 
 interface GlobalSearchModalProps {
   open: boolean;
   onClose: () => void;
-  onSelectTarget: (target: { mode: ViewMode; chapterId?: string; anchorId?: string }) => void;
+  onSelectTarget: (target: SearchHit['target']) => void;
 }
 
-const QUICK_TAGS = ['LoRA', 'RoPE', 'Mamba', '扩散模型', '量子', 'OFDM', 'JPEG', '小波', 'SVD', 'Gibbs'];
+const QUICK_TAGS = ['问题导学', '四格照片', '残差', '纸带', '混光镜头', '第一幕综合实验', '平移一格', '傅里叶基', '第二幕综合实验', '环窑', '给鼓加圈', 'SVD', '第三幕综合实验', '独立验管', '补一支话筒', '找回一拍', '时频', '第四幕综合实验', '独立验灯', '核的捷径', '梯度下降', '稀疏双解', '第五幕综合实验', '星点验收', '客流', '手记', 'LoRA', 'RoPE', 'Mamba', '扩散模型', '量子', 'OFDM', 'JPEG', '小波', 'Gibbs'];
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   open,
@@ -138,7 +137,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         </div>
 
         <div className="search-modal-footer">
-          <span>↑↓ 切换条目 · Enter 直达实验台 · Esc 关闭</span>
+          <span>↑↓ 切换条目 · Enter 打开结果 · Esc 关闭</span>
           <span>Ctrl + K 随时呼出</span>
         </div>
       </div>

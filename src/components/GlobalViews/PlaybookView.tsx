@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, ArrowRight, Compass, Stethoscope } from 'lucide-react';
+import { METHOD } from '../../data/throughline';
+import { useStudyStore } from '../../state/studyStore';
 import { BASIS_CARDS } from '../../data/basisCards';
 import { BLIND_TEST_CASES, PLAYBOOK_STEPS, RED_LIGHT_ROUTES } from '../../data/playbook';
 import { PlaybookSkillExporter } from '../AiNativeBlocks';
@@ -9,6 +11,7 @@ interface PlaybookViewProps {
 }
 
 export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter }) => {
+  const { state: { discovery: { caseDrafts } }, updateDiscovery } = useStudyStore();
   const [activeSymptomId, setActiveSymptomId] = useState<string>(RED_LIGHT_ROUTES[0].id);
   const [activeBlindId, setActiveBlindId] = useState<string>(BLIND_TEST_CASES[0].id);
 
@@ -21,21 +24,21 @@ export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter })
     <div className="chapter-container">
       <header className="global-header">
         <div className="hero-meta-row">
-          <span className="meta-chip blue">可泛化方法论总纲</span>
+          <span className="meta-chip blue">五步方法论</span>
           <span className="meta-chip purple">The Basis Playbook</span>
         </div>
-        <h1>陌生系统五步解剖协议</h1>
+        <h1>面对陌生问题，先问这五句</h1>
         <p>
-          学 20 讲不是为了背 20 个公式，而是把它们压缩成一套可迁移的通用思维引擎：
-          遇到任何一门新课、一篇陌生论文或一个新工程系统，按下面 5 步依次解剖。
+          先在纸上写下自己的决定和一条可以被推翻的预报。
+          每步先看四格照片的做法，换到你的问题，再选需要的数学工具。
         </p>
       </header>
 
-      <PlaybookSkillExporter />
+      <p style={{ marginBottom: 18 }}><a href="#/notebook">带着自己的实验记录练习五问，或从全书抽一道题 →</a></p>
 
       {/* 五步卡片 */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 34 }}>
-        {PLAYBOOK_STEPS.map((step) => (
+        {PLAYBOOK_STEPS.map((step, index) => (
           <div
             key={step.num}
             className="id-card"
@@ -54,10 +57,9 @@ export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter })
                     color: '#fff',
                   }}
                 >
-                  Step {step.num}
+                  第 {step.num} 步
                 </span>
-                <h3 style={{ margin: 0, fontSize: 18 }}>{step.title}</h3>
-                <span className="meta-chip">{step.meta}</span>
+                <h3 style={{ margin: 0, fontSize: 18 }}>{METHOD[index].name}</h3>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {step.chapters.map((cid) => (
@@ -75,8 +77,13 @@ export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter })
             </div>
 
             <p style={{ margin: '2px 0', fontWeight: 600, fontSize: 15, color: 'var(--text-primary)' }}>
-              核心追问：{step.question}
+              {METHOD[index].question}
             </p>
+            <p style={{ margin: 0 }}>{METHOD[index].photo}</p>
+            <p style={{ color: '#2155a1', margin: '3px 0' }}>{METHOD[index].prompt}</p>
+            <details className="case-example">
+              <summary>进阶 · {step.title}　{step.meta}</summary>
+              <p>{step.question}</p>
             <ul style={{ margin: '2px 0', paddingLeft: 20, fontSize: 13.8, color: 'var(--text-secondary)' }}>
               {step.actions.map((a) => (
                 <li key={a}>{a}</li>
@@ -84,9 +91,10 @@ export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter })
             </ul>
             <div style={{ fontSize: 12.8, color: 'var(--math-error)', marginTop: 2 }}>
               <AlertTriangle size={13} style={{ verticalAlign: -2, marginRight: 5 }} />
-              <strong>常见误区：</strong>
+              <strong>常见误区　</strong>
               {step.trap}
             </div>
+            </details>
           </div>
         ))}
       </div>
@@ -99,7 +107,7 @@ export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter })
               <Stethoscope size={12} style={{ verticalAlign: -1, marginRight: 4 }} />
               换基诊断器
             </span>
-            <h4 className="lab-title">失效红灯 → 换基路由：点选你遇到的症状</h4>
+            <h4 className="lab-title">遇到这种困难，下一步先查什么？</h4>
           </div>
         </div>
         <div className="lab-body">
@@ -186,7 +194,7 @@ export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter })
               <Compass size={12} style={{ verticalAlign: -1, marginRight: 4 }} />
               泛化验证
             </span>
-            <h4 className="lab-title">陌生领域盲测工作坊：用五步协议拆解教材外的新问题</h4>
+            <h4 className="lab-title">选一件新委托，先写预测再看示范</h4>
           </div>
         </div>
         <div className="lab-body">
@@ -198,7 +206,7 @@ export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter })
                 className={`seg-btn ${activeBlindId === c.id ? 'active' : ''}`}
                 onClick={() => setActiveBlindId(c.id)}
               >
-                {c.domain} · {c.title.slice(0, 12)}…
+                {c.domain} · {c.id === 'lora' ? 'LoRA 微调' : c.id === 'diffusion' ? '扩散去噪' : '轴承振动'}
               </button>
             ))}
           </div>
@@ -207,13 +215,22 @@ export const PlaybookView: React.FC<PlaybookViewProps> = ({ onNavigateChapter })
           <p style={{ margin: '0 0 14px', fontSize: 14.5, color: 'var(--text-secondary)' }}>
             {activeBlind.summary}
           </p>
-          <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14.2, lineHeight: 1.85 }}>
-            {activeBlind.steps.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ol>
+          <label className="case-prediction">我预报什么结果？什么证据能推翻它？
+            <textarea rows={3} maxLength={1200} value={caseDrafts[BLIND_TEST_CASES.indexOf(activeBlind)]}
+              placeholder="我的预测是……可以独立测量……如果出现……就得修改判断。"
+              onChange={e => updateDiscovery({ caseDrafts: caseDrafts.map((v, i) =>
+                BLIND_TEST_CASES[i] === activeBlind ? e.target.value : v) })} />
+          </label>
+          <p className="hint-text">这一版预测与 U20 进阶实验共用，下载手记时也会带上。</p>
+          <details key={activeBlind.id} className="case-example">
+            <summary>写好后，对照五步示范</summary>
+            <ol style={{ margin: 0, paddingLeft: 20, fontSize: 14.2, lineHeight: 1.85 }}>
+              {activeBlind.steps.map((s, i) => <li key={s}><strong>{METHOD[i].name}　</strong>{s}</li>)}
+            </ol>
+          </details>
         </div>
       </div>
+      <PlaybookSkillExporter />
     </div>
   );
 };

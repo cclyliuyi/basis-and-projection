@@ -55,7 +55,7 @@ export const SqueezeBalloonHook: React.FC = () => {
     drawGridAndAxes(ctx2, r2, mx2, my2, {
       xTicks: [{ value: -wMax, label: `-${wMax}` }, { value: 0, label: '0' }, { value: wMax, label: `${wMax}` }],
       yTicks: [{ value: 0, label: '0' }, { value: 1, label: '1' }],
-      yLabel: `频谱反向反弹！（Δω = ${pulse.dw.toFixed(2)}）`,
+      yLabel: pulseKind === 'gaussian' ? `角频谱 · Δω = ${pulse.dw.toFixed(2)}` : `仅在 ±12 内估算宽度 ${pulse.dw.toFixed(2)}`,
     });
     drawCurve(ctx2, pulse.ws, pulse.fw, mx2, my2, COLORS.basis, { lineWidth: activeToken === 'dw' ? 3.2 : 2.2 });
   }, [pulse, pulseKind, sigma, activeToken, width]);
@@ -65,11 +65,11 @@ export const SqueezeBalloonHook: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge">拖拽气球</span>
-          <h4 className="lab-title">左右拖动紫点捏扁脉冲：亲手感受频谱死活弹回来的物理铁律！</h4>
+          <h4 className="lab-title">拖动紫点改变脉冲宽度，再比较频谱的尾部</h4>
         </div>
         <div className="seg-group">
           <button type="button" className={`seg-btn ${pulseKind === 'gaussian' ? 'active' : ''}`} onClick={() => setPulseKind('gaussian')}>高斯脉冲（取等 0.50）</button>
-          <button type="button" className={`seg-btn ${pulseKind === 'rect' ? 'active' : ''}`} onClick={() => setPulseKind('rect')}>矩形脉冲（明显更胖）</button>
+          <button type="button" className={`seg-btn ${pulseKind === 'rect' ? 'active' : ''}`} onClick={() => setPulseKind('rect')}>矩形脉冲（全频二阶矩发散）</button>
         </div>
       </div>
       <div className="lab-body" ref={wrapRef}>
@@ -79,11 +79,12 @@ export const SqueezeBalloonHook: React.FC = () => {
           <LinkedToken id="dw" activeId={activeToken} onActiveChange={setActiveToken} tone="basis" tex="\Delta \omega" title="右图频域频谱胖瘦" />
           <span>=</span>
           <strong style={{ fontFamily: 'var(--font-mono)', color: pulseKind === 'gaussian' ? COLORS.proj : COLORS.error }}>
-            {pulse.product.toFixed(2)}
+            {pulseKind === 'rect' ? '∞' : pulse.product.toFixed(2)}
           </strong>
-          <span style={{ color: 'var(--text-muted)' }}>≥ 0.50（宇宙锁死！）</span>
+          <span style={{ color: 'var(--text-muted)' }}>≥ 0.50（角频率）</span>
         </div>
 
+        {pulseKind === 'rect' && <p className="ds-small">理想矩形脉冲的频谱为 sinc，乘上 ω² 后能量尾部不再可积。只用图内 |ω| ≤ 12 估算，乘积约为 {pulse.product.toFixed(2)}。扩大积分范围会继续增大。</p>}
         <div className="grid-2">
           <div className="canvas-frame">
             <canvas

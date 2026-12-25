@@ -10,6 +10,8 @@ import {
   getBasisSymbol,
   makeFreehandFunction,
   projectOntoBasis,
+  squareHarmonicCount,
+  measureGibbsOvershoot,
 } from '../../math/u01';
 import {
   COLORS,
@@ -457,7 +459,7 @@ export const ProjectionLab: React.FC = () => {
 
           <div className="slider-control">
             <div className="slider-label">
-              <span>展开项数 N</span>
+              <span>展开项数 N{targetKey === 'square' && basisType === 'fourier' && `（含 ${squareHarmonicCount(N)} 个非零正弦）`}</span>
               <span className="slider-value">{N}</span>
             </div>
             <input
@@ -478,7 +480,7 @@ export const ProjectionLab: React.FC = () => {
             type="button"
             className="lab-btn"
             style={{ padding: '4px 10px', fontSize: 12 }}
-            onClick={() => { setTargetKey('square'); setBasisType('fourier'); setN(3); setNIdx(1); setPlaying(false); }}
+            onClick={() => { setTargetKey('square'); setBasisType('fourier'); setN(3); setNIdx(2); setPlaying(false); }}
           >
             低阶轮廓 N=3
           </button>
@@ -486,7 +488,7 @@ export const ProjectionLab: React.FC = () => {
             type="button"
             className="lab-btn"
             style={{ padding: '4px 10px', fontSize: 12 }}
-            onClick={() => { setTargetKey('square'); setBasisType('fourier'); setN(25); setNIdx(1); setPlaying(false); }}
+            onClick={() => { setTargetKey('square'); setBasisType('fourier'); setN(25); setNIdx(2); setPlaying(false); }}
           >
             高阶 Gibbs 尖角 N=25
           </button>
@@ -629,14 +631,14 @@ export const ProjectionLab: React.FC = () => {
         </div>
 
         <div
-          className={`live-narrator-bar${targetKey === 'square' && basisType === 'fourier' && N >= 13 ? ' warn' : ''}`}
+          className={`live-narrator-bar${targetKey === 'square' && basisType === 'fourier' && N >= 3 ? ' warn' : ''}`}
         >
-          {targetKey === 'square' && basisType === 'fourier' && N >= 13 ? (
+          {targetKey === 'square' && basisType === 'fourier' && N >= 3 ? (
             <>
-              <strong>实时解说（Gibbs 现象出现）：</strong>方波 + 傅里叶基加到 <strong>N = {N}</strong> 项，
-              整体能量已抓住 <strong>{(proj.energyRatio * 100).toFixed(2)}%</strong>（残差{' '}
-              <code>{proj.residualNorm.toFixed(4)}</code>），但竖直断崖两侧仍冒出约 9% 的“小尖角”——平滑正弦波永远抚不平陡跳。
-              点上方「<strong>换哈尔小波消尖角</strong>」对比！
+              <strong>方波的傅里叶投影</strong>　N = {N}，重建能量占 <strong>{(proj.energyRatio * 100).toFixed(2)}%</strong>，
+              残差范数 <code>{proj.residualNorm.toFixed(4)}</code>。按解析部分和计算，过冲量占跳变高度的
+              <strong> {measureGibbsOvershoot(N).overshootPct.toFixed(2)}%</strong>。换一档比较这两个指标。
+              {safeN === 2 && <> 这里第 2 号是单位正弦，乘回原刻度的 sin x 时，系数要除以 √π，约为 {(proj.coeffs[2] / Math.sqrt(Math.PI)).toFixed(4)}。</>}
             </>
           ) : targetKey === 'square' && basisType === 'haar' && proj.residualNorm < 0.05 ? (
             <>

@@ -3,7 +3,7 @@ import {
   BARKER13,
   analyzeCorrelation,
   freqMismatchTemplate,
-  preWhitenAR1,
+  whitenedCorrelation,
   slidingCorrelation,
   synthesizeReceivedSignal,
 } from '../../math/u02';
@@ -28,7 +28,7 @@ export const ColoredNoiseFailureLab: React.FC = () => {
   const coloredSim = useMemo(() => {
     const { signal } = synthesizeReceivedSignal(BARKER13, TOTAL_LEN, TRUE_POS, -4, 77, rho);
     const plainCorr = slidingCorrelation(signal, BARKER13);
-    const whiteCorr = slidingCorrelation(preWhitenAR1(signal, rho), preWhitenAR1(BARKER13, rho));
+    const whiteCorr = whitenedCorrelation(signal, BARKER13, rho);
     const plainStats = analyzeCorrelation(plainCorr, TRUE_POS);
     const whiteStats = analyzeCorrelation(whiteCorr, TRUE_POS);
     return { signal, plainCorr, whiteCorr, plainStats, whiteStats };
@@ -72,7 +72,7 @@ export const ColoredNoiseFailureLab: React.FC = () => {
           { value: TOTAL_LEN - 1, label: `${TOTAL_LEN - 1}` },
         ],
         yTicks: [{ value: 0, label: '0' }],
-        yLabel: `强相关有色噪声（ρ = ${rho.toFixed(2)}，满屏缓慢低频浪涌）`,
+        yLabel: `含噪波形 · ρ = ${rho.toFixed(2)}${rho === 0 ? '（白噪声）' : ''}`,
       });
       drawCurve(ctx1, coloredSim.signal.map((_, i) => i), coloredSim.signal, mx1, my1, COLORS.signal, { lineWidth: 1.7 });
 
@@ -88,7 +88,7 @@ export const ColoredNoiseFailureLab: React.FC = () => {
           { value: activeCorr.length - 1, label: `${activeCorr.length - 1}` },
         ],
         yTicks: [{ value: 0, label: '0' }],
-        yLabel: useWhiten ? '开启“预白化”后的相关输出（换了加权内积度量）' : '直接套普通匹配滤波（被低频浪涌彻底带偏）',
+        yLabel: `${useWhiten ? '预白化' : '普通'}相关 · 最高分在 n = ${activeStats.peakIdx}`,
       });
       drawCurve(
         ctx2,
@@ -172,7 +172,7 @@ export const ColoredNoiseFailureLab: React.FC = () => {
             className={`seg-btn ${mode === 'mismatch' ? 'active' : ''}`}
             onClick={() => setMode('mismatch')}
           >
-            实验 B · 频偏失配崩塌
+              实验 B · 改变模板频率
           </button>
         </div>
       </div>
@@ -214,23 +214,23 @@ export const ColoredNoiseFailureLab: React.FC = () => {
 
             <div className="metrics-row">
               <div className="metric-card">
-                <div className="metric-label">普通匹配滤波峰值显著度 (z)</div>
+                <div className="metric-label">普通相关 · 真位置得分 (z)</div>
                 <div className={`metric-val ${coloredSim.plainStats.hit ? 'orange' : 'red'}`}>
-                  {coloredSim.plainStats.zScore.toFixed(2)} {coloredSim.plainStats.hit ? '' : '(跑偏)'}
+                  {coloredSim.plainStats.zScore.toFixed(2)} {coloredSim.plainStats.hit ? '(命中)' : '(跑偏)'}
                 </div>
               </div>
               <div className="metric-card">
-                <div className="metric-label">白化匹配滤波峰值显著度 (z)</div>
+                <div className="metric-label">白化相关 · 真位置得分 (z)</div>
                 <div className={`metric-val ${coloredSim.whiteStats.hit ? 'green' : 'red'}`}>
-                  {coloredSim.whiteStats.zScore.toFixed(2)} {coloredSim.whiteStats.hit ? '(命中)' : ''}
+                  {coloredSim.whiteStats.zScore.toFixed(2)} {coloredSim.whiteStats.hit ? '(命中)' : '(跑偏)'}
                 </div>
               </div>
             </div>
 
             <div className="status-banner warn">
-              <strong>为什么普通匹配滤波会失手？</strong>当噪声带强相关性（像一阵阵缓慢起伏的低频浪涌）时，
-              “白噪声”假设破产了——噪声在不同方向上不再一样大。解决办法还是回到 Step 1 <strong>换内积度量</strong>：
-              先用差分算子 <MathTex tex="w[n]=r[n]-\rho r[n-1]" /> 把浪涌滤平（白化），再做内积匹配，暗号尖峰立刻重新站起来。
+              <strong>{rho ? '相关噪声让某些方向更吵。' : 'ρ 等于零，两个读数应当相同。'}</strong>
+              数据窗口和模板都做同一变换。首项乘 <MathTex tex="\sqrt{1-\rho^2}" />，其余按
+              <MathTex tex="w[n]=r[n]-\rho r[n-1]" /> 计算，再做内积。z 表示真实起点的得分比背景均值高出几个标准差。最高分离真实位置不超过 1 格，记作命中。一次命中不能代替长期统计。
             </div>
           </>
         ) : (
@@ -276,7 +276,7 @@ export const ColoredNoiseFailureLab: React.FC = () => {
             </div>
 
             <div className="status-banner warn">
-              只要收发两端的时钟或载波频率偏了一点点，接收端“正负相消”就失灵了，主峰迅速塌下去——这就是雷达为什么要做多普勒二维搜索，通信为什么要先做频偏同步。
+              先把频偏调到 0，观察两条曲线是否重合。再逐步增加频偏，检查真实位置的读数和最高分的位置。两者都可能受影响。
             </div>
           </>
         )}

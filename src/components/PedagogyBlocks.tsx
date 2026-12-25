@@ -102,13 +102,13 @@ export const PredictBetCard: React.FC<{ chapterId: string }> = ({ chapterId }) =
   const isCorrect = picked === bet.answerIdx;
 
   return (
-    <section className="predict-bet-card" aria-label="5 秒直觉押注挑战">
+    <section className="predict-bet-card" aria-label="先预测再验证">
       <div className="predict-bet-head">
         <span className="predict-bet-badge">
-          <Sparkles size={12} /> 先押注 · 再拉滑块验证
+          <Sparkles size={12} /> 先预测，再验证
         </span>
         <span className="predict-bet-sub">
-          别急着看答案！花 5 秒凭直觉盲猜一下，猜错被打脸时记忆深 10 倍
+          选一个结果，再用实验核对你的理由。
         </span>
       </div>
       <div className="predict-bet-q">{bet.question}</div>
@@ -138,8 +138,8 @@ export const PredictBetCard: React.FC<{ chapterId: string }> = ({ chapterId }) =
         <div className={`predict-punchline ${isCorrect ? 'ok' : 'aha'}`}>
           <strong>
             {isCorrect
-              ? '🎯 直觉超准！来看看背后的几何真相：'
-              : '⚡ 反直觉暴击（90% 的初学者都会猜错这一题！）：'}
+              ? '预测吻合。试着说明原因。'
+              : '换个角度想一想。'}
           </strong>{' '}
           {bet.punchline}
         </div>

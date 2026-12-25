@@ -36,8 +36,9 @@ export const PoleDragHook: React.FC = () => {
       setSigma(Math.abs(nextSig) < 0.03 ? 0 : nextSig);
       setOmegaD(nextW);
     } else {
-      const re = -1.4 + tx * 2.8;
-      const im = -1.4 + ty * 2.8;
+      const span = Math.max(1, Math.min(rect.width - padL - padR, rect.height - padT - padB));
+      const re = (clientX - rect.left - (rect.width + padL - padR) / 2) * 2.8 / span;
+      const im = (rect.top + (rect.height + padT - padB) / 2 - clientY) * 2.8 / span;
       const r = Math.max(0.2, Math.min(1.25, Math.hypot(re, im)));
       const ang = Math.max(0.15, Math.min(2.6, Math.abs(Math.atan2(im, re))));
       const nextSig = Math.log(r) / DT;
@@ -74,7 +75,7 @@ export const PoleDragHook: React.FC = () => {
       drawGridAndAxes(ctx1, r1, mx1, my1, {
         xTicks: [{ value: -1.5, label: '-1.5' }, { value: 0, label: '0 (虚轴)' }, { value: 0.5, label: '+0.5' }],
         yTicks: [{ value: -6, label: '-6j' }, { value: 0, label: '0' }, { value: 6, label: '+6j' }],
-        yLabel: '拖拽极点 p = σ ± jω（左稳 · 轴震 · 右爆）',
+        yLabel: '极点 s = σ ± jω · 横向看衰减',
       });
       ctx1.strokeStyle = '#64748b';
       ctx1.lineWidth = 1.6;
@@ -87,12 +88,14 @@ export const PoleDragHook: React.FC = () => {
         ctx1.beginPath(); ctx1.moveTo(px - 6, py - 6); ctx1.lineTo(px + 6, py + 6); ctx1.moveTo(px + 6, py - 6); ctx1.lineTo(px - 6, py + 6); ctx1.stroke();
       }
     } else {
-      const mx1 = linearScale([-1.4, 1.4], [r1.left, r1.right]);
-      const my1 = linearScale([-1.4, 1.4], [r1.bottom, r1.top]);
+      const span = Math.min(r1.width, r1.height);
+      const x0 = (r1.left + r1.right) / 2, y0 = (r1.top + r1.bottom) / 2;
+      const mx1 = linearScale([-1.4, 1.4], [x0 - span / 2, x0 + span / 2]);
+      const my1 = linearScale([-1.4, 1.4], [y0 + span / 2, y0 - span / 2]);
       drawGridAndAxes(ctx1, r1, mx1, my1, {
         xTicks: [{ value: -1, label: '-1' }, { value: 0, label: '0' }, { value: 1, label: '1' }],
         yTicks: [{ value: -1, label: '-j' }, { value: 0, label: '0' }, { value: 1, label: '+j' }],
-        yLabel: `z 平面单位圆映射：|z| = ${zMag.toFixed(2)}（圆内稳 · 圆外爆）`,
+        yLabel: `z 平面 · |z| = ${zMag.toFixed(3)}`,
       });
       const rx = Math.abs(mx1(1) - mx1(0)), ry = Math.abs(my1(1) - my1(0));
       ctx1.fillStyle = 'rgba(5,150,105,0.08)';
@@ -113,7 +116,7 @@ export const PoleDragHook: React.FC = () => {
     // 2. 时域冲激响应 + 包络线
     const ctx2 = setupHiDPICanvas(c2, wHalf, h);
     const r2 = makeRect(wHalf, h, { l: 42, r: 14, t: 28, b: 26 });
-    const ymax = Math.min(8, Math.max(0.45, ...resp.ys.map(Math.abs)) * 1.18);
+    const ymax = Math.max(0.45, ...resp.ys.map(Math.abs), 1 / omegaD) * 1.18;
     const mx2 = linearScale([0, 12], [r2.left, r2.right]);
     const my2 = linearScale([-ymax, ymax], [r2.bottom, r2.top]);
     drawGridAndAxes(ctx2, r2, mx2, my2, {
@@ -121,8 +124,8 @@ export const PoleDragHook: React.FC = () => {
       yTicks: [{ value: 0, label: '0' }],
       yLabel: '冲激响应 h(t) 与包络',
     });
-    const envTop = resp.ts.map((t) => Math.min(ymax * 1.05, Math.exp(sigma * t) / Math.max(0.1, omegaD)));
-    drawCurve(ctx2, resp.ts, envTop, mx2, my2, COLORS.basis, { lineWidth: activeToken === 'sigma' ? 2.8 : 1.4, dashed: true });
+    const envTop = resp.ts.map((t) => Math.min(ymax, Math.exp(sigma * t) / omegaD));
+    for (const sign of [-1, 1]) drawCurve(ctx2, resp.ts, envTop.map(v => sign * v), mx2, my2, COLORS.basis, { lineWidth: activeToken === 'sigma' ? 2.8 : 1.4, dashed: true });
     drawCurve(ctx2, resp.ts, resp.ys, mx2, my2, color, { lineWidth: activeToken === 'omega' ? 2.8 : 2.1 });
 
     // 3. 频域共振峰 |H(jω)|（直观展示 Q 值尖锐度）
@@ -142,7 +145,7 @@ export const PoleDragHook: React.FC = () => {
     drawGridAndAxes(ctx3, r3, mx3, my3, {
       xTicks: [{ value: 0, label: '0' }, { value: 4.5, label: '4.5' }, { value: 10, label: '10 rad/s' }],
       yTicks: [{ value: 0, label: '0' }],
-      yLabel: `频域共振峰 |H(jω)|（极点越贴虚轴，Q 越高、峰越尖！）`,
+      yLabel: sigma < 0 ? '稳态频率响应 |H(jω)|' : '形式值 |H(jω)| · 非衰减系统无稳定的冲激响应积分',
     });
     drawCurve(ctx3, ws, mags, mx3, my3, COLORS.accent, { lineWidth: 2.3 });
   }, [plane, sigma, omegaD, zMag, resp, activeToken, width]);
@@ -186,9 +189,9 @@ export const PoleDragHook: React.FC = () => {
           <span style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>极点响应</span>
           <LinkedToken id="sigma" activeId={activeToken} onActiveChange={setActiveToken} tone="basis" tex="\mathrm{e}^{\sigma t}" title="实部 σ 控制衰减/爆炸包络（虚线）" />
           <span>·</span>
-          <LinkedToken id="omega" activeId={activeToken} onActiveChange={setActiveToken} tone="signal" tex="\sin(\omega t)" title="虚部 ω 控制来回振荡快慢" />
+          <LinkedToken id="omega" activeId={activeToken} onActiveChange={setActiveToken} tone="signal" tex="\sin(\omega t)/\omega" title="虚部 ω 控制来回振荡快慢" />
           <span style={{ margin: '0 8px', color: 'var(--text-muted)' }}>⇒</span>
-          <span style={{ fontSize: 13 }}>单位圆映射 |z| = e<sup>σΔt</sup> = <strong>{zMag.toFixed(2)}</strong></span>
+          <span style={{ fontSize: 13 }}>Δt = {DT} 秒，|z| = e<sup>σΔt</sup> = <strong>{zMag.toFixed(3)}</strong></span>
         </div>
 
         <div className="grid-2" style={{ marginBottom: 12 }}>
@@ -196,7 +199,8 @@ export const PoleDragHook: React.FC = () => {
             <canvas
               ref={planeRef}
               style={{ cursor: 'crosshair', touchAction: 'none' }}
-              onPointerDown={(e) => { draggingRef.current = true; updatePole(e.clientX, e.clientY); }}
+              onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); draggingRef.current = true; updatePole(e.clientX, e.clientY); }}
+              onLostPointerCapture={() => { draggingRef.current = false; }}
               onPointerMove={(e) => { if (draggingRef.current) updatePole(e.clientX, e.clientY); }}
             />
           </div>
@@ -206,26 +210,22 @@ export const PoleDragHook: React.FC = () => {
 
         <div className="metrics-row">
           <div className="metric-card"><div className="metric-label">极点实部 σ</div><div className={`metric-val ${sigma < 0 ? 'green' : sigma === 0 ? 'orange' : 'red'}`}>{sigma.toFixed(2)}</div></div>
-          <div className="metric-card"><div className="metric-label">品质因数 Q</div><div className="metric-val blue">{Number.isFinite(Q) ? Q.toFixed(1) : '∞'}</div></div>
-          <div className="metric-card"><div className="metric-label">系统状态</div><div className={`metric-val ${sigma < 0 ? 'green' : sigma === 0 ? 'orange' : 'red'}`} style={{ fontSize: 15 }}>{sigma < 0 ? '稳定衰减' : sigma === 0 ? '等幅起振' : '指数爆炸'}</div></div>
+          <div className="metric-card"><div className="metric-label">品质因数 Q</div><div className="metric-val blue">{sigma > 0 ? '不适用' : Number.isFinite(Q) ? Q.toFixed(1) : '∞'}</div></div>
+          <div className="metric-card"><div className="metric-label">自由响应</div><div className={`metric-val ${sigma < 0 ? 'green' : sigma === 0 ? 'orange' : 'red'}`} style={{ fontSize: 15 }}>{sigma < 0 ? '振荡衰减' : sigma === 0 ? '等幅振荡' : '振幅增长'}</div></div>
         </div>
 
         <div className={`live-narrator-bar${sigma >= 0 ? ' warn' : ''}`}>
           {sigma > 0 ? (
             <>
-              <strong>实时解说（极点越界失稳 ⚠）：</strong>实部 <code>σ = +{sigma.toFixed(2)}</code> 钻进了 s 平面右半区
-              （对应 z 平面单位圆外 <code>|z| = {zMag.toFixed(2)} &gt; 1</code>），包络 <code>e^(σt)</code> 指数飙升，系统自激爆炸！
+              <strong>处在右半平面。</strong>实部 σ = +{sigma.toFixed(2)}，|z| = {zMag.toFixed(3)} &gt; 1。线性模型的振幅指数增长。下图仍可计算有理式的大小，但不能把它当作稳定的稳态增益。
             </>
           ) : sigma === 0 ? (
             <>
-              <strong>实时解说（临界等幅振荡）：</strong>极点刚好踩在虚轴 / 单位圆上（<code>|z| = 1.00</code>），
-              阻尼为零，<code>Q = ∞</code>——频域共振峰尖锐到理想无穷高，正好就是无线电振荡器的工作点。
+              <strong>正好落在虚轴。</strong>这对单极点使自由响应等幅，|z| = 1。持续同频驱动却可能产生共振增长。图中为方便阅读，把频率曲线的高度限制为 25。
             </>
           ) : (
             <>
-              <strong>实时解说（稳定衰减 ✓）：</strong>极点稳稳待在左半平面（<code>σ = {sigma.toFixed(2)}</code>，圆内{' '}
-              <code>|z| = {zMag.toFixed(2)} &lt; 1</code>），振荡频率 <code>ω = {omegaD.toFixed(1)} rad/s</code>。
-              {Q > 12 ? ` 因为贴虚轴极近，Q 高达 ${Q.toFixed(1)}，铃声余韵很长、选频极尖！` : ` 阻尼较强（Q = ${Q.toFixed(1)}），能量迅速衰减、共振峰平缓。`}
+              <strong>冲激引起的振动正在衰减。</strong>σ = {sigma.toFixed(2)}，|z| = {zMag.toFixed(3)} &lt; 1，角频率 ω = {omegaD.toFixed(2)} rad/s。包络在 {(-1 / sigma).toFixed(2)} 秒后降到最初的 1/e。保持 ω 不变，向虚轴移动时衰减变慢。
             </>
           )}
         </div>

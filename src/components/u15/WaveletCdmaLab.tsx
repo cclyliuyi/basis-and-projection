@@ -124,7 +124,7 @@ export const WaveletCdmaLab: React.FC = () => {
             <input type="range" className="styled-range" min={2} max={32} step={1} value={keepK} onChange={(e) => setKeepK(parseInt(e.target.value, 10))} />
           </div>
           <div className="slider-control" style={{ minWidth: 210 }}>
-            <div className="slider-label"><span>CDMA 用户 1 多径延迟（失效测试）</span><span className="slider-value">{delay} 码片</span></div>
+            <div className="slider-label"><span>CDMA 用户 1 的码循环右移</span><span className="slider-value">{delay} 码片</span></div>
             <input type="range" className="styled-range" min={0} max={2} step={1} value={delay} onChange={(e) => setDelay(parseInt(e.target.value, 10))} />
           </div>
         </div>
@@ -158,14 +158,14 @@ export const WaveletCdmaLab: React.FC = () => {
               return (
                 <div className="metric-card" key={u}>
                   <div className="metric-label">用户 {u} 解扩读出（真值 {bits[u]}）</div>
-                  <div className={`metric-val ${ok ? 'green' : 'red'}`}>{r.toFixed(2)} {ok ? '✓' : '串扰!'}</div>
+                  <div className={`metric-val ${ok ? 'green' : 'red'}`}>{r.toFixed(2)} {ok ? '✓' : '变号'}</div>
                 </div>
               );
             })}
           </div>
           {delay > 0 && (
             <div className="status-banner warn" style={{ marginTop: 10 }}>
-              <strong>失效红灯：</strong>只要用户 1 的信号晚到了 {delay} 个码片，Walsh 正交码立刻失去垂直性，所有人的读数都被串歪了！
+              {delay === 1 ? '用户 1 的交替码错一格后只让自己读反。' : '交替码错两格后回到了原位，四个用户都读对。'}
             </div>
           )}
         </div>

@@ -93,9 +93,10 @@ export const U17CaseLab: React.FC = () => {
   const sr = useMemo(() => compareSuperResPhoto(customPhoto ?? scene, srMode, 96), [customPhoto, scene, srMode]);
 
   const modeLabel: Record<SuperResMode, string> = {
-    nearest: '最近邻马赛克',
-    bilinear: '双线性插值（发糊）',
-    fourierAi: '傅里叶特征 AI 超分',
+    nearest: '最近邻',
+    bilinear: '双线性插值',
+    fourierAi: '学习图块细节',
+    oracle: '泄漏对照 · 使用原图',
   };
 
   return (
@@ -103,7 +104,7 @@ export const U17CaseLab: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge case-badge">每日实用 · AI 超分</span>
-          <h4 className="lab-title">模糊旧照片 4× 高清放大：马赛克、发糊插值 vs 傅里叶特征 AI 超分！</h4>
+          <h4 className="lab-title">同一张低清照片放大 4 倍，哪些细节有证据？</h4>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           <div className="seg-group">
@@ -121,19 +122,24 @@ export const U17CaseLab: React.FC = () => {
       <div className="lab-body">
         <div className="lab-controls" style={{ marginBottom: 10 }}>
           <div className="seg-group">
-            {(['nearest', 'bilinear', 'fourierAi'] as const).map((m) => (
+            {(['nearest', 'bilinear', 'fourierAi', 'oracle'] as const).map((m) => (
               <button key={m} type="button" className={`seg-btn ${srMode === m ? 'active' : ''}`} onClick={() => setSrMode(m)}>
                 {modeLabel[m]}
               </button>
             ))}
           </div>
           <div className="metric-card" style={{ padding: '5px 12px' }}>
-            <span className="metric-label">纹理保真度：</span>
-            <strong style={{ color: srMode === 'fourierAi' ? COLORS.proj : COLORS.error }}>
+            <span className="metric-label">相对误差分数 · PSNR　</span>
+            <strong style={{ color: sr.leaked ? COLORS.error : COLORS.proj }}>
               {(sr.fidelity * 100).toFixed(0)}% · {sr.psnrDb.toFixed(1)} dB
             </strong>
           </div>
         </div>
+        <p className={sr.leaked ? 'status-banner warn' : 'hint-text'}>
+          {sr.leaked ? '本项直接把原图与插值的差加回 88%，只用于揭示数据泄漏。得分不能作为恢复能力的证据。'
+            : srMode === 'fourierAi' ? '用独立的 640 个合成图块学习。对邻域反差做线性、正弦和 ReLU 变换，再预测块内细节。推断只读取低清图，每块保持实测均值。'
+            : '先把 96×96 原图分块，每个 4×4 块只存一个 RGB 均值。放大时能把同一块里的不同排列分开吗？'}
+        </p>
         <ImageCompareCurtain
           before={sr.orig}
           after={sr.out}
@@ -141,7 +147,7 @@ export const U17CaseLab: React.FC = () => {
           afterLabel={`${modeLabel[srMode]} (${sr.psnrDb.toFixed(1)} dB)`}
           height={252}
           diffGain={4}
-          caption="先从 24×24 低清图放大 4 倍：对比楼宇亮窗格、霓虹斜条纹与同心圆，高频特征 AI 超分立见分晓！"
+          caption="比较 24×24 个读数放大的结果。百分数为 1 减相对二范数误差，最低记 0。两个分数都按整图计算，另找一条亮窗边缘检查是否真的还原。"
         />
       </div>
     </div>
@@ -218,9 +224,9 @@ export const U19CaseLab: React.FC = () => {
     const mx = linearScale([0, 47], [r.left, r.right]);
     const my = linearScale([-0.25, 1.25], [r.bottom, r.top]);
     drawGridAndAxes(ctx, r, mx, my, {
-      xTicks: [{ value: 0, label: '0' }, { value: 24, label: '组织截面' }, { value: 47, label: '47' }],
+      xTicks: [{ value: 0, label: '0' }, { value: 24, label: '合成截面' }, { value: 47, label: '47' }],
       yTicks: [{ value: 0, label: '0' }, { value: 1, label: '1' }],
-      yLabel: `省下 ${mri.timeSavedPct}% 扫描时间 · 填零误差=${(mri.zeroErr * 100).toFixed(1)}% vs CS=${(mri.csErr * 100).toFixed(1)}%`,
+      yLabel: `填零误差 ${(mri.zeroErr * 100).toFixed(1)}% · 平滑回填 ${(mri.csErr * 100).toFixed(1)}%`,
     });
     drawCurve(ctx, xs, mri.clean, mx, my, COLORS.signal, { lineWidth: 1.7, dashed: true });
     drawCurve(ctx, xs, mri.zeroFill, mx, my, COLORS.error, { lineWidth: 1.6, alpha: 0.75 });
@@ -231,15 +237,16 @@ export const U19CaseLab: React.FC = () => {
     <div className="lab-card case-card" id="u19-case">
       <div className="lab-header">
         <div className="lab-title-group">
-          <span className="lab-badge case-badge">每日实用 · 医疗影像</span>
-          <h4 className="lab-title">医院做核磁共振（MRI）从 40 分钟缩到 10 分钟：压缩感知去重影！</h4>
+          <span className="lab-badge case-badge">频域欠采样 · MRI 一维类比</span>
+          <h4 className="lab-title">合成截面只保留部分频率，边界会移到哪里？</h4>
         </div>
       </div>
       <div className="lab-body" ref={wrapRef}>
         <div className="lab-controls">
-          <div className="slider-control" style={{ minWidth: 240 }}><div className="slider-label"><span>k 空间采样比例</span><span className="slider-value">{Math.round(ratio * 100)}%（省时 {mri.timeSavedPct}%）</span></div><input type="range" className="styled-range" min={0.25} max={0.95} step={0.05} value={ratio} onChange={(e) => setRatio(parseFloat(e.target.value))} /></div>
+          <div className="slider-control" style={{ minWidth: 210 }}><div className="slider-label"><span>保留频点</span><span className="slider-value">{Math.round(48 * ratio)} / 48</span></div><input aria-label="保留频点比例" type="range" className="styled-range" min={0.25} max={0.95} step={0.05} value={ratio} onChange={(e) => setRatio(parseFloat(e.target.value))} /></div>
         </div>
         <div className="canvas-frame"><canvas ref={cRef} /></div>
+        <p className="hint-text">蓝虚线为原合成信号，红线将未测频率填零。绿线收缩与邻居平均的差，反复填回观测频率并保留非负实部。它演示平滑先验，未求解精确的全变分最小化。采样比例只用于这组模拟。</p>
       </div>
     </div>
   );

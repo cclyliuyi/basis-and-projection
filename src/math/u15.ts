@@ -1,3 +1,5 @@
+import { inverseRealFourier, largestIndices, realFourier } from './u06';
+
 /** 快速 1D 正交 Haar 小波多分辨分解（长度需为 2 的幂） */
 export function haarDwt1D(sig: readonly number[]): number[] {
   const out = [...sig];
@@ -55,28 +57,25 @@ export function hadamardMatrix(orderPow2: number): number[][] {
   return H;
 }
 
-/** 4 用户 CDMA 正交扩频发射与解扩（支持引入多径非同步延迟以展示正交性破缺） */
-export function simulateCdma(bits: readonly number[], delaySamples = 0): {
-  codes: number[][];
-  combined: number[];
-  recovered: number[];
-} {
-  const H4 = hadamardMatrix(4);
-  const codes = H4.slice(0, 4);
-  const combined = new Array<number>(4).fill(0);
+/** 只循环移动一个用户的码。接收端仍用原模板，不模拟跨符号或多条路径。 */
+export function simulateCdma(bits: readonly number[], delaySamples = 0, shiftedUser = 1) {
+  const codes = hadamardMatrix(4);
+  const shifted = codes[shiftedUser].map((_, i, row) => row[((i - delaySamples) % 4 + 4) % 4]);
+  const combined = shifted.map((_, i) =>
+    codes.reduce((s, code, u) => s + bits[u] * (u === shiftedUser ? shifted : code)[i], 0));
+  const project = (samples: number[]) => codes.map(code =>
+    code.reduce((s, v, i) => s + v * samples[i], 0) / 4);
+  return { codes, combined, recovered: project(combined), shifted, projection: project(shifted) };
+}
 
-  for (let u = 0; u < 4; u++) {
-    for (let chip = 0; chip < 4; chip++) {
-      // 用户 1 人为引入非同步多径移位（模拟失去同步）
-      const srcChip = u === 1 ? (chip - delaySamples + 4) % 4 : chip;
-      combined[chip] += bits[u] * codes[u][srcChip];
-    }
-  }
-
-  const recovered = codes.map((code) => {
-    let acc = 0;
-    for (let chip = 0; chip < 4; chip++) acc += combined[chip] * code[chip];
-    return acc / 4;
-  });
-  return { codes, combined, recovered };
+/** 同样多的实数坐标。用 U06 的实正交傅里叶基，避免只留复频率对的一半。 */
+export function compareHaarFourier(signal: readonly number[], count: number) {
+  const keep = (values: number[]) => {
+    const indices = new Set(largestIndices(values, count));
+    return values.map((v, i) => indices.has(i) ? v : 0);
+  };
+  const wRec = haarIdwt1D(keep(haarDwt1D(signal)));
+  const fRec = inverseRealFourier(keep(realFourier(signal)));
+  const rms = (rec: number[]) => Math.sqrt(rec.reduce((s, v, i) => s + (v - signal[i]) ** 2, 0) / signal.length);
+  return { wRec, fRec, wRmse: rms(wRec), fRmse: rms(fRec) };
 }

@@ -4,6 +4,7 @@ import { ChapterContextRibbon, FailureResolutionDrawer, GuidedContrastCard, KeyD
 import { ArrowLeft, ArrowRight, Compass, Layers } from 'lucide-react';
 import { CollapsibleCard, ProofBox, QuestionLadder, type LadderQuestion } from '../components/ChapterBlocks';
 import { MathTex } from '../components/MathTex';
+import { PredictBetCard } from '../components/PedagogyBlocks';
 import { BoundaryFailureLab } from '../components/u01/BoundaryFailureLab';
 import { DualDomainComparison } from '../components/u01/DualDomainComparison';
 import { ManualGuessHook } from '../components/u01/ManualGuessHook';
@@ -24,10 +25,8 @@ const LADDER_ITEMS: LadderQuestion[] = [
     question: '函数的内积 ⟨f, g⟩ = ∫ f(x)g(x)dx 和初中高中的向量点积，到底哪里一样？',
     hint: (
       <>
-        做的完全是同一件事：<strong>把对应位置上的两个数乘起来，再全部加在一起</strong>。
-        普通向量只有有限个格子，所以用求和号 <MathTex tex="\sum" />；函数在区间里有数不清的连续位置，就把格子编号{' '}
-        <MathTex tex="i" /> 换成位置 <MathTex tex="x" />，把求和号换成积分号 <MathTex tex="\int\cdots\mathrm{d}x" />。
-        垂直（内积为 0）、长度（自己和自己做内积再开根号）、投影（量出某方向上的分量）这些概念全都原封不动地搬了过来。
+        两排数字在对应位置相乘再相加。在区间上，要让每个读数代表一小段，就再乘那一段的宽度 <MathTex tex="\Delta x" />。
+        对这里分段连续的波形，把格子越分越细，带宽度的求和趋向积分。给函数也定义了内积，就可以谈长度、垂直与投影。
       </>
     ),
   },
@@ -49,7 +48,7 @@ const LADDER_ITEMS: LadderQuestion[] = [
     question: '凭什么直接算出来的部分和 S_N，就一定是这 N 个积木能拼出来的“最像”方案？',
     hint: (
       <>
-        用大白话说：按 <MathTex tex="c_m=\langle f,\varphi_m\rangle" /> 挑好权重后，剩下的“误差尾巴”{' '}
+        对标准正交的模板，按 <MathTex tex="c_m=\langle f,\varphi_m\rangle" /> 算出系数。剩下的残差{' '}
         <MathTex tex="f-S_N" /> 已经跟每一块积木 <MathTex tex="\varphi_m" /> 都彻底垂直了（夹角 90°）。
         你再随便换一套权重凑出别的方案 <MathTex tex="g" />，总误差的平方满足勾股定理{' '}
         <MathTex tex="\|f-g\|^2=\|f-S_N\|^2+\|S_N-g\|^2" />。斜边永远不短于直角边，所以只有老老实实选 <MathTex tex="g=S_N" /> 时误差最小。
@@ -70,11 +69,11 @@ const LADDER_ITEMS: LadderQuestion[] = [
   },
   {
     level: 'L5',
-    question: '方波的 Gibbs 小尖角为什么加再多项也压不掉？如果积木本身彼此重叠（不正交），硬套公式会出什么事？',
+    question: '增加傅里叶项数，方波边缘会怎样变化？用一组不正交的模板时，读数还能直接当作份数吗？',
     hint: (
       <>
-        第一问：正交投影只负责把“整条曲线的总误差面积”压到最小，并不承诺每一个单点都不鼓包——遇上陡峭的垂直断崖，光滑的正弦波总会用力过猛冲出约 8.95%（换成同样带棱角的哈尔小波立刻消失）。
-        第二问：如果积木之间互相重叠（<MathTex tex="\langle\varphi_m,\varphi_n\rangle\neq 0" />），直接套 <MathTex tex="\langle f,\varphi_n\rangle" /> 会把重叠那块算两遍，拼出来的波形会胖得走样，必须先解方程组 <MathTex tex="\boldsymbol{G}\boldsymbol{c}^*=\boldsymbol{b}" />。
+        方波的傅里叶部分和让误差平方积分最小。跳变处附近的过冲范围越来越窄，峰值超出平台的部分趋近跳变高度的 8.95%。
+        如果不同模板之间的内积不为零，一个读数会混进别的模板的贡献。把这些读数联立起来，可以解 Gram 方程 <MathTex tex="\boldsymbol G\boldsymbol c=\boldsymbol b" />。
       </>
     ),
   },
@@ -94,15 +93,14 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
       {/* Hero 头部 */}
       <header className="chapter-hero">
         <div className="hero-meta-row">
-          <span className="meta-chip blue">U01 · 第一幕 样板章</span>
+          <span className="meta-chip blue">U01 · 第一幕</span>
           <span className="meta-chip green">M1 表示 · M2 投影</span>
           <span className="meta-chip purple">Step 1 · 定空间与度量</span>
-          <span className="meta-chip orange">通俗精讲 · 国标公式</span>
         </div>
         <h1 className="chapter-title">函数也是向量</h1>
         <p className="chapter-subtitle">
-          你大概背过傅里叶系数公式，也可能在通信课和量子力学课里见过长得一模一样的式子。别急着背——这一章我们用最直观的“拼积木”视角带你亲眼看到：
-          <strong>只要把函数当成向量、挑一组互相垂直的积木，最省心的公式自己就会掉出来。</strong>
+          用模板 (−1, −1, 1, 1) 量照片 (2, 4, 6, 8)。逐格相乘再相加，读到 −2−4+6+8=8。模板量自己得 4，所以照片含有 8÷4=2 份这样的明暗变化。
+          <strong>把四个格子铺成连续的区间，怎样算一份正弦能解释多少方波？</strong>这一次我们还要证明它为什么最近。
         </p>
       </header>
 
@@ -146,7 +144,7 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
           任务很朴素：拖下面 4 个滑块，调整每块积木的分量，让它们叠起来尽量像蓝色的方波。
         </p>
         <p>
-          试着调半分钟，你多半会有点抓狂：把 <MathTex tex="b_1" /> 拉高一点，中间鼓包太高；拉点 <MathTex tex="b_3" /> 想把顶压平，两边又翘起来了。感觉就像调四个互相打架的旋钮，改了一个，另外三个全乱套。
+          只动 <MathTex tex="b_1" />，选一个你觉得合适的值。再改 <MathTex tex="b_3" />，观察蓝线和合成曲线之间的空隙。整条曲线看起来变了，第一项的最佳份数也要跟着改吗？
         </p>
       </section>
 
@@ -154,11 +152,13 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
 
       <div className="prose">
         <p>
-          现在回头看看刚刚按下<strong>“用正交投影一步求解”</strong>的那一瞬间：幕后既没有试错，也没有人工智能在搜索。
-          这 4 个最优数字——<MathTex tex="4/\pi,\;4/(3\pi),\;4/(5\pi),\;4/(7\pi)" />——是<strong>各自独立、井水不犯河水</strong>算出来的。哪怕你后来决定再加第 5 块积木，前 4 块的分量也一个字都不用改！
+          点击“用正交投影一步求解”，得到 <MathTex tex="4/\pi,\;4/(3\pi),\;4/(5\pi),\;4/(7\pi)" />。
+          在这个区间，不同频率的这些正弦彼此正交。所以即使加入第五个奇次谐波，前四个最佳系数也不变。
         </p>
         <p>
-          这到底凭什么？答案只有一个词：<strong>垂直（正交）</strong>。
+          先看第一项。方波与正弦相乘，积分得 4。正弦量自己得 <MathTex tex="\pi" />，于是需要 <MathTex tex="4/\pi\approx 1.2732" /> 份。
+          若把模板换成 <MathTex tex="\sin x/\sqrt{\pi}" />，每份更小，需要 <MathTex tex="4/\sqrt{\pi}\approx 2.2568" /> 份。
+          {onNavigateAnchor && <button type="button" className="context-jump-btn" onClick={() => onNavigateAnchor('U01', 'sine')}>问题导学 · 切换刻度核对读数</button>}
         </p>
       </div>
 
@@ -173,26 +173,28 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
           答案是做点积：<MathTex tex="v_x = \boldsymbol{v}\cdot\boldsymbol{e}_x" />。因为正东、正北、竖直三个方向两两垂直，往东量的时候，另外两个方向的影子长度正好都是 0，完全不串台。
         </p>
         <p>
-          现在把脑洞稍微开大一点：<strong>一条画在纸上的曲线（函数）<MathTex tex="f(x)" />，其实就是一根“有无数个坐标格子”的超级向量。</strong>
-          普通向量只有第 1 格、第 2 格、第 3 格；函数在区间 <MathTex tex="[a,b]" /> 里的每一个点 <MathTex tex="x" />，就是一个格子，函数值 <MathTex tex="f(x)" /> 就是这一格里填的数字。
+          先对一段曲线等间隔取样，得到一排数。采样越密，每个数代表的区间就越窄。若每次都只加乘积，采样点翻倍时，读数也可能近似翻倍。
         </p>
         <p>
-          既然格子从离散的几个变成了连续的一整片，把对应格子相乘再加总的动作，自然就把求和号 <MathTex tex="\sum" /> 换成了积分号 <MathTex tex="\int" />。这就是函数的<strong>内积</strong>（可以把它当成衡量“两条曲线长得像不像、步调是否一致”的得分）：
+          让每格都乘自己的宽度。对这里的分段连续函数，取格内样本点 <MathTex tex="x_i" />，格宽趋向 0 时就得到积分。
+        </p>
+        <MathTex display tex="\sum_i f(x_i)\,g(x_i)\,\Delta x \longrightarrow \int_a^b f(x)\,g(x)\,\mathrm{d}x" />
+        <p>对平方可积函数，可以用下面的<strong>内积</strong>来量一个方向。实值函数可以省去星号。
         </p>
         <MathTex
           display
           tex="\langle f, g \rangle = \int_a^b f(x)\,g^*(x)\,\mathrm{d}x, \qquad \|f\| = \sqrt{\langle f, f \rangle}"
         />
         <p>
-          （顺便说明：我们这里严格按国标排版——变量用斜体，微分符号 <MathTex tex="\mathrm{d}" /> 和常数 <MathTex tex="\pi" />、<MathTex tex="\mathrm{e}" />、<MathTex tex="\mathrm{j}" /> 用正体，矢量和矩阵用粗斜体。实数函数时共轭星号 <MathTex tex="*" /> 可以省略；遇到复数信号时别漏掉它。）
+          本书采用对第二个因子取复共轭的约定。这样即使 <MathTex tex="f" /> 是复值，量自己时每一处仍是非负的 <MathTex tex="|f(x)|^2" />。
         </p>
         <p>
           如果手里有一套积木 <MathTex tex="\{\varphi_n\}" />，满足三个条件，我们就叫它<strong>标准正交基</strong>：
         </p>
         <ul>
-          <li><strong>互相垂直不串台</strong>：任意两块不一样的积木，内积为 0；</li>
-          <li><strong>每块都一样长</strong>：每块积木自己和自己做内积，结果等于 1（合起来记作 <MathTex tex="\langle\varphi_n,\varphi_m\rangle=\delta_{nm}" />）；</li>
-          <li><strong>积木种类够齐全（完备）</strong>：你想拼的任何正常函数，都不会漏掉某个“拼不出来的方向”。</li>
+          <li><strong>正交</strong>　两种不同模板的内积为 0。</li>
+          <li><strong>单位长度</strong>　每个模板量自己都得 1。合起来写成 <MathTex tex="\langle\varphi_n,\varphi_m\rangle=\delta_{nm}" />。</li>
+          <li><strong>完备</strong>　在指定空间中，每个目标都能被有限个模板的组合逼近到任意小的范数误差。</li>
         </ul>
         <p>
           好了，现在假设目标函数能拆成 <MathTex tex="f(x)=\sum_n c_n\varphi_n(x)" />，你想把其中第 <MathTex tex="m" /> 块积木的分量 <MathTex tex="c_m" /> 单独拎出来。怎么办？只需拿 <MathTex tex="\varphi_m" /> 跟两边同时做一次内积：
@@ -202,11 +204,15 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
           tex="\langle f, \varphi_m \rangle = \sum_n c_n \underbrace{\langle \varphi_n, \varphi_m \rangle}_{\delta_{nm}} = c_m"
         />
         <p>
-          你看，<strong>“求系数 = 乘起来求面积”根本不是老师强行规定要背的公式</strong>——是因为其他所有积木都跟 <MathTex tex="\varphi_m" /> 垂直，一乘一积分全自己消成 0 了，最后只剩 <MathTex tex="c_m" /> 孤零零地留下来。
+          <strong>读数能直接当份数，靠的是其他项读到 0，自己读到 1。</strong>如果只有正交性，非零模板仍要除以自测值。
+        </p>
+        <MathTex display tex="c_m=\frac{\langle f,\varphi_m\rangle}{\langle\varphi_m,\varphi_m\rangle}" />
+        <p>
+          即使目标无法用手里这几项完全拼出，也可以用同一组公式得到最佳近似。下面用残差来验证。
         </p>
       </section>
 
-      <ProofBox title="正交投影定理与能量守恒（每一步都用大白话讲透）">
+      <ProofBox title="正交投影定理、能量分解与 Parseval 恒等式">
         <div className="proof-step">
           <strong>1. 先切出一小撮积木做近似：</strong>只拿前 <MathTex tex="N" /> 块互相垂直、长度为 1 的积木{' '}
           <MathTex tex="\{\varphi_0,\dots,\varphi_{N-1}\}" />，它们能拼出的所有组合组成一个“小天地”{' '}
@@ -232,28 +238,30 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
           只要你偏离 <MathTex tex="S_N" /> 一点点，第二项就会变成正数，总误差只能变大。所以 <MathTex tex="S_N" /> 一定是这 <MathTex tex="N" /> 块积木能拼出来的唯一最佳近似（<MathTex tex="\mathrm{L}^2" /> 能量意义下）。
         </div>
         <div className="proof-step">
-          <strong>4. 顺手白捡一个“能量守恒”（Parseval 恒等式）：</strong>把刚才那个 <MathTex tex="g" /> 直接取成零函数 <MathTex tex="0" />，立刻得到：
+          <strong>4. 检查能量分解。</strong>取 <MathTex tex="g=0" />，由标准正交性可得
           <MathTex
             display
             tex="\|f\|^2 = \|f - S_N\|^2 + \sum_{n=0}^{N-1} |c_n|^2 \;\Longrightarrow\; \|f-S_N\|^2 = \|f\|^2 - \sum_{n=0}^{N-1}|c_n|^2"
           />
-          总能量等于“已经拼出来的系数平方和”加上“还没拼出来的尾巴能量”。每多加一块积木，剩下的尾巴能量只会往下掉，绝不会反弹。
+          这是有限项的勾股分解。每多加一个正交方向，剩余误差都不会增大。若标准正交系完备，当 <MathTex tex="N\to\infty" /> 时，残差范数趋于 0，得到 Parseval 恒等式 <MathTex tex="\|f\|^2=\sum_{n=0}^{\infty}|c_n|^2" />。
         </div>
       </ProofBox>
 
       <div className="prose">
         <p>
-          下面这个实验台把刚才的公式拆成了<strong>看得见的三个动作</strong>：
-          ① 把目标曲线和当前积木叠在一起看它们像不像；② 逐点相乘涂出颜色（同号涂绿得分，异号涂红扣分）；③ 绿色面积减去红色面积，直接变成下方柱状图里那根柱子的高度。
-          你可以把鼠标悬停在公式里的彩色符号上，看看它对应的画面在哪，也可以点<strong>“手绘 f(x)”</strong>自己随手画一条怪曲线试试！
+          三联图用的是<strong>单位长度的模板</strong>。第一幅叠放目标和模板，第二幅画出两者的乘积。正面积减负面积的绝对值，得到第三幅图里的读数。试着点系数柱，或选择“手绘 f(x)”画一条曲线。
+        </p>
+        <p>
+          这里按常数、余弦、正弦的顺序从 0 编号。第 2 号是 <MathTex tex="\sin x/\sqrt{\pi}" />。展开项数 N 包括系数为零的项，方波在 N = 3 和 N = 25 时分别用到了 1 个和 6 个非零奇次正弦。
         </p>
       </div>
 
+      <PredictBetCard chapterId="U01" />
       <ProjectionLab />
 
       <CollapsibleCard title="进阶小贴士：给积分加上“权重”，就能变出其他有名的多项式">
         <p>
-          如果你觉得区间中间比两端更重要，完全可以在内积里塞一个非负的“权重秤” <MathTex tex="w(x)" />：
+          如果区间中间的偏差代价更高，可以选择在中间更大的权重 <MathTex tex="w(x)" />，这里取它几乎处处为正。
           <MathTex tex="\langle f,g\rangle_w = \int_a^b f(x)g(x)w(x)\,\mathrm{d}x" />。换一个区间或换一把秤，长出来的“互相垂直积木”就完全不同：
         </p>
         <ul>
@@ -273,7 +281,7 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
         <p>
           只有“互相垂直”其实还不够保险。打个比方：如果有人把傅里叶积木箱里的所有 <MathTex tex="\sin" /> 全偷走了，只留给你 <MathTex tex="\{1,\cos x,\cos 2x,\dots\}" />，
           剩下的积木依然两两垂直，但你这辈子也拼不出哪怕一条最简单的 <MathTex tex="\sin x" />——因为漏掉了一个垂直方向。
-          所谓<strong>完备性</strong>，就是确认积木箱没缺件，只要拿得足够多，就能把总能量 100% 装满（<MathTex tex="\sum|c_n|^2=\|f\|^2" />）。
+          完备性保证可以让剩下的误差任意小。这里说的是 <MathTex tex="\mathrm L^2" /> 范数下的极限，有限次截断后仍可能留有残差。
         </p>
       </CollapsibleCard>
 
@@ -288,12 +296,12 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
           一路乘 <MathTex tex="\cos t" />，另一路乘 <MathTex tex="\sin t" />，直接相加发走！
         </p>
         <p>
-          混在一起发出去，接收端怎么不串台呢？靠的就是 <MathTex tex="\langle\cos t, \sin t\rangle = 0" />：
-          想读 <MathTex tex="I" /> 就乘 <MathTex tex="\cos t" /> 求面积，想读 <MathTex tex="Q" /> 就乘 <MathTex tex="\sin t" /> 求面积，另一路的正负面积会严丝合缝地抵消成 0。
+          在理想同步的完整周期 <MathTex tex="[0,2\pi]" /> 上，<MathTex tex="\langle\cos t,\sin t\rangle=0" />。
+          要读出 <MathTex tex="I" />，就用 <MathTex tex="\cos t" /> 乘接收信号再积分，最后除以自测值 <MathTex tex="\pi" />。读 <MathTex tex="Q" /> 时换成正弦，分母相同。
         </p>
       </section>
 
-      <GuidedContrastCard chapterId="U01" />
+      <GuidedContrastCard chapterId="U01" showPrediction={false} />
 
       <DualDomainComparison />
 
@@ -363,10 +371,10 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
         </p>
         <ol>
           <li>
-            <strong>“总误差面积最小”不等于“每一个点都严丝合缝”</strong>：遇上方波那种陡峭断崖时，圆滑的正弦波为了尽快转弯，总会在崖边冲过头约 <strong>8.95%</strong>（这就是经典的 Gibbs 现象）。
+            <strong>整体接近时，局部仍可能有明显偏差。</strong>方波的傅里叶部分和在跳变点附近产生过冲。项数增加时，过冲量与跳变高度之比趋近 <strong>8.95%</strong>。
           </li>
           <li>
-            <strong>“直接相乘求面积”要求积木必须彼此垂直</strong>：如果积木之间本来就相互重叠（比如后面有限元常用的三角形“帽函数”），硬套 <MathTex tex="c_n=\langle f,\varphi_n\rangle" /> 会把重叠那一块重复算两遍，结果直接胖得走样！
+            <strong>直接把读数当坐标，需要标准正交。</strong>两条曲线即使画在同一个区间，内积也可能为零。下方实验里的相邻帽函数在重叠处乘积为正，内积不为零。试比较直接使用读数和联立求解的结果。
           </li>
         </ol>
       </section>

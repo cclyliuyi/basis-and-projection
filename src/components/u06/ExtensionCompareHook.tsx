@@ -7,6 +7,7 @@ import { LinkedToken } from '../MathTex';
 const N = 32;
 const PRESETS = {
   ramp: Array.from({ length: N }, (_, i) => -0.2 + (1.2 * i) / (N - 1)),
+  period: Array.from({ length: N }, (_, i) => .4 + .55 * Math.sin(2 * Math.PI * i / N)),
   arch: Array.from({ length: N }, (_, i) => 0.1 + 0.85 * Math.sin((Math.PI * (i + 3)) / (N + 2))),
   step: Array.from({ length: N }, (_, i) => (i < 16 ? 0.1 : 0.95)),
 };
@@ -111,7 +112,7 @@ export const ExtensionCompareHook: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge">手绘与顿悟</span>
-          <h4 className="lab-title">亲手涂画任意曲线：为什么 JPEG 偏偏钟情镜像延拓的 DCT？</h4>
+          <h4 className="lab-title">从斜坡换到一圈正弦，同样的项数哪一种更准？</h4>
         </div>
         <button
           type="button"
@@ -135,15 +136,16 @@ export const ExtensionCompareHook: React.FC = () => {
         <div className="lab-controls">
           <div className="seg-group">
             <button type="button" className="seg-btn" onClick={() => setSig([...PRESETS.ramp])}>斜坡</button>
+            <button type="button" className="seg-btn" onClick={() => setSig([...PRESETS.period])}>一圈正弦</button>
             <button type="button" className="seg-btn" onClick={() => setSig([...PRESETS.arch])}>弧线</button>
             <button type="button" className="seg-btn" onClick={() => setSig([...PRESETS.step])}>阶跃（振铃）</button>
           </div>
           <div className="slider-control" style={{ minWidth: 220 }}>
             <div className="slider-label">
-              <span>只保留能量最大的 K 个系数</span>
+              <span>保留绝对值最大的 K 个实系数</span>
               <span className="slider-value">{keepK} / 32</span>
             </div>
-            <input type="range" className="styled-range" min={2} max={12} step={1} value={keepK} onChange={(e) => setKeepK(parseInt(e.target.value, 10))} />
+            <input type="range" className="styled-range" min={1} max={N} step={1} value={keepK} aria-label="曲线保留的实系数个数" onChange={(e) => setKeepK(parseInt(e.target.value, 10))} />
           </div>
         </div>
 
@@ -174,37 +176,34 @@ export const ExtensionCompareHook: React.FC = () => {
             <div className="metric-val green">{cmp.dctRmse.toFixed(4)}</div>
           </div>
           <div className="metric-card">
-            <div className="metric-label">DCT 捕捉到的能量</div>
+            <div className="metric-label">DFT 保留能量占比</div>
+            <div className="metric-val blue">{(cmp.dftEnergyRatio * 100).toFixed(2)}%</div>
+          </div>
+          <div className="metric-card">
+            <div className="metric-label">DCT 保留能量占比</div>
             <div className="metric-val blue">{(cmp.dctEnergyRatio * 100).toFixed(2)}%</div>
           </div>
         </div>
 
         {(() => {
           const edgeJump = Math.abs(sig[0] - sig[sig.length - 1]);
-          const dctWins = cmp.dctRmse < cmp.dftRmse - 1e-5;
-          const ratio = cmp.dftRmse / Math.max(1e-6, cmp.dctRmse);
+          const diff = cmp.dctRmse - cmp.dftRmse;
+          const tie = Math.abs(diff) < 1e-5;
+          const dctWins = diff < -1e-5;
           return (
-            <div className={`live-narrator-bar${!showEvenOdd && !dctWins ? ' warn' : ''}`}>
+            <div className="live-narrator-bar">
               {showEvenOdd ? (
                 <>
-                  <strong>实时解说（正交劈半）：</strong>任意信号都能拆成偶分量（绿，照镜子不变）+ 奇分量（橙，照镜子反号），
-                  两者内积 = <code>{eo.dotEvenOdd.toExponential(0)}</code> ≈ 0。DCT 只保留“镜像偶延拓”部分，天然消除了周期接缝跳变！
-                </>
-              ) : dctWins ? (
-                <>
-                  <strong>实时解说（镜像完胜）：</strong>原曲线首尾落差 <strong>Δ = {edgeJump.toFixed(2)}</strong>。
-                  DFT 硬把头尾首尾相接造出“断崖”，只留 <strong>K = {keepK}</strong> 项时误差高达{' '}
-                  <code>{cmp.dftRmse.toFixed(4)}</code>；DCT 靠镜像折返抚平接缝，误差仅{' '}
-                  <code>{cmp.dctRmse.toFixed(4)}</code>（小了 <strong>{ratio.toFixed(1)}×</strong>）！
+                  偶分量翻转不变，奇分量翻转变号。两者内积为 <code>{eo.dotEvenOdd.toExponential(0)}</code>，在舍入误差内等于 0。
+                  镜像延拓是给原图补上倒序的另一半，原数据里的奇部也保留下来。
                 </>
               ) : (
                 <>
-                  <strong>实时解说（特殊形状）：</strong>当前首尾落差 <strong>Δ = {edgeJump.toFixed(2)}</strong>{' '}
-                  {edgeJump < 0.15
-                    ? '本身已很接近，所以 DFT 与 DCT 接缝都较平缓；'
-                    : '且内部跳变主导了误差，'}
-                  此时留 <strong>K = {keepK}</strong> 项下 DCT RMSE = <code>{cmp.dctRmse.toFixed(4)}</code>、
-                  DFT RMSE = <code>{cmp.dftRmse.toFixed(4)}</code>。试试点「<strong>斜坡</strong>」看镜像延拓的巨大差距！
+                  <strong>{tie ? '两边误差相近。' : dctWins ? '本次镜像方案误差更小。' : '本次周期方案误差更小。'}</strong>
+                  原曲线首尾差的绝对值为 {edgeJump.toFixed(2)}。各留 {keepK} 个独立实数，DCT 与 DFT 的均方根误差分别为{' '}
+                  <code>{cmp.dctRmse.toFixed(4)}</code> 和 <code>{cmp.dftRmse.toFixed(4)}</code>。
+                  每对共轭频率用归一化的余弦和正弦计数，不计索引开销。
+                  {keepK === N ? '保留全部坐标，两边都能还原。刚才的误差来自截断。' : '试着只留两项，切换斜坡和一圈正弦。再保留全部坐标，看看还有多少误差。'}
                 </>
               )}
             </div>

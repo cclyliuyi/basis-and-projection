@@ -9,6 +9,7 @@ import {
   randomTemplate,
   slidingCorrelation,
   synthesizeReceivedSignal,
+  whitenedCorrelation,
 } from './u02';
 
 describe('U02 投影即测量数值核', () => {
@@ -36,12 +37,27 @@ describe('U02 投影即测量数值核', () => {
     const embedAt = 68;
     const { signal } = synthesizeReceivedSignal(BARKER13, 160, embedAt, -4, 77, rho);
     const plainCorr = slidingCorrelation(signal, BARKER13);
-    const whiteCorr = slidingCorrelation(preWhitenAR1(signal, rho), preWhitenAR1(BARKER13, rho));
+    const whiteCorr = whitenedCorrelation(signal, BARKER13, rho);
     const plainStats = analyzeCorrelation(plainCorr, embedAt);
     const whiteStats = analyzeCorrelation(whiteCorr, embedAt);
 
     expect(whiteStats.hit).toBe(true);
     expect(whiteStats.zScore).toBeGreaterThan(plainStats.zScore * 1.5);
+  });
+
+  it('逐个候选窗用同样的变换处理数据与模板，窗外亮度不会影响读数', () => {
+    const signal = [99, 2, 4, 6, 8, 7, 3, 7];
+    const template = [-1, 1, -1, 1];
+    for (const rho of [0, .6, .92, -.3]) {
+      const a = preWhitenAR1(template, rho);
+      const scores = whitenedCorrelation(signal, template, rho);
+      scores.forEach((v, i) => {
+        const x = preWhitenAR1(signal.slice(i, i + 4), rho);
+        expect(v).toBeCloseTo(x.reduce((sum, value, j) => sum + value * a[j], 0), 10);
+      });
+      expect(whitenedCorrelation(signal.slice(1), template, rho)).toEqual(scores.slice(1));
+    }
+    expect(whitenedCorrelation(signal, template, 0)).toEqual(slidingCorrelation(signal, template));
   });
 
   it('3D 平面正交投影满足幂等性 P²=P、正交性与勾股定理', () => {

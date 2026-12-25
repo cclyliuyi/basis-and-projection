@@ -146,6 +146,17 @@ export function preWhitenAR1(seq: readonly number[], rho: number): number[] {
   return out;
 }
 
+/**
+ * 以每个候选窗为一个平稳 AR(1) 样本。窗口与模板同用 W，读数为 xᵀ Wᵀ W s。
+ * 把 Wᵀ 作用到模板上，既只需一次滑动相关，也不会让窗外的前一个样本混入第一项。
+ */
+export function whitenedCorrelation(signal: readonly number[], template: readonly number[], rho: number) {
+  const r = Math.max(-0.98, Math.min(0.98, rho));
+  const white = preWhitenAR1(template, r);
+  const weights = white.map((v, i) => (i ? v : Math.sqrt(1 - r * r) * v) - r * (white[i + 1] ?? 0));
+  return slidingCorrelation(signal, weights);
+}
+
 export interface CorrelationStats {
   peakIdx: number;
   peakVal: number;

@@ -1,0 +1,69 @@
+/* 第三幕 · 蓝色表示当前读数，绿色表示对照，琥珀色标记测点。 */
+.a3-drums, .a3-duo, .a3-layers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: clamp(10px, 2cqi, 20px); text-align: center; }
+.a3-drums strong { display: block; margin-bottom: 8px; }
+.a3-drums small { font: 14px var(--font-mono); color: var(--ds-muted); }
+.a3-plane { position: relative; max-width: 208px; margin: auto; }
+.a3-plane svg, .a3-photo svg { position: absolute; top: 0; left: 0; aspect-ratio: 1; pointer-events: none; }
+.a3-plane .a2-field { width: 100%; }
+.a3-chart, .a3-flow { padding: clamp(5px,1cqi,12px); background: #f6f8fc; border-radius: 10px; }
+.a3-chart .ds-legend > span::before { border-color: currentColor; }
+.a3-found, .a3-probes { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px 13px; font-size: 14px; color: var(--ds-muted); }
+.a3-probes > div:has(>span + .a2-tiles) { display: contents; }
+.a3-probes .ds-row span { min-height: 42px; font-size: 17px; }
+.a3-film, .a3-triple { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.a3-film button { display: grid; border: 1px solid var(--border-strong); padding: 9px 1px; gap: 2px; }
+.a3-film button b { font: bold 15px/1.6 var(--font-mono); }
+.a3-film button:disabled { opacity: .65; }
+.a3-triple { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.a3-triple label { display: grid; color: var(--ds-muted); text-align: center; }
+.a3-triple label input[type=number] { width: 100%; text-align: center; }
+.a3-triple label button.ds-link { font-size: 13px; min-height: 32px; padding-block: 2px; }
+.a3-panel { display: flex; align-items: center; justify-content: space-around; flex-wrap: wrap; gap: 5px; font: 16px/1.7 var(--font-mono); }
+.a3-panel > div { color: var(--ds-blue); background: #eaf1ff; padding: 9px 13px; border-radius: 9px; display: grid; text-align: center; }
+.a3-panel > div:last-child { color: var(--ds-green); background: #e6f4ef; }
+.a3-panel small { font: 14px/1.6 var(--font-sans); }
+.a3-matrix { display: grid; justify-items: center; gap: 7px; text-align: center; font: 16px/1.6 var(--font-mono); }
+.a3-matrix figcaption { font: 14px/1.6 var(--font-sans); color: var(--ds-muted); }
+.a3-matrix > div { display: grid; position: relative; gap: 2px 6px; border-inline: 2px solid currentColor; padding: 4px 8px; width: min(100%, 156px); font-weight: 550; }
+.a3-matrix > div:before, .a3-matrix > div:after { content: ''; position: absolute; inset-block: 0; width: 6px; border-block: 2px solid; }
+.a3-matrix > div:before { left: 0; }
+.a3-matrix > div:after { right: 0; }
+.a3-matrix > div span { min-width: 0; overflow-wrap: anywhere; }
+.a3-matrix .ds-muted { color: #5a687b; }
+.a3-layers button { display: grid; padding: 10px; color: var(--ds-muted); background: #f7f8fc; border: 1px solid #c8d0df; }
+.a3-layers button > span { font-size: 14px; }
+.a3-bar { background: #fad8d9; height: 11px; margin-bottom: -4px; border-radius: 10px; overflow: hidden; }
+.a3-bar i { display: block; background: var(--ds-green); height: 100%; border-radius: 10px; }
+.a3-duo { font-size: 14px; color: var(--ds-muted); }
+.a3-photo { position: relative; margin: 7px auto 12px; }
+.a3-photo canvas { width: 100%; display: block; image-rendering: pixelated; border-radius: 7px; }
+.a3-zoom { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: #e0e6ee; width: min(72%, 110px); margin: 0 auto 5px; }
+.a3-zoom i { aspect-ratio: 1; }
+.a3-zoom .core { outline: 2px solid #eda632; z-index: 1; }
+.a3-number { font: 14px/1.65 var(--font-mono); color: var(--ds-blue); }
+.a3-log > div, .a3-scores > div, .a3-scores > button { display: grid; align-items: center; text-align: center; gap: 5px; width: 100%; font: 15px/1.5 var(--font-mono); padding: 6px 0; border: 0; border-radius: 5px; grid-template-columns: 0.75fr 1.32fr 1fr 1fr; }
+.a3-log > div { grid-template-columns: .84fr 1fr 1fr; padding-block: 10px; }
+.a3-log > div:nth-child(even), .a3-scores > button:nth-child(even):not([aria-pressed=true]) { background: #f4f7fc; }
+.a3-log > div:first-child, .a3-scores > div:first-child { font: 14px/1.5 var(--font-sans); color: var(--ds-muted); }
+.a3-scores button .ds-green { font-weight: bold; text-decoration: underline; text-underline-offset: 3px; }
+@container lesson (max-width: 490px) {
+  .a3-drums small { font-size: 12px; }
+  .a3-chart { padding: 5px; }
+  .a3-chart svg text { font-size: 16px; }
+  .a3-chart svg g[font-size] text { font-size: 15px; }
+  .a3-layers button { padding: 8px 3px; }
+  .a3-matrix > div { padding: 4px 6px; font-size: 14px; }
+  .a3-film button b { font-size: 13px; }
+  .a3-film button small { font-size: 11px; }
+  .a3-probes { grid-template-columns: auto minmax(0, 1fr); font-size: 13px; gap: 7px; }
+  .a3-panel { font-size: 14px; }
+  .a3-panel > div { padding: 8px; }
+  .a3-log > div, .a3-scores > button { font-size: 13px; }
+  .a3-scores > div:first-child, .a3-duo, .a3-number { font-size: 12px; }
+  .a3-flow text { font-size: 15px; }
+}
+@container lesson (max-width: 345px) {
+  .a3-drums small { display: block; }
+  .a3-film button b { font-size: 11px; }
+  .a3-log > div, .a3-scores > button { font-size: 12px; }
+}

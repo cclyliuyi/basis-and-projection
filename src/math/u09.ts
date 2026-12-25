@@ -14,7 +14,7 @@ export function poleImpulseResponse(sigma: number, omegaD: number, tMax = 12, st
     const t = (tMax * i) / steps;
     ts.push(t);
     const val = Math.abs(omegaD) < 0.05 ? t * Math.exp(sigma * t) : (Math.exp(sigma * t) * Math.sin(safeW * t)) / safeW;
-    ys.push(Math.max(-25, Math.min(25, val)));
+    ys.push(val);
   }
   return { ts, ys };
 }

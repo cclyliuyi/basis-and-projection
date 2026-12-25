@@ -3,6 +3,7 @@ import {
   DEFAULT_DOMAIN,
   TARGET_FUNCTIONS,
   measureGibbsOvershoot,
+  squareHarmonicCount,
   projectOntoBasis,
   squareFourierPartialSum,
 } from '../../math/u01';
@@ -58,7 +59,7 @@ export const BoundaryFailureLab: React.FC = () => {
         { value: 0, label: '0' },
         { value: 1, label: '1' },
       ],
-      yLabel: `全区间：傅里叶(红) vs 哈尔(绿) N=${gibbsN}`,
+      yLabel: `傅里叶 N=${gibbsN}（红）与哈尔 N=${Math.min(gibbsN, 32)}（绿）`,
     });
 
     const Npts = 360;
@@ -262,15 +263,15 @@ export const BoundaryFailureLab: React.FC = () => {
         {mode === 'gibbs' ? (
           <>
             <div className="lab-controls">
-              <div className="slider-control" style={{ minWidth: 260 }}>
+              <div className="slider-control" style={{ minWidth: 'min(100%, 285px)' }}>
                 <div className="slider-label">
-                  <span>展开项数 N（拖到最大看尖峰是否消失）</span>
+                  <span>展开项数 N（含 {squareHarmonicCount(gibbsN)} 个非零正弦）</span>
                   <span className="slider-value">{gibbsN}</span>
                 </div>
                 <input
                   type="range"
                   className="styled-range"
-                  min={5}
+                  min={3}
                   max={61}
                   step={2}
                   value={gibbsN}
@@ -312,9 +313,8 @@ export const BoundaryFailureLab: React.FC = () => {
             </div>
 
             <div className="status-banner warn">
-              <strong>失效红灯 1：</strong>无论把傅里叶项数 <MathTex tex="N" /> 拉到 25、61 还是 10,000，跳变点旁的过冲高度始终死守{' '}
-              <strong>~8.95%</strong>，只是变得越来越窄。原因在于正交投影保证的是整体能量{' '}
-              <MathTex tex="\|f-S_N\|_2\to 0" />，并不保证每一点都收敛。切换成局部的哈尔小波基后，过冲瞬间归零。
+              <strong>比较峰值和宽度。</strong>这里的过冲比例用超出 1 的高度除以跳变高度 2。继续增加项数，它趋近 <strong>8.95%</strong>。
+              尖角越来越窄，整体误差 <MathTex tex="\|f-S_N\|_2" /> 趋近 0。这次跳变恰好与哈尔基的分界对齐，哈尔重建没有过冲。
             </div>
           </>
         ) : (

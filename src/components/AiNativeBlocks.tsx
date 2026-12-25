@@ -118,7 +118,7 @@ export const AiEraChapterSuite: React.FC<{ chapterId: string }> = ({ chapterId }
               <div className="ai-prompt-prescription">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
                   <span style={{ fontSize: 11.8, fontWeight: 700, color: '#0e7490' }}>
-                    ✨ 内行工程师纠偏 Prompt 处方（下次直接这样指挥 AI，准确率 100%）：
+                    可以这样追问 AI，再用实验核对回答。
                   </span>
                   <button
                     type="button"
@@ -229,13 +229,13 @@ export const PlaybookSkillExporter: React.FC = () => {
             <Bot size={12} style={{ verticalAlign: -1, marginRight: 4 }} />
             AI 原生外挂导出
           </span>
-          <h4 className="lab-title">把整本书压缩成一张 AI Agent Skill：让你自己的 AI 助手从此学会《五步解剖协议》！</h4>
+          <h4 className="lab-title">让 AI 按五问复核你的方案</h4>
         </div>
       </div>
       <div className="lab-body">
         <p style={{ margin: '0 0 12px', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.68 }}>
-          在 AI 时代学方法论的最高境界，是<strong>把你学通的思维框架直接变成你手下 AI Agent 的行动纲领</strong>。
-          点击下方按钮即可下载标准格式的 <code>SKILL.md</code>（兼容 Antigravity、Claude Code、Cursor Rules 以及任何大模型的 System Prompt）。以后做科研、读新论文、写仿真代码时挂上它，AI 就会自动按<strong>“定度量 → 找对称 → 查边界与谱 → 算自由度 → 红灯换基”</strong>帮你排查失配隐患！
+          先写下自己的方案，再让 AI 按五步检查测量、假设和证据。要求它给出一对能推翻判断的记录，亲手代回原测量，再用留出的数据复查。
+          下方可以预览、复制或下载 <code>SKILL.md</code>。文件只含方法和复核要求，不含你的手记。
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
           <button type="button" className="lab-btn primary" onClick={handleDownload}>

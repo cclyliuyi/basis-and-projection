@@ -162,11 +162,12 @@ export const DefectiveMatrixFailureLab: React.FC<DefectiveMatrixFailureLabProps>
           </div>
         </div>
 
-        <div className="status-banner warn">
-          <strong>失效红灯：</strong>只要 <MathTex tex="s \neq 0" />，这根红线就死死悬在{' '}
-          <MathTex tex="y = s^2/2 > 0" /> 上方（连碰都碰不到 0！因为单基正交旋转后的非对角能量为{' '}
-          <MathTex tex="s^2(\cos^4\theta+\sin^4\theta)\ge s^2/2" />）。
-          原因在于非对称剪切矩阵只有一个独立特征方向，根本凑不够一对垂直的“好坐标轴”。
+        <div className={`status-banner ${shear ? 'warn' : 'ok'}`}>
+          {shear === 0 ? <><strong>现在是单位矩阵。</strong>无论怎么转，两个非对角位置都是 0。把 s 调大再试。</> : <>
+            <strong>最低能降到 {fmtZ(shear ** 2 / 2)}。</strong> 正交旋转后的非对角能量为
+            <MathTex tex="s^2(\cos^4\theta+\sin^4\theta)\ge s^2/2" />。在 45° 处能达到下界，仍大于 0。
+            非零剪切只有一个独立特征方向。
+          </>}
           <strong>那怎么办？</strong>如果允许输入和输出<strong>各自用不同的正交基</strong>（
           <MathTex tex="\boldsymbol{U}^{\mathrm{T}}\boldsymbol{A}\boldsymbol{V}=\boldsymbol{\Sigma}" />
           ），就能彻底消掉非对角耦合——这就是 U10 要正式登场的<strong>奇异值分解（SVD）</strong>。

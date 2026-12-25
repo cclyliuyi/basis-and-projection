@@ -62,7 +62,7 @@ export const JpegBlockLab: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge">跨域深剖 &amp; 失效</span>
-          <h4 className="lab-title">亲手体验 JPEG 压缩：8×8 图像块 DCT vs DFT</h4>
+          <h4 className="lab-title">JPEG 的变换环节 · 8×8 图像块的 DCT 与实傅里叶坐标</h4>
         </div>
       </div>
 
@@ -83,14 +83,15 @@ export const JpegBlockLab: React.FC = () => {
 
           <div className="slider-control" style={{ minWidth: 210 }}>
             <div className="slider-label">
-              <span>保留系数数 K / 64</span>
+              <span>保留的实系数 K / 64</span>
               <span className="slider-value">{keepK}</span>
             </div>
             <input
               type="range"
               className="styled-range"
-              min={2}
-              max={24}
+              aria-label="图像块保留的实系数个数"
+              min={1}
+              max={64}
               step={1}
               value={keepK}
               onChange={(e) => setKeepK(parseInt(e.target.value, 10))}
@@ -112,7 +113,7 @@ export const JpegBlockLab: React.FC = () => {
 
         <div className="metrics-row">
           <div className="metric-card">
-            <div className="metric-label">压缩比</div>
+            <div className="metric-label">系数个数比</div>
             <div className="metric-val blue">{(64 / keepK).toFixed(1)}×</div>
           </div>
           <div className="metric-card">
@@ -126,9 +127,10 @@ export const JpegBlockLab: React.FC = () => {
         </div>
 
         <div className={`status-banner ${patchKey === 'edge' ? 'warn' : 'ok'}`}>
-          {patchKey === 'edge'
-            ? '失效提示：碰到陡峭的非对称斜边（文字、黑边白底）时，连 DCT 也开始在边缘旁边长出波纹振铃！这就是为什么早期 JPEG 压文字发糊，后来人们发明了小波 JPEG2000（U15）。'
-            : '平滑块上只留不到 10% 的系数，DCT 就几乎看不出差别，而 DFT 已经出现了明显的暗边和条纹伪影！'}
+          {Math.abs(res.dctRmse - res.dftRmse) < 1e-6 ? '两边的重建误差相同或接近。'
+            : res.dctRmse < res.dftRmse ? '当前图块用 DCT 更准。' : '当前图块用实傅里叶坐标更准。'}
+          {keepK === 64 ? '64 项都保留时，两种换基都能完整重建图块。' : patchKey === 'edge' ? '留意斜边旁是否出现波纹。增减 K，看看边缘细节如何改变。' : '换成锐利斜边，再看内部突变的影响。'}
+          每边各留绝对值最大的 {keepK} 个归一化实系数。这里未计索引、量化和熵编码，个数比不能直接换成文件压缩比。
         </div>
       </div>
     </div>

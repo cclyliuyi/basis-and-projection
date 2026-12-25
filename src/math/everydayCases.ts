@@ -334,34 +334,29 @@ export function renderShLightingSphere(lightAzDeg: number, lightElDeg: number, m
   return { exact, approx, rmse: Math.sqrt(errSq / Math.max(1, count)), coeffCount: coeffs.length };
 }
 
-/** U08：家用微波炉 2.45 GHz 驻波热点分布与转盘平均效应 */
+/** U08：矩形腔内两个给定分量的空间叠加，观察同一点随转盘移动的平均强度。 */
+export function cavityPattern(u: number, v: number) {
+  return Math.sin(3 * Math.PI * u) * Math.sin(2 * Math.PI * v)
+    + .7 * Math.sin(2 * Math.PI * u) * Math.sin(3 * Math.PI * v);
+}
+
 export function simulateMicrowaveOven(turnTableOn: boolean, aspectRatio = 1.25) {
   const N = 22;
-  const raw: number[][] = Array.from({ length: N }, (_, r) => {
-    const v = (r + 0.5) / N;
-    return Array.from({ length: N }, (_, c) => {
-      const u = (c + 0.5) / N;
-      const e1 = Math.sin(3 * Math.PI * u) * Math.sin(2 * Math.PI * v * Math.min(1.3, aspectRatio));
-      const e2 = 0.7 * Math.sin(2 * Math.PI * u) * Math.sin(3 * Math.PI * v);
-      return (e1 + e2) ** 2;
-    });
-  });
-
+  const radius = .44 * Math.min(1, aspectRatio);
+  const distance = (r: number, c: number) => Math.hypot((r + .5) / N - .5, ((c + .5) / N - .5) * aspectRatio);
+  const raw = Array.from({ length: N }, (_, r) =>
+    Array.from({ length: N }, (_, c) => cavityPattern((c + .5) / N, (r + .5) / N) ** 2));
   const field: number[][] = Array.from({ length: N }, (_, r) =>
     Array.from({ length: N }, (_, c) => {
       if (!turnTableOn) return raw[r][c];
-      // 按同心圆环旋转平均（模拟转盘一圈的平均受热）
-      const dr = r - (N - 1) / 2;
-      const dc = c - (N - 1) / 2;
-      const rad = Math.hypot(dr, dc);
-      if (rad > N * 0.48) return raw[r][c];
+      // 先在物理坐标中转一周，再折回归一化坐标。改变长宽比不会破坏四边的节点。
+      const rad = distance(r, c);
+      if (rad > radius) return raw[r][c];
       let sum = 0;
-      const samples = 16;
+      const samples = 32;
       for (let k = 0; k < samples; k++) {
         const a = (2 * Math.PI * k) / samples;
-        const rr = Math.min(N - 1, Math.max(0, Math.round((N - 1) / 2 + rad * Math.sin(a))));
-        const cc = Math.min(N - 1, Math.max(0, Math.round((N - 1) / 2 + rad * Math.cos(a))));
-        sum += raw[rr][cc];
+        sum += cavityPattern(.5 + rad * Math.cos(a) / aspectRatio, .5 + rad * Math.sin(a)) ** 2;
       }
       return sum / samples;
     }),
@@ -371,8 +366,8 @@ export function simulateMicrowaveOven(turnTableOn: boolean, aspectRatio = 1.25) 
   const vals: number[] = [];
   let maxV = 1e-9;
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-    maxV = Math.max(maxV, field[r][c]);
-    if (Math.hypot(r - (N - 1) / 2, c - (N - 1) / 2) <= N * 0.44) vals.push(field[r][c]);
+    maxV = Math.max(maxV, raw[r][c]);
+    if (distance(r, c) <= radius) vals.push(field[r][c]);
   }
   const mean = vals.reduce((s, v) => s + v, 0) / vals.length;
   const std = Math.sqrt(vals.reduce((s, v) => s + (v - mean) ** 2, 0) / vals.length);
@@ -384,13 +379,11 @@ export function simulateMicrowaveOven(turnTableOn: boolean, aspectRatio = 1.25) 
 export function simulateNotchHowl(feedbackGain: number, notchOn: boolean) {
   const N = 120;
   const w0 = 0.68; // 啸叫频率 (rad/sample)
-  const effectiveGain = notchOn ? feedbackGain * 0.72 : feedbackGain;
-  const poleRadius = Math.min(1.06, effectiveGain);
-  const ys = Array.from({ length: N }, (_, n) => {
-    const val = Math.pow(poleRadius, n) * Math.sin(w0 * n);
-    return Math.max(-4, Math.min(4, val));
-  });
-  return { ys, poleRadius, howling: poleRadius >= 1.0, w0 };
+  const poleRadius = notchOn ? feedbackGain * 0.72 : feedbackGain;
+  // 保留真实的线性序列，只有画布视窗裁剪显示。单一共轭对在圆上等幅。
+  const ys = Array.from({ length: N }, (_, n) => Math.pow(poleRadius, n) * Math.sin(w0 * n));
+  const behavior = poleRadius > 1 ? '增长' : poleRadius === 1 ? '等幅' : '衰减';
+  return { ys, poleRadius, howling: poleRadius > 1, behavior, w0 };
 }
 
 /** U10：SVD 低秩图像去噪 */
@@ -638,11 +631,11 @@ export function simulateCsMri1D(sampleRatio: number, seed = 202619) {
   const Kfull = dft(clean);
   const zeroFill = idft(Kfull.map((z, k) => (indices.has(k) ? z : { re: 0, im: 0 }))).map((z) => z.re);
 
-  // 用 TV（全变分软阈值）+ 频域数据一致性 POCS 迭代（真实 CS-MRI 标准轻量算法！）
+  // 演示局部平滑与频率回填的交替作用，未求解 TV 最小化。
   let rec = [...zeroFill];
   const stepTv = 0.06;
   for (let iter = 0; iter < 55; iter++) {
-    // 1. TV 去重影（沿相邻差做软阈值）
+    // 1. 收缩与左右邻域均值之差。
     const next = [...rec];
     for (let i = 1; i < N - 1; i++) {
       const avg = 0.5 * (rec[i - 1] + rec[i + 1]);
@@ -695,7 +688,7 @@ export const DAILY_DEVICE_XRAYS: DeviceXray[] = [
   {
     id: 'mri',
     name: '医院核磁共振 MRI',
-    tagline: '扫得又快又清，背后全靠稀疏基救命',
+    tagline: '从频率测量到图像，复原要交代采样和先验',
     parts: [
       { module: 'k 空间原始采集', basis: '傅里叶复指数编码梯度', chapterId: 'U04' },
       { module: '加速欠采样扫描', basis: 'L¹ 全变分压缩感知去重影', chapterId: 'U19' },

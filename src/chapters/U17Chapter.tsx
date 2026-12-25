@@ -15,11 +15,11 @@ interface U17ChapterProps {
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
-  { level: 'L1', question: '单隐层神经网络和傅里叶级数有什么本质区别？', hint: <>傅里叶基位置和频率焊死在墙上；神经网络给基函数装上了轮子，边调权重边让每条 <MathTex tex="\tanh(w_i x + b_i)" /> 自己挪位置、变陡峭！</> },
-  { level: 'L2', question: '锁死隐层权重、只解输出层岭回归，跟完整神经网络差在哪？', hint: <>锁死隐层就是 U16 固定随机特征（如 ELM/RFF），求解快但不懂得把神经元集中铺到剧烈拐点附近。</> },
-  { level: 'L3', question: '什么是“频率原则”（谱偏差）？', hint: <>光滑激活函数的梯度在频域偏向低频：大轮廓同向叠加很猛，高频细纹正负抵消被稀释，所以只能慢慢熬出来。</> },
-  { level: 'L4', question: 'NeRF 为什么在输入坐标前面先套一层 sin/cos？', hint: <>直接喂原始 <MathTex tex="x" /> 学不动锐利边缘；先用高频傅里叶特征把细节递到门口，网络瞬间就能拼出高清纹理！</> },
-  { level: 'L5', question: '为什么训练区拟合完美，一迈出边界就跑偏？', hint: <>外推区没有样本约束，<MathTex tex="\tanh" /> 直接躺平成常数直线——不懂对称性与物理先验时，纯数据外推毫无保障！</> },
+  { level: 'L1', question: '单隐层网络和傅里叶展开有什么共同的计算？', hint: <>都先算各项响应，再乘权重相加。网络里的响应形状也能随训练改变，彼此不一定正交。</> },
+  { level: 'L2', question: '固定隐层以后还学什么？', hint: <>输出层在固定特征上做线性拟合。只有按相应频谱分布抽取的那类随机傅里叶特征，才对应 U16 演示的 RFF。</> },
+  { level: 'L3', question: '先学会低频是定律吗？', hint: <>看残差谱，记录哪个频率先降下来。输入表示、初值、网络与训练方法都能影响顺序。</> },
+  { level: 'L4', question: '在输入坐标前加上 sin/cos 有什么用？', hint: <>预先提供若干变化尺度。有合适的频率时，拟合细节可能更容易。先把训练点和新点的误差分开看。</> },
+  { level: 'L5', question: '为什么连训练区间的内部都要再测？', hint: <>两台调光器可以通过同一组整数点，却在两个整数之间给出不同预测。选择一个它们分歧最大的点检验。</> },
 ];
 
 export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpenAiLab }) => {
@@ -34,21 +34,21 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
         </div>
         <h1 className="chapter-title">学出来的基：神经网络</h1>
         <p className="chapter-subtitle">
-          从 U01 到 U16，我们一直在“挑现成的基”。
-          <strong>神经网络干了一件极其叛逆的事：把基函数里面的频率和偏移都变成旋钮，让数据带着它一起转！</strong>
+          调光器的输入从 0 到 4，五次测得的亮度依次是 0、0、0、2、4。先让一条折线贴上这五个点。
+          <strong>能不能把“往哪边调”也写成一次可以核对的计算？</strong>
         </p>
       </header>
 
       <ChapterContextRibbon chapterId="U17" onNavigateChapter={onNavigateChapter} />
 
       <section className="prose">
-        <h2><span className="sec-num">01</span> 先亲手挪 2 个“小滑梯”：感受可学习基函数</h2>
+        <h2><span className="sec-num">01</span> 一项控制幅度，另两项改变形状</h2>
         <p>
-          回想一下我们在 U01 玩的第一个实验：当时 <MathTex tex="\sin x,\;\sin 3x,\;\sin 5x" /> 这些积木的<strong>频率和位置全都焊死在地板上</strong>，你唯一能调的只有每块积木高矮（外部线性系数 <MathTex tex="c_n" />）。到了上一讲 U16 的随机傅里叶特征，积木虽然变多了，但撒下去之后照样一动不动，所以在高维空间里只能靠“瞎猫碰死耗子”撒海量积木，当场撞上维数灾难。
+          先用一个带折点的 ReLU 单元，输出为 <MathTex tex="a\max(0,x-t)" />。在调光实验中，t=2、a=2 使五个训练点的误差为零。只调整外面的 a，转折位置就不能动。这里换成一条平滑的 S 形曲线 tanh，看怎样给形状更多自由。
         </p>
         <p>
-          怎么用区区几百块积木，在几万维空间里精准包抄复杂数据？<strong>神经网络只改了一条游戏规则：给每块积木装上轮子和方向盘！</strong>
-          在单隐层网络 <MathTex tex="\hat{f}(x)=c+\sum_i a_i\tanh(w_i x + b_i)" /> 里，不仅外部高度 <MathTex tex="a_i" /> 可调，连积木内部的<strong>陡峭度（频率 <MathTex tex="w_i" />）和落脚点（平移偏置 <MathTex tex="b_i" />）</strong>也全都变成了旋钮！哪里曲线拐弯急，积木就自己滑过去扎堆出力。先在下面亲手拖动 2 个神经元小滑梯的内部旋钮，体会“活积木”比“死积木”灵活多少倍：
+          先看一项 <MathTex tex="a\tanh(wx+b)" />。w 非零时，中心在 <MathTex tex="-b/w" />，中心处斜率是 aw。保持 a、w 不变，只动 b，曲线会移向哪边？再用两条方向相反、转折错开的曲线合成一个凸起。
+          这些特征可能重叠或重复。这里沿用“学出来的基”这个直觉，严格说无需它们线性无关、正交或完备。
         </p>
       </section>
 
@@ -57,27 +57,29 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">02</span> 单隐层岭函数反向传播推导</h2>
         <p>
-          把旋钮塞进非线性函数 <MathTex tex="\tanh(\cdot)" /> 肚子里之后，代价是方程不再线性，没法像 U01 那样一次内积或一次矩阵求逆直接报出答案。
-          但微积分的<strong>链式法则（反向传播）</strong>给了我们一套自动导航仪：先算出当前拼出来的曲线跟真曲线还差多少（残差 <MathTex tex="\delta_n" />），再顺着导数问每块积木“往左挪一点还是变陡一点能让残差变小”，一步步滑向谷底：
+          只动输出权重时，这些特征可以当成固定的列。一起改变隐层时，每一列本身都会动。先计算某个样本上“预测减实测”的误差，再乘每个参数使预测变化的速率，就知道损失对它的导数。若从单个样本的半平方误差改为 N 个样本的均方误差，就把各样本的梯度相加再乘 2/N。
         </p>
       </section>
 
       <ProofBox title="单隐层岭函数反向传播推导（零跳步链式法则）">
-        <div className="proof-step">设 <MathTex tex="\hat{f}(x) = c + \sum_i a_i \tanh(w_i x + b_i)" />，残差梯度 <MathTex tex="\delta_n = \frac{2}{N}(\hat{f}(x_n)-y_n)" />，<MathTex tex="h_{i,n}=\tanh(z_{i,n})" />。</div>
+        <div className="proof-step">令 <MathTex tex="z_{i,n}=w_i x_n+b_i" />，<MathTex tex="h_{i,n}=\tanh(z_{i,n})" />。预测为 <MathTex tex="\hat f_n=c+\sum_i a_i h_{i,n}" />。损失 <MathTex tex="L=\tfrac1N\sum_n(\hat f_n-y_n)^2" />，故 <MathTex tex="\delta_n=\partial L/\partial\hat f_n=2(\hat f_n-y_n)/N" />。</div>
         <div className="proof-step">
-          <strong>输出层与隐层参数梯度：</strong>
-          <MathTex display tex="\frac{\partial L}{\partial a_i} = \sum_n \delta_n h_{i,n},\qquad \frac{\partial L}{\partial b_i} = \sum_n \delta_n a_i (1-h_{i,n}^2),\qquad \frac{\partial L}{\partial w_i} = \sum_n \delta_n a_i (1-h_{i,n}^2)x_n" />
+          <p>先看输出层。每动一单位 aᵢ，该样本的预测改变 hᵢ,ₙ。常数 c 的对应变化率为 1。</p>
+          <MathTex display tex="\frac{\partial L}{\partial a_i}=\sum_n\delta_n h_{i,n},\qquad \frac{\partial L}{\partial c}=\sum_n\delta_n" />
+          <p>再看隐层。从输出往回，依次乘上输出权重和 tanh 的导数。记传到 z 的梯度为 <MathTex tex="g_{i,n}=\delta_n a_i(1-h_{i,n}^2)" />。对 b 的导数是 1，对 w 的导数是输入 xₙ。</p>
+          <MathTex display tex="\frac{\partial L}{\partial b_i}=\sum_n g_{i,n},\qquad \frac{\partial L}{\partial w_i}=\sum_n g_{i,n}x_n" />
+          <p>一次更新要用同一时刻的旧参数计算所有梯度，再一起减去学习率乘梯度。若 h 已接近 ±1，导数就很小，这与 ReLU 输入严格小于零时导数为零有何区别？</p>
         </div>
       </ProofBox>
 
-      <CollapsibleCard title="进阶小贴士：为什么自然图像训练浅层 CNN 会自发涌现类 Gabor 核？">
-        <p>自然图像既有局部边缘又有局部纹理，在稀疏编码和带宽最小化目标共同挤压下，学出来的最优基函数自发停靠在 U14 的海森堡下界——跟人眼 V1 视觉皮层感受野惊人一致！</p>
+      <CollapsibleCard title="进阶 · 用 Gabor 函数检验学到的局部滤波器">
+        <p>用一块局部明暗条纹，改变方向、宽度、相位和中心。若某个卷积核最响应特定方向与尺度，可以试用 U14 的高斯窗乘正弦来近似它。把残差也画出来。即使形状相似，达到不确定性下界仍需要单独证明。</p>
       </CollapsibleCard>
 
       <section className="prose">
         <h2><span className="sec-num">03</span> 核心实验：手绘目标 + 点选聚焦单个神经元</h2>
         <p>
-          点击下方「开始实时训练」，盯紧两件事：① 上图每条彩色虚线（单个神经元基函数）是怎么像有生命一样左右游走、自动卡住目标曲线的每一个拐角的；② 右下角的<strong>残差频谱</strong>里，永远是左边低频柱子先把头低下，右边高频柱子最后才慢慢消下去！你也可以随手画一条带尖角的怪曲线考考它：
+          在训练前记下最明显的两处转折。每隔一段时间看一次单个神经元和残差谱。哪一项率先下降？锁住隐层重复试验。保持目标、步数和其他设置相同，再比较两次结果。
         </p>
       </section>
 
@@ -90,9 +92,9 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
           <table className="comparison-table">
             <thead><tr><th>范式</th><th>基函数怎么来？</th><th>强项 / 短板</th></tr></thead>
             <tbody>
-              <tr><td><strong>傅里叶 / 小波</strong></td><td>人工先验固定</td><td>极快可解释 / 高维死板</td></tr>
-              <tr><td><strong>随机特征 / 核</strong></td><td>随机抽样固定</td><td>凸优化易解 / 基不贴拐点</td></tr>
-              <tr><td><strong>神经网络</strong></td><td>梯度下降联合学习</td><td>高维自适应 / 谱偏差与黑箱</td></tr>
+              <tr><td>傅里叶与小波</td><td>由结构和任务选定</td><td>可解释频率或尺度，注意边界</td></tr>
+              <tr><td>随机特征与核</td><td>指定核或抽取特征</td><td>可固定表示，仍要选择超参数</td></tr>
+              <tr><td>神经网络</td><td>联合调整特征和读出</td><td>表达灵活，需检验优化和泛化</td></tr>
             </tbody>
           </table>
         </div>
@@ -101,12 +103,12 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
       <KeyDetailsDeck chapterId="U17" />
 
       <section className="prose">
-        <h2><span className="sec-num">04</span> 失效与破局：原始输入高频慢热竞速</h2>
+        <h2><span className="sec-num">04</span> 哪些频率先学会？</h2>
         <p>
-          刚才你看到的“低频秒懂、高频磨洋工”，就是深度学习界鼎鼎大名的<strong>频率原则（谱偏差 Spectral Bias）</strong>：光滑激活函数的梯度天然偏心大轮廓，对于细密条纹，相邻正负误差的梯度彼此抵消，训练一万步都糊成一团。
+          若在一个任务里，低频残差先减小、高频细节要练更久，就观察到了一种频谱偏好。先问这种先后顺序是否随输入改变。新任务中要重新验证。
         </p>
         <p>
-          怎么破？既然网络自己现搓高频积木太费劲，<strong>我们干脆把 U04 的高频傅里叶基 <MathTex tex="[\sin(2^k\pi x),\cos(2^k\pi x)]" /> 直接垫在输入大门口（位置编码）！</strong>相当于提前把精细刻刀递到神经网络手里——在下面点一下同台竞速，亲眼看戴上傅里叶眼镜的网络是怎么瞬间秒杀高频条纹的（这正是 NeRF 三维重建封神的关键一招！）：
+          在坐标旁边添上几对正弦和余弦，让网络更容易接触到这些频率。下面用同一条合成曲线比较两种输入。先预测谁在样本之间更准，再看两条误差记录。
         </p>
       </section>
 
@@ -120,7 +122,7 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
         <div className="lab-header">
           <div className="lab-title-group">
             <span className="lab-badge capstone-badge">生成式 AI 频域透视 · Diffusion</span>
-            <h4 className="lab-title">用基函数信噪比看穿 Sora / Stable Diffusion：为什么生成图像总是“先出低频大轮廓、最后长高频细纹理”？</h4>
+            <h4 className="lab-title">扩散示意 · 不同频段的信噪比如何影响可见细节？</h4>
           </div>
         </div>
         <div className="lab-body">
@@ -138,7 +140,7 @@ export const U17Chapter: React.FC<U17ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose"><h2><span className="sec-num">05</span> 带走的方法论</h2></section>
 
       <div className="insight-callout">
-        <strong>《五步解剖协议》Step 5 进阶：</strong>当固定基遇到高维非显式规律时，让基函数跟着数据动——但别忘给它配<strong>位置编码（破谱偏差）</strong>与<strong>对称性先验（省数据，见下一讲 U18）</strong>。
+        <strong>先把最简单的办法当作基准。</strong>增加一项可学习特征前，写下它应该改进哪些样本。保留一批新数据，检查改进是否真的出现。若希望换个位置仍然有效，接着去 U18 检验平移。
       </div>
 
       <div className="prose"><h3>五级问题阶梯（点击展开大白话自测）</h3></div>

@@ -16,7 +16,7 @@ export function minL2OnLine(a: number, b: number, c: number): LineOptPoint {
   return { x, y, norm: Math.hypot(x, y) };
 }
 
-/** 直线 a*x + b*y = c 上距离原点最近的 L¹ 点（尖角必命中坐标轴产生稀疏解） */
+/** 直线 a*x + b*y = c 上选一个 L¹ 最小点。两乘数等模且 c 非零时，另一个截点及整段并列 */
 export function minL1OnLine(a: number, b: number, c: number): LineOptPoint {
   const aa = Math.abs(a);
   const bb = Math.abs(b);
@@ -211,7 +211,7 @@ export function compareDataOnlyVsPinn(opts: {
   const yData = dataPts.map((pt) => pt.y);
   const cData = ridgeRegressionSolve(PhiData, yData, 1e-6);
 
-  // PINN：拼接数据行与内部 PDE 配点残差行（等价加权余量法配点形式）
+  // 为隔离配点本身的作用，两边用同一多项式基和同一岭参数。
   const collocN = 18;
   const collocXs = Array.from({ length: collocN }, (_, i) => (i + 1) / (collocN + 1));
   const PhiComb = [
@@ -224,7 +224,7 @@ export function compareDataOnlyVsPinn(opts: {
     ...yData,
     ...collocXs.map((xc) => Math.sqrt(mu) * bvpExact(xc, freqK).f),
   ];
-  const cPinn = ridgeRegressionSolve(PhiComb, yComb, 1e-7);
+  const cPinn = ridgeRegressionSolve(PhiComb, yComb, 1e-6);
 
   const evalCurve = (coeffs: number[], x: number) =>
     coeffs.reduce((s, c, m) => s + c * bvpBasis(m, x), 0);
@@ -259,7 +259,15 @@ export function compareDataOnlyVsPinn(opts: {
   };
 }
 
-/** 1D FNO（傅里叶神经算子）核心单层演示：截断低频模式 + 可学习复乘子 */
+/** 三个输入频率分别为 2、5、14 或 30。30 周在 32 点网格上折回负的 2 周。 */
+export function makeFnoSig(N: number, high = 14) {
+  return Array.from({ length: N }, (_, n) => {
+    const t = (2 * Math.PI * n) / N;
+    return 0.9 * Math.sin(2 * t) + 0.45 * Math.cos(5 * t) + 0.35 * Math.sin(high * t);
+  });
+}
+
+/** 1D FNO 的频域分支演示。复乘子取指定值，展示一次前向计算。 */
 export function runFnoLayerDemo(
   signal: readonly number[],
   keepModes: number,

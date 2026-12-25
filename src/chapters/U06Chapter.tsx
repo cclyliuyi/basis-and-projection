@@ -83,8 +83,7 @@ export const U06Chapter: React.FC<U06ChapterProps> = ({
         </div>
         <h1 className="chapter-title">镜像对称：奇偶分解与 DCT</h1>
         <p className="chapter-subtitle">
-          很多人学 DFT 之后会纳闷：<strong>为什么 JPEG、H.264、MP3 全世界都在用 DCT（离散余弦变换），却不用大名鼎鼎的 DFT？</strong>
-          答案藏在你小学就玩过的游戏里——照镜子。
+          把亮度为 (2, 4, 6, 8) 的四格斜坡首尾相接，会从 8 跳回 2。把它倒过来续在后面，接缝处就是两个 8。换成交替明暗的图，哪种接法更自然？<strong>这里把两种现象放到手绘曲线和 8×8 图像块上，看看边缘和内部细节各起什么作用。</strong>
         </p>
       </header>
 
@@ -93,7 +92,7 @@ export const U06Chapter: React.FC<U06ChapterProps> = ({
       <section className="prose">
         <h2><span className="sec-num">01</span> 先手绘一条曲线：硬拼接 vs 照镜子折返</h2>
         <p>
-          拍一张渐变的天空照片切成 8×8 小方块，左边浅蓝、右边深蓝。DFT 会偷偷把左右<strong>首尾硬贴</strong>，硬生生造出一道不存在的悬崖！在右图按住鼠标随便涂画，再点一下切换到「奇偶分解」，感受 <MathTex tex="\mathbb{Z}_2" /> 反射群的简洁威力。
+          渐变图的两端可能相差很大。把它周期重复，接缝处会出现原图没有的跳变。试着画出一段首尾自然相接的波，再比较同样数量实系数下的重建误差。切换到“奇偶分解”，观察原图翻转后哪部分不变。
         </p>
       </section>
 
@@ -102,7 +101,7 @@ export const U06Chapter: React.FC<U06ChapterProps> = ({
       <section className="prose">
         <h2><span className="sec-num">02</span> 照镜子也能解耦：奇偶分解的极简力量</h2>
         <p>
-          把“左右翻折”看成一个算子 <MathTex tex="(Rf)(x) = f(-x)" />。照两次镜子回到原样，即 <MathTex tex="R^2 = I" />。仅仅凭这一条规则，就能把任何函数劈成两半完全正交的子空间：
+          把左右翻折记为 <MathTex tex="(Rf)(x)=f(-x)" />。翻两次回到原样，<MathTex tex="R^2=I" /> 足以把空间分成正、负两个本征子空间。对称区间上用通常的积分内积，反射还保持内积，所以这两部分正交。
         </p>
       </section>
 
@@ -118,7 +117,19 @@ export const U06Chapter: React.FC<U06ChapterProps> = ({
         <div className="proof-step">
           <strong>3. 两者天生正交：</strong>在对称区间 <MathTex tex="[-a,a]" /> 上，偶×奇仍是奇函数，积分正负抵消：
           <MathTex display tex="\langle f_{\mathrm{e}}, f_{\mathrm{o}}\rangle = \int_{-a}^{a} f_{\mathrm{e}}(x)f_{\mathrm{o}}(x)\,\mathrm{d}x = 0" />
-          于是总能量直接劈半：<MathTex tex="\|f\|^2 = \|f_{\mathrm{e}}\|^2 + \|f_{\mathrm{o}}\|^2" />！
+          因而 <MathTex tex="\|f\|^2 = \|f_{\mathrm{e}}\|^2 + \|f_{\mathrm{o}}\|^2" />。两项能量可以相差很大，甚至有一项为零。
+        </div>
+      </ProofBox>
+      <ProofBox title="半格镜面与 DCT-II 的正交归一化">
+        <div className="proof-step">
+          令 <MathTex tex="y[n]=x[n],\ y[2N-1-n]=x[n]" />，其中 <MathTex tex="0\le n<N" />。对 2N 格做 DFT，把第 n 格和镜像格的贡献合并。
+          <MathTex display tex="Y[k]=2e^{\mathrm j\pi k/(2N)}\sum_{n=0}^{N-1}x[n]\cos\!\left(\frac{\pi k}{N}(n+\tfrac12)\right)." />
+          去掉共同的相位和倍数，正是半格起采的余弦投影。镜像保留原来的 N 格，不会把原信号的奇部删除。
+        </div>
+        <div className="proof-step">
+          对 k = 0,…,N−1，把余弦模板记作 <MathTex tex="u_k" />。用积化和差并在半格网格上求和可得
+          <MathTex display tex="\langle u_k,u_j\rangle = \begin{cases}0 & k\ne j\\N & k=j=0\\ N/2 & k=j>0.\end{cases}" />
+          因此底色除以 <MathTex tex="\sqrt N" />，其他模板乘 <MathTex tex="\sqrt{2/N}" />。二维情况在行和列上各做一次。
         </div>
       </ProofBox>
 
@@ -175,8 +186,8 @@ export const U06Chapter: React.FC<U06ChapterProps> = ({
       </section>
 
       <div className="insight-callout">
-        <strong>《五步解剖协议》Step 2 · 边界决定收敛快慢：</strong>
-        记住一个小诀窍：<strong>“怎么处理区间两端边界”决定了谱系数掉得多快。</strong>周期信号用 DFT；自然光滑但非周期的有限截断数据，优先用镜像偶延拓的 DCT！
+        <strong>先查边缘怎样相接，再看图中间有什么。</strong>
+        周期重复、镜像延拓都值得试。取同样多的独立实系数，对比重建误差和关键细节。内部的锐边也能主导误差，边界只是判断依据之一。
       </div>
 
       {b07 && (

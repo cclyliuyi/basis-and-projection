@@ -298,28 +298,23 @@ export const MatchedFilterLab: React.FC = () => {
         <div className={`live-narrator-bar${!sim.stats.hit || delayMismatch !== 0 ? ' warn' : ''}`}>
           {delayMismatch !== 0 ? (
             <>
-              <strong>实时解说（模板失配扣分 ⚠）：</strong>接收模板错开了 <strong>{delayMismatch}</strong> 点，
-              Cauchy–Schwarz 夹角不再是 0°！输出信噪比从理论天花板 <code>{maxDb.toFixed(1)} dB</code> 跌至{' '}
-              <code>{outDb.toFixed(1)} dB</code>（白白损失 <strong>{Math.max(0, maxDb - outDb).toFixed(1)} dB</strong>），
-              当前峰值 {sim.stats.hit ? `仍勉强落在 n=${sim.stats.peakIdx}` : `已跑偏到假位置 n=${sim.stats.peakIdx}`}。
+              模板错开了 <strong>{delayMismatch}</strong> 点。比较固定在真实起点的输出信噪比，理论上界为 <code>{maxDb.toFixed(1)} dB</code>，
+              当前为 <code>{outDb.toFixed(1)} dB</code>。全段滑动时最高分落在 <code>n={sim.stats.peakIdx}</code>。
             </>
           ) : !sim.stats.hit ? (
             <>
-              <strong>实时解说（低噪跑偏 ⚠）：</strong>当前输入 SNR 仅 <code>{snrDb.toFixed(1)} dB</code>，
-              {TEMPLATE_LABEL[templateKey]}的主峰/旁瓣比只有 <strong>{sim.stats.psrDb.toFixed(1)} dB</strong>，
-              噪声偶然抬高了假峰（跑偏至 <code>n={sim.stats.peakIdx}</code>，真位置 <code>{EMBED_AT}</code>）。切到<strong>巴克码-13</strong>看看尖峰压缩威力！
+              输入信噪比为 <code>{snrDb.toFixed(1)} dB</code>。{TEMPLATE_LABEL[templateKey]} 的最高分在 <code>n={sim.stats.peakIdx}</code>，
+              真实起点在 <code>n={EMBED_AT}</code>。即使模板匹配，也可能被其他位置的噪声超过。试着提高输入信噪比。
             </>
           ) : (
             <>
-              <strong>实时解说（精确锁定 ✓）：</strong>接收模板与真暗号严丝合缝对齐（损失 <strong>0.0 dB</strong>），
-              输出 SNR 摸到 Cauchy–Schwarz 上限 <strong>{maxDb.toFixed(1)} dB</strong>，主峰/最大旁瓣比 PSR ={' '}
-              <strong>{sim.stats.psrDb.toFixed(1)} dB</strong>，稳稳在 <code>n={sim.stats.peakIdx}</code> 处捞出信号！
+              模板吻合，理论输出信噪比达到上界 <strong>{maxDb.toFixed(1)} dB</strong>。这次最高分在 <code>n={sim.stats.peakIdx}</code>，离真实起点不超过一格。
             </>
           )}
         </div>
 
         <p className="hint-text">
-          试一试：对比<strong>巴克码-13</strong>与<strong>随机 ±1 码</strong>和<strong>矩形脉冲</strong>——巴克码的峰特别尖、旁瓣特别矮；再把“模板错位”调成非零，看看为什么通信接收机一定要先做“同步”。
+          对比巴克码、随机码和矩形脉冲。先固定信噪比看峰的宽度，再保持波形不变，改变模板错位。哪一个条件影响了测量？
         </p>
       </div>
     </div>

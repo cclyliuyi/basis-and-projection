@@ -1,0 +1,89 @@
+.question-index {
+  --guide: #086b62;
+  --rule: #deddd6;
+  container: questions / inline-size;
+  padding-top: 6px;
+}
+.question-index :is(h1, h2, p) { margin: 0; }
+.question-index a {
+  color: var(--guide);
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.question-index a:focus-visible { outline: 3px solid var(--math-signal); outline-offset: 2px; }
+.qi-header { display: grid; grid-template-columns: minmax(0, 1fr) 24%; gap: 5%; align-items: center; }
+.qi-act, .qi-intro, .qi-intro :is(span, a), .qi-status, .qi-footer, .qi-footer a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.qi-act { font-size: 15px; font-weight: 650; color: var(--guide); }
+.qi-header h1 {
+  font-family: var(--font-serif);
+  color: #162338;
+  font-size: clamp(28px, 3.9cqi, 38px);
+  line-height: 1.4;
+  margin: 13px 0;
+  text-wrap: balance;
+}
+.qi-header h1 > span { display: inline-block; }
+.qi-header h1:focus { outline: none; }
+.qi-header p { text-wrap: balance; font-size: 16px; line-height: 1.85; color: var(--text-secondary); }
+.qi-example { color: var(--guide); font-size: 13px; }
+.qi-example svg { display: block; width: 100%; }
+.qi-example text { fill: #47566a; font: 14px var(--font-sans); }
+.qi-strips { display: grid; gap: 8px; }
+.qi-strips > div, .qi-pairs > div { display: flex; gap: 1px; align-items: center; }
+.qi-strips > div > span:first-child { margin-right: 7px; color: var(--text-secondary); }
+.qi-strips > div > span:not(:first-child), .qi-pairs > div > span:not(:last-child) {
+  flex: 1;
+  text-align: center;
+  font: 600 16px/2.45 var(--font-mono);
+}
+.qi-strips > div > span:nth-child(2), .qi-pairs > div > span:first-child { border-radius: 6px 0 0 6px; }
+.qi-strips > div > span:last-child, .qi-pairs > div > span:nth-child(2) { border-radius: 0 6px 6px 0; }
+.qi-pairs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.qi-pairs > div { flex-wrap: wrap; }
+.qi-pairs > div > span:last-child { text-align: center; width: 100%; margin-top: 3px; color: #984516; }
+.qi-pairs > div:nth-child(2) > span:last-child { color: var(--guide); }
+.qi-intro { justify-content: space-between; margin: 30px 0 9px; color: var(--guide); font-size: 14px; }
+.qi-intro h2 { font-size: 15px; color: var(--text-secondary); font-weight: 600; }
+.qi-list { border-block: 1px solid #c7cec9; }
+.qi-question {
+  display: grid;
+  grid-template-columns: 36px 92px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 19px 14px 19px 5px;
+  transition: background-color 150ms ease;
+}
+.qi-question + .qi-question { border-top: 1px solid var(--rule); }
+.qi-number { font: 500 15px var(--font-mono); color: var(--guide); text-align: center; }
+.qi-question strong { font-size: 16px; font-weight: 650; color: var(--guide); }
+.qi-ask { text-wrap: balance; line-height: 1.65; font-size: 17px; color: #182734; }
+.qi-status { font-size: 13px; }
+.qi-question:is(:hover, :focus-visible) { background: #eaf2ee; }
+.qi-question:is(:hover, :focus-visible) .qi-ask { color: #005950; }
+.question-index .qi-help { color: #5b6370; font-size: 14px; line-height: 1.75; margin-top: 18px; }
+.qi-footer { margin-top: 24px; flex-wrap: wrap; row-gap: 4px; font-size: 14px; }
+.qi-footer a { padding-block: 9px; }
+.qi-footer a:last-child { margin-left: auto; }
+.qi-footer a:hover, .qi-intro a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+@container questions (max-width: 790px) {
+  .qi-header { gap: 22px; grid-template-columns: minmax(0, 1fr) 180px; }
+  .qi-question { grid-template-columns: 27px 76px minmax(0, 1fr) auto; column-gap: 10px; padding-inline: 0; }
+  .qi-ask { font-size: 16px; }
+}
+@container questions (max-width: 610px) {
+  .qi-header { display: block; }
+  .qi-header h1 { margin: 8px 0; font-size: clamp(23px, 7.5cqi, 27px); }
+  .qi-header p { font-size: 15px; }
+  .qi-example { display: none; }
+  .qi-intro { margin-top: 20px; }
+  .qi-question { grid-template-columns: 25px 1fr auto; gap: 3px 8px; padding-block: 13px; }
+  .qi-number, .qi-question strong { font-size: 14px; }
+  .qi-ask { grid-column: 2 / -1; grid-row: 2; font-size: 15px; }
+  .qi-status { grid-column: 3; grid-row: 1; }
+  .qi-footer { margin-top: 14px; }
+}

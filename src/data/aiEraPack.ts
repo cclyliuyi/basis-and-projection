@@ -1,3 +1,5 @@
+import { METHOD } from './throughline';
+
 export interface AiClinicItem {
   scenario: string;
   aiBuggyCode: string;
@@ -21,29 +23,29 @@ export interface ChapterAiPack {
 
 export const AI_ERA_PACK: Record<string, ChapterAiPack> = {
   U01: {
-    socraticFocus: '函数内积、标准正交基投影定理、Gibbs 过冲与非正交基 Gram 矩阵求逆',
+    socraticFocus: '用残差核对投影，区分读数和系数，对照 Gibbs 过冲与非正交模板的 Gram 方程',
     clinic: {
       scenario: '你让 AI 用一组互相重叠的“分段线性帽函数” Phi (形状 N×M，列向量非正交) 去求目标波形 f 的最优展开系数：',
       aiBuggyCode: `# ❌ AI 随手给出的“直觉代码”
 # Phi: (1000, 12) 12个相邻重叠的三角形帽函数基
 c = (Phi.T @ f) * dx       # 直接逐个做内积当系数
-f_hat = Phi @ c            # 结果波形整体鼓胀失真 30%+！`,
+f_hat = Phi @ c            # 残差对每个模板的读数都会是零吗？`,
       options: [
-        'Step 1 度量与正交性失察：帽函数彼此重叠（非正交），直接做内积重复记账，漏解了 Gram 矩阵 G c = b！',
+        '检查度量。相邻帽函数的内积不为零，读数不能直接作系数。可以解 Gram 方程或做最小二乘。',
         'Step 3 极点越过了单位圆导致数值发散',
         '采样点 1000 个太少，改成 10000 个直接做内积就准了',
       ],
       answerIdx: 0,
-      diagnosis: '大模型最爱把“正交基特权公式 c = ⟨f, φ⟩”无脑套到一切基函数上！只要基之间不垂直（Phi.T @ Phi 不是单位阵），重叠区能量就被算了两遍，必须解正规/Gram 方程 G c = b。',
-      expertPrompt: '注意这组帽函数基 Phi 非正交（相邻基支撑重叠）！请勿直接用内积 Phi.T @ f 当系数，必须先组装 Gram 矩阵 G = (Phi.T @ Phi) * dx，再用 np.linalg.solve(G, b) 求解最小 L² 投影系数。',
+      diagnosis: '把候选解的残差再交给每个模板测量。若 Phi.T @ (f - Phi @ c) 有明显非零的分量，还能调低平方误差。只有在当前内积下标准正交时，才总能直接取读数当坐标。',
+      expertPrompt: '请先核对采样间隔和模板的自测值，再检查 Gram 矩阵。对等间距、等权的样本，用 np.linalg.lstsq(Phi, f, rcond=None) 求解，并报告残差范数和各模板对残差的读数。',
     },
     codeXray: {
-      title: '12 行 NumPy 看穿：正交直接内积 vs 非正交 Gram 投影',
+      title: '用 NumPy 对照标准正交投影与非正交最小二乘',
       code: `import numpy as np
 
 x = np.linspace(-np.pi, np.pi, 1024, endpoint=False)
 dx = x[1] - x[0]
-f = np.sign(np.sin(x))  # 目标方波
+f = np.where(x >= 0, 1.0, -1.0)  # 目标方波
 
 # 1) 标准正交傅里叶正弦基：直接做内积一步到位！
 ks = np.arange(1, 16, 2)[:, None]
@@ -51,76 +53,78 @@ Phi_orth = np.sin(ks * x) / np.sqrt(np.pi)      # 满足 <φ_m, φ_n> = δ_mn
 c_orth = (Phi_orth @ f) * dx                    # 内积即最优坐标
 f_fourier = Phi_orth.T @ c_orth
 
-# 2) 任意非正交基 B (列向量重叠)：必须过 Gram 账本！
-# G = (B.T @ B) * dx;  c_star = np.linalg.solve(G, (B.T @ f) * dx)`,
-      takeaway: '第 10 行 (Phi_orth @ f) * dx 就是整章的灵魂：因为正交基满足 Gram 矩阵 G = I，解方程直接退化成一行矩阵乘法！',
+# 2) 两个不正交的模板。试着把 x > 0 换成 x > 0.3。
+B = np.column_stack([np.ones_like(x), (x >= 0).astype(float)])
+G, b = (B.T @ B) * dx, (B.T @ f) * dx
+c_star = np.linalg.solve(G, b)
+print("读数", b, "系数", c_star, "残差的读数", (B.T @ (f - B @ c_star)) * dx)`,
+      takeaway: '把右半段的分界移开，误差可能增大，但重新求解后，两个模板对残差的读数仍应接近零。',
     },
   },
   U02: {
     socraticFocus: 'Cauchy–Schwarz 匹配滤波器、最小二乘子空间正交投影与有色噪声预白化',
     clinic: {
-      scenario: '工业传感器存在强烈的 50Hz 工频与低频漂移（严重有色噪声），你让 AI 写一段相关检测代码抓微弱脉冲 s：',
-      aiBuggyCode: `# ❌ AI 照搬教科书白噪声公式
+      scenario: '工业传感器有明显的低频漂移，目标脉冲既有快变化也有慢变化。下面的代码总能给出一个位置。怎样判断这里真的有脉冲？',
+      aiBuggyCode: `# AI 给出的位置
 score = np.correlate(rx_signal, pulse_template, mode='valid')
-detected_idx = np.argmax(score)  # 结果每次都误报在低频大漂移波峰上！`,
+detected_idx = np.argmax(score)  # 把最高分的位置直接当作检出结果`,
       options: [
         '模板没有做归一化，除以脉冲能量就能消除误报',
-        'Step 1 内积度量失配：噪声协方差 C_n ≠ σ²I（有色噪声），未先做预白化 C_n^{-1/2} 就直接做普通欧氏内积！',
+        '先根据噪声特性给模板加权，再用无脉冲的数据校准阈值。低于阈值时不报告位置',
         '应该把 np.correlate 换成循环卷积',
       ],
       answerIdx: 1,
-      diagnosis: 'AI 默认天下噪声皆白噪！当低频噪声方差比高频大 100 倍时，普通内积把大量权重浪费在极吵的低频方向。必须先按噪声功率谱 S_n(ω) 做频域白化（除以 S_n），再匹配滤波。',
-      expertPrompt: '背景噪声为强低频有色噪声（非白噪声）！请先从纯噪声段估计噪声功率谱 Sn(f)（或协方差矩阵 Cn），在频域执行预白化匹配滤波 R(f)*conj(S(f)) / (Sn(f) + eps)，不要直接用普通时域互相关。',
+      diagnosis: '和没印标记的纸带一样，纯噪声也能给出最高分。要分开处理两个问题。低频漂移强时，数据和模板各除以噪声功率谱的平方根，再做相关。是否报告峰，还要用同样长度的纯噪声记录检查误报。',
+      expertPrompt: '请用独立的纯噪声段估计功率谱，并说明平稳性假设。对接收数据和已知模板做同一白化变换，计算有效窗口的相关得分。用另一批等长的无目标记录校准最大得分的阈值，在留出的有目标和无目标样本上报告位置误差、漏报与误报。',
     },
     codeXray: {
-      title: '13 行 NumPy 实现：有色噪声下的预白化匹配滤波器',
+      title: '用 NumPy 比较普通相关和噪声加权相关',
       code: `import numpy as np
 
-# rx: 接收信号(N,), s: 补零对齐的已知暗号模板(N,), noise_psd: 噪声功率谱(N,)
-R_f = np.fft.rfft(rx)
-S_f = np.fft.rfft(s)
-
-# 普通白噪声匹配滤波（遇到低频漂移会翻车）
-corr_naive = np.fft.irfft(R_f * np.conj(S_f))
-
-# 预白化最优匹配滤波：相当于把 R_f 和 S_f 同时除以 sqrt(noise_psd) 换公平尺子！
-corr_whitened = np.fft.irfft((R_f * np.conj(S_f)) / (noise_psd + 1e-8))
-peak_time = np.argmax(np.abs(corr_whitened))`,
-      takeaway: '第 11 行分母除以 noise_psd 就是“换度量”：吵的频段话语权折价，安静频段话语权提权，瞬间救活信噪比。',
+# 实数记录 rx，模板 s，已知标记为正向。示例按周期边界计算。
+# noise_psd 在 n // 2 + 1 个实 FFT 频点上给定，threshold 由独立样本校准。
+n = len(rx)
+R_f, S_f = np.fft.rfft(rx), np.fft.rfft(s, n)
+products = R_f * np.conj(S_f)
+corr_naive = np.fft.irfft(products, n)
+corr_weighted = np.fft.irfft(products / (noise_psd + 1e-8), n)
+scores = corr_weighted[:n - len(s) + 1]
+peak = int(np.argmax(scores))
+detected_idx = peak if scores[peak] >= threshold else None`,
+      takeaway: '频域乘积除以功率谱，相当于数据和模板各除一次平方根。分母加小量防止除零。最高得分低于校准阈值时，代码会返回 None。若边缘不能循环相接，需要补零并检查边界效应。',
     },
   },
   U03: {
     socraticFocus: '相似变换换基、实对称正交对角化、耦合振子简正模与亏损矩阵边界',
     clinic: {
-      scenario: '你让 AI 分析一个带强非对称耦合的阻尼动力学矩阵 A 的长期与瞬态演化：',
-      aiBuggyCode: `# ❌ AI 盲目信任任意非对称矩阵的特征分解
-eigvals, P = np.linalg.eig(A)
-# AI 直接假设 P 的列向量互相正交，用 P.T 代替 P^{-1} 投影初值：
-c0 = P.T @ x0   # 算出的轨迹和真实 scipy.linalg.expm(A*t)@x0 差十万八千里！`,
+      scenario: 'AI 要用一组特征向量计算非对称矩阵 A 描述的系统演化。先检查在初始时刻，按它给的坐标能否拼回原向量。',
+      aiBuggyCode: `eigvals, P = np.linalg.eig(A)
+c0 = P.T @ x0
+reconstructed = P @ c0  # 是否等于 x0？`,
       options: [
-        'Step 1/3 混淆了“实对称正交变换”与“一般相似变换”：非对称阵特征向量不正交（P⁻¹ ≠ Pᵀ），甚至可能近共线病态！',
+        '没有检验 P 是否为实正交矩阵。若特征向量甚至不够独立，这套坐标就不成立',
         '特征值排序没有按从小到大排列',
         '复数特征值必须先取绝对值再算指数',
       ],
       answerIdx: 0,
-      diagnosis: '只有实对称/厄米/正规矩阵才享有“特征向量两两垂直（P⁻¹ = Pᴴ）”的贵族待遇！一般非对称矩阵必须解线性方程组求 P⁻¹x₀，若矩阵接近亏损（条件数极大），还应改用 Schur 分解或矩阵指数 expm。',
-      expertPrompt: '矩阵 A 非对称且可能接近非正规/亏损！请勿假设特征向量正交（严禁用 P.T 代替求逆），请检查 np.linalg.cond(P) 条件数，并使用 scipy.linalg.expm 或 Schur 分解安全计算状态演化。',
+      diagnosis: '混光镜头的两列 (1, 1)、(−1, 1) 虽然垂直，却都缺一步单位化。直接转置会把两项坐标都放大一倍。对一般矩阵，先检查特征向量能否构成基。若 P 可逆且条件良好，可以解 P c₀ = x₀。若近乎共线，可考虑 Schur 分解或直接计算矩阵指数。',
+      expertPrompt: '检查 P 的秩、条件数和共轭转置乘 P 的结果，给出初值重建误差。在 P 稳定可逆时用 solve 求坐标，比较 scipy.linalg.expm(A*t) @ x0 的结果。再用非零剪切矩阵测试，说明什么时候应放弃特征向量展开。',
     },
     codeXray: {
-      title: '12 行 NumPy：把耦合双弹簧振子一键换基解耦为简正模',
+      title: '用 NumPy 检查双弹簧振子的简正模',
       code: `import numpy as np
 
 k, kc = 4.0, 1.2
 K = np.array([[k + kc, -kc], [-kc, k + kc]])  # 原始坐标：非对角有耦合 -kc
 
-# K 实对称 => 特征向量 Q 自动标准正交 (Q.T @ Q = I)！
+# eigh 为实对称 K 选取单位正交特征向量
 w2, Q = np.linalg.eigh(K)                     # 本征频率平方: [k, k + 2*kc]
 K_diag = Q.T @ K @ Q                          # 换到简正基：瞬间变纯对角阵！
 
 x0 = np.array([1.0, 0.0])                     # 初始只拉开左边小球
 modes_0 = Q.T @ x0                            # 投影到同相模 + 反相模
 x_t = lambda t: Q @ (modes_0 * np.cos(np.sqrt(w2) * t))  # 各自独立振荡再旋转回原空间`,
-      takeaway: 'Q.T @ x0 把纠缠问题翻译进本征基，中间乘 cos(ωt) 互不干扰，最后 Q @ (...) 翻译回肉眼坐标系——所有换基解题全是这三拍！',
+      takeaway: 'Q.T @ x0 读出两个简正模坐标，各自按自己的角频率振动，最后 Q @ (...) 拼回两车位移。这里假定质量为 1、初速度为零。先试 x_t(0)，应回到 x0。',
     },
   },
   U04: {
@@ -141,18 +145,20 @@ rx_f = X_f * H_f   # 彻底漏掉了多普勒产生的新频率展宽！`,
       expertPrompt: '该信道存在强时变多普勒效应，打破了 LTI 平移不变假设，不能用全局 FFT 逐点相乘 H(f)X(f) 仿真！请改用时变冲激响应 h(t, τ) 积分或短时平稳分块（STFT / 时延-多普勒域）建模。',
     },
     codeXray: {
-      title: '12 行 NumPy 震撼实验：交换两张图像的 2D 幅度谱与相位谱',
+      title: '用四格照片核对平移，再交换两幅图的幅度和相位',
       code: `import numpy as np
 
-# img_A (猫), img_B (大楼): 同尺寸二维灰度矩阵
+# 默认用两排四格，也可把 img_A 和 img_B 换成同尺寸灰度图
+img_A = np.array([[2, 4, 6, 8], [4, 6, 4, 6]])
+img_B = np.roll(img_A, 1, axis=1)
 FA = np.fft.fft2(img_A)
 FB = np.fft.fft2(img_B)
+print(np.allclose(np.abs(FA), np.abs(FB)))
 
-# 猫的频率能量大小 + 大楼的波峰对齐位置（相位）
 F_hybrid = np.abs(FA) * np.exp(1j * np.angle(FB))
-img_hybrid = np.real(np.fft.ifft2(F_hybrid))
-# 肉眼看 img_hybrid：90% 是大楼的清晰边缘结构！`,
-      takeaway: '第 8 行 np.exp(1j * np.angle(FB)) 证明了：决定结构轮廓的是各基函数在何处同相叠加（相位），而不是幅度大小！',
+img_hybrid = np.fft.ifft2(F_hybrid).real
+print(np.round(img_hybrid, 3))`,
+      takeaway: '试着仅把图片循环平移一格。各频率的幅度不变，相位随位置改变。再交换两张不同照片的相位，观察轮廓变化，同时检查幅度对对比度的影响。',
     },
   },
   U05: {
@@ -172,7 +178,7 @@ y_wrong = np.fft.ifft(np.fft.fft(x, 64) * np.fft.fft(h, 64))
       expertPrompt: '注意 np.fft.fft 直接相乘计算的是循环卷积而非线性卷积！请先将长度 N 和 L 的序列补零（zero-padding）到至少 N + L - 1 点再做 FFT 相乘，避免尾部回绕污染开头数据。',
     },
     codeXray: {
-      title: '14 行 NumPy 复现 5G/Wi-Fi OFDM 循环前缀单抽头均衡魔法',
+      title: '在 NumPy 中检验循环前缀和逐载波均衡',
       code: `import numpy as np
 
 N, L_cp = 64, 16
@@ -185,8 +191,10 @@ rx_full = np.convolve(tx_with_cp, h)                           # 真实空气只
 rx_window = rx_full[L_cp : L_cp + N]                           # 扔掉 CP，窗内恰好等价循环卷积！
 
 H_diag = np.fft.fft(h, n=N)                                    # 64个子载波复增益
-X_hat = np.fft.fft(rx_window, norm='ortho') / H_diag           # 零矩阵求逆！一行除法完美还原！`,
-      takeaway: '第 6 行贴 CP + 第 10 行去 CP，硬生生把带状 Toeplitz 信道掰成了循环阵，让第 13 行用一次除法就解开了 64 个纠缠方程！',
+assert np.min(np.abs(H_diag)) > 1e-9
+X_hat = np.fft.fft(rx_window, norm='ortho') / H_diag
+print(np.max(np.abs(X_hat-X_syms)))`,
+      takeaway: '这里最大延迟为 3，前缀有 16 格，且收发同步。把 h 换成 [0.5, 0.5] 试试，为什么前缀足够长，仍会有一路无法相除？',
     },
   },
   U06: {
@@ -204,26 +212,29 @@ recon = np.fft.irfft(F, n=len(temp_curve))
         '温度数据必须先取对数才能做傅里叶变换',
       ],
       answerIdx: 1,
-      diagnosis: '一段从 20°C 爬到 80°C 的平滑曲线，在 FFT 眼里却是“每 128 点从 80°C 垂直摔回 20°C 的锯齿断崖”，大量高频能量全浪费在拼这道假悬崖上！换成照镜子折返的 DCT，8 个系数就能贴得严丝合缝。',
-      expertPrompt: '该有限长信号首尾数值不相等（非周期平滑趋势），直接截断 FFT 会因周期延拓边界跳变产生严重端点振铃！请改用镜像偶延拓的 Type-II DCT (scipy.fft.dct(..., norm="ortho")) 进行稀疏压缩。',
+      diagnosis: '温度从 20°C 升到 80°C。周期重复时，接缝处会出现记录里没有的突降。用镜像边界可以避免高度跳变，但内部突变和斜率仍会影响误差。该比较要固定独立实数的个数。',
+      expertPrompt: '同一段温度序列分别用实傅里叶基和正交归一化的 DCT-II 压缩。给两边相同数量的实数，报告重建误差和保留的项。再换成首尾自然相接的周期数据，检验先前的判断。',
     },
     codeXray: {
-      title: '12 行 Python 对比：同一条斜坡曲线，DCT 比 DFT 省多少高频？',
+      title: '各用五个实数，比较一段斜坡的周期与镜像重建',
       code: `import numpy as np
 
 N = 64
 t = np.linspace(0, 1, N)
 f = 0.2 + 1.5 * t + 0.3 * np.cos(2 * np.pi * t)  # 左低右高的平滑非周期曲线
 
-# 方法 A: 直接 DFT (隐含首尾硬焊断崖) -> 前 5 项误差依然很大
-F = np.fft.rfft(f); F[5:] = 0
+# 两个非零频率各有一对实坐标，再加一个直流
+F = np.fft.rfft(f)
+F[3:] = 0
 err_dft = np.linalg.norm(f - np.fft.irfft(F, n=N))
 
-# 方法 B: 镜像偶延拓 [f, f[::-1]] 构造 DCT 等价平滑周期 -> 前 5 项误差骤降 10 倍！
+# 先镜像，频谱相位受半格边界约束，每个余弦只需一个实数
 f_mirror = np.concatenate([f, f[::-1]])
-Fm = np.fft.rfft(f_mirror); Fm[5:] = 0
-err_dct = np.linalg.norm(f - np.fft.irfft(Fm, n=2*N)[:N])`,
-      takeaway: '第 12 行 np.concatenate([f, f[::-1]]) 一句照镜子，彻底消灭了首尾高度差断崖——这就是 JPEG 钟情 DCT 的全部秘密！',
+Fm = np.fft.rfft(f_mirror)
+Fm[5:] = 0
+err_dct = np.linalg.norm(f - np.fft.irfft(Fm, n=2*N)[:N])
+print(err_dft, err_dct)`,
+      takeaway: '两侧都按五个独立实数计，预先固定为低频。相同预算下再试 f = np.sin(2*np.pi*np.arange(N)/N)，哪边能精确重建？',
     },
   },
   U07: {
@@ -240,122 +251,129 @@ energy_pred = mlp(coords_flat)
         '把激活函数从 ReLU 换成 Sigmoid 就能保证旋转不变',
       ],
       answerIdx: 1,
-      diagnosis: '分子在宇宙里转个身，物理能量一分钱不变，但 (x,y,z) 数字全变了！用普通 MLP 等于逼它靠十万倍旋转数据增强死记硬背几何学；直接用原子间距 + 球谐张量积（如 SchNet / PaiNN / e3nn），1% 的数据就能做到数学级精确旋转不变！',
-      expertPrompt: '分子势能满足严格的三维平移与 SO(3) 旋转不变性！严禁把绝对直角坐标 (x,y,z) 直接展平输入普通 MLP；请基于成对距离 r_ij 与相对方向向量的球谐展开 Y_l^m 构建 E(3)/SE(3) 不变或等变消息传递层。',
+      diagnosis: '孤立分子整体转动，原子坐标改变，势能保持不变。直接输入绝对坐标无法保证模型尊重这条规则。距离等不变量或带旋转等变约束的球谐表示都可利用这个结构，预测精度还要实测。',
+      expertPrompt: '对无外场的孤立分子，分别构造基于距离与基于球谐方向的表示。任取一个旋转和一次平移，检查预测的标量势能是否不变，力向量是否跟随旋转。',
     },
     codeXray: {
-      title: '12 行 NumPy 验证：球面同阶 l 的 2l+1 朵球谐花瓣在旋转下封闭守恒',
+      title: '一阶球谐在转动后为何仍是一阶',
       code: `import numpy as np
 
 # 取 l=1 的 3 个实球谐方向基 (对应化学 px, py, pz 轨道 / 偶极天线三轴):
 # 在单位球面上采样方向向量 u = (sinθ cosφ, sinθ sinφ, cosθ)
-def real_sh_l1(u):  # u shape: (..., 3) -> 返回 2l+1 = 3 个基函数值
+def Y_1(u):  # 在单位球面上取一阶的三个实方向
     return np.sqrt(3 / (4 * np.pi)) * u
 
-# 任取一个 3D 正交旋转矩阵 R ∈ SO(3)，旋转空间点 u -> R @ u:
-# Y_1(R u) = R @ Y_1(u) —— 只在 l=1 这 3 个模式内部线性组合，绝不串到 l=0 或 l=2！
-# 且总角向能量 sum_m |Y_1^m(u)|^2 = 3/(4π) 在球面任意方向恒为常数（Unsöld 定理）！`,
-      takeaway: '最后一行 Unsöld 定理顺手解释了为什么填满同一层 2l+1 个电子轨道的原子（如稀有气体）电子云永远是完美正球形！',
+u = np.array([1., 2., 3.]) / np.sqrt(14)
+R = np.array([[0., -1., 0.], [1., 0., 0.], [0., 0., 1.]])
+print(np.allclose(Y_1(R @ u), R @ Y_1(u)))
+print(Y_1(u) @ Y_1(u), 3/(4*np.pi))`,
+      takeaway: '一阶的三个实球谐可以选成 x、y、z 乘同一个归一化常数。旋转改变分量，保持平方和。这一组内的变化无需添加其他阶。',
     },
   },
   U08: {
     socraticFocus: '有界空间边界条件导出离散谱、波导截止频率、量子势阱能级与开放边界复频准正规模',
     clinic: {
-      scenario: '你要用有限差分矩阵求一维两端固定琴弦（ψ(0)=ψ(L)=0）的固有振动模态，AI 写了如下离散拉普拉斯矩阵：',
-      aiBuggyCode: `# ❌ AI 构造二阶差分矩阵时把首尾两个端点循环连起来了
-L_mat = (2*np.eye(N) - np.roll(np.eye(N), 1, 0) - np.roll(np.eye(N), -1, 0)) / dx**2
-eigvals, modes = np.linalg.eigh(L_mat)
-# 算出了 λ=0 的常数平移模，且所有非零频率全都成对简并，和两端按死的弦完全对不上！`,
+      scenario: '两端钉死的一根弦，只给 80 个内部点分配未知数。AI 算出的最低特征值却几乎为零。请找到一处能解释这个结果的建模选择。',
+      aiBuggyCode: `import numpy as np
+N = 80
+dx = 1 / (N + 1)
+I = np.eye(N)
+H = (2*I - np.roll(I, 1, 0) - np.roll(I, -1, 0)) / dx**2
+eigvals, modes = np.linalg.eigh(H)
+print(eigvals[:3])`,
       options: [
-        'np.linalg.eigh 不能求对称矩阵特征值',
-        'Step 3 边界条件装错：np.roll 构造的是“无边界闭合圆环（周期边界）”，而两端固定弦是 Dirichlet 零边界（应砍掉环首尾回绕连边）！',
-        'dx 应该取负数',
+        'eigh 只适合非对称矩阵，换普通 eig 就能修好。',
+        '检查矩阵两个角。把最左和最右内部点接在了一起，常数形状也就能通过了。',
+        '离散点不够多。把 N 加倍，最低特征值就会接近 π²。',
       ],
       answerIdx: 1,
-      diagnosis: '微分方程一模一样（都是 −ψ″ = λψ），但“边界怎么封口”直接决定了谱的长相！周期环有平移对称所以简并且含零模；Dirichlet 硬墙掐断了回绕，只留纯正弦驻波 sin(nπx/L)，零模被彻底禁绝（量子零点能 E₁ > 0 的根源！）。',
-      expertPrompt: '注意本问题边界条件为两端固定 Dirichlet 零边界 ψ(0)=ψ(L)=0，而非周期边界！请勿使用 np.roll 回绕首尾元素，应仅对内部网格点构造严格三对角对称矩阵（无右上/左下角耦合项）再调用 eigh。',
+      diagnosis: '用全 1 向量试 H。回绕后每行之和为零，说明这个模型允许常数平移。固定端下第一行和最后一行各少一个邻居，端点用已知的零代入，常数就过不了。偶数个点的周期环还有一个独立的交替模式。',
+      expertPrompt: '给出两端固定弦的内部点负二阶差分矩阵。列出首尾两行，用全 1 向量检查边界，再把网格加密一倍，比较最低三个特征值与 (nπ/L)² 的误差。',
     },
     codeXray: {
-      title: '11 行 NumPy：十行代码同时算出吉他泛音、波导截止波数与量子势阱能级',
+      title: '用 NumPy 算出半波数，再把网格加密一倍',
       code: `import numpy as np
 
-L, N = 1.0, 80
-dx = L / (N + 1)  # 仅对内部 N 个自由活动点建网格（两端墙壁固定为 0）
-
-# 内部点三对角二阶负差分算子 -d²/dx²（天然实对称正定自伴矩阵！）
-main_diag = np.full(N, 2.0 / dx**2)
-off_diag  = np.full(N - 1, -1.0 / dx**2)
-H = np.diag(main_diag) + np.diag(off_diag, 1) + np.diag(off_diag, -1)
-
-eigvals, modes = np.linalg.eigh(H)  # 前4个特征值精准逼近 (π/L)², (2π/L)², (3π/L)², (4π/L)²！`,
-      takeaway: '同一个三对角矩阵 H：乘上弦张力就是吉他泛音，放进麦克斯韦就是波导截止频率，乘上 ℏ²/(2m) 就是薛定谔量子能级！',
+L, c = 1.0, 2.0
+for N in (80, 160):
+    dx = L / (N + 1)
+    edge = -np.ones(N-1)
+    H = (2*np.eye(N) + np.diag(edge, 1) + np.diag(edge, -1)) / dx**2
+    lam, modes = np.linalg.eigh(H)
+    q = np.sqrt(lam[:4]) * L / np.pi
+    print(N, "半波数", q, "频率 Hz", c*q/(2*L))
+    print("特征值误差", lam[:3] - (np.arange(1, 4)*np.pi/L)**2)`,
+      takeaway: '矩阵给出的是空间特征值 λ。均匀弦的频率为 c√λ/(2π)，一维无限深势阱的能级为 ℏ²λ/(2m)。同一张谱换算成什么量，取决于运动方程。',
     },
   },
   U09: {
     socraticFocus: '复平面极点与单位圆稳定性、Q 值、FDTD CFL 条件、RNN/SSM 谱半径与非正规伪谱瞬态暴涨',
     clinic: {
-      scenario: '师弟设计了一个两级高增益反馈放大/控制状态矩阵 A，AI 帮他做完稳定性体检后拍胸脯打包票：',
-      aiBuggyCode: `# ❌ AI 只查了特征值实部就宣布“系统绝对安全、绝不会过载烧毁”
+      scenario: '连续系统满足 x′=Ax。AI 断言，任何长度为 1 的初态都不会在中途超过 2。它给出的证据足够吗？',
+      aiBuggyCode: `import numpy as np
 A = np.array([[-0.15, 40.0], [0.0, -0.15]])
-eigs = np.linalg.eigvals(A)
-assert np.all(np.real(eigs) < 0), "所有极点都在左半平面，全程单调衰减绝对不爆！"
-# 结果一上电，微弱干扰在 t=6.7s 时把电压顶爆了 98 倍，当场烧穿芯片！`,
+if np.all(np.linalg.eigvals(A).real < 0):
+    print("任意时刻都不超过 2")`,
       options: [
-        'np.linalg.eigvals 算错了上三角矩阵的特征值',
-        'Step 3 漏查非正规矩阵伪谱效应：AᵀA ≠ AAᵀ（强剪切亏损/非正规），特征值只管 t→∞ 最终归零，根本管不住半路 t·e^{-0.15t} 的百倍瞬态能量暴涨！',
-        '采样步长太大导致了混叠',
+        '足够。两个特征值都为负，长度从一开始就只能变小。',
+        '缺少短时检验。从 (0, 1) 出发，第二路向第一路持续传入，先算一秒后的长度。',
+        '缺少离散判据。应该直接把这两个连续特征值与单位圆比较。',
       ],
       answerIdx: 1,
-      diagnosis: '这是控制系统和流体力学里最隐蔽的杀手！当矩阵严重非正规（右上角有巨大单向耦合 40.0）时，特征向量几乎重叠。判断短期会不会过载烧芯片，除了看特征值实部，还必须查数值横坐标 ω(A) = max eig((A+Aᴴ)/2) 是否大于 0！',
-      expertPrompt: '请勿仅凭 Re(eig(A)) < 0 就断定系统无瞬态过载风险！请同时检查矩阵的非正规度与对称部最大特征值 max(eigvalsh((A + A.T)/2))：若大于 0，必须仿真瞬态最大能量放大倍数 max_t ||expm(A*t)||_2。',
+      diagnosis: '矩阵只有一个独立的特征方向。从 (0, 1) 出发，状态为 exp(−0.15t)·(40t, 1)，一秒后长度已经超过 34。两路最终都归零，却足以推翻“始终不超过 2”。',
+      expertPrompt: '请分别证明长期行为并寻找有限时间反例。列出 exp(At)，比较从 (0,1) 出发的长度与该时刻所有单位初态的最大长度。区分长度倍率与平方倍率，并标明采样时间范围。',
     },
     codeXray: {
-      title: '11 行 NumPy 亲测：所有特征值均为 −0.15，能量却半路暴涨近百倍！',
+      title: '同一台装置，分开查长期和最强瞬态',
       code: `import numpy as np
 
-A = np.array([[-0.15, 40.0],
-              [ 0.00, -0.15]])     # 两个特征值全为 -0.15 < 0（左半平面）
+A = np.array([[-0.15, 40.0], [0.0, -0.15]])
+def step(t):
+    return np.exp(-.15*t) * np.array([[1., 40*t], [0., 1.]])
 
-# 精确解析矩阵指数 exp(A*t) = e^{-0.15 t} * [[1, 40*t], [0, 1]]
-ts = np.linspace(0, 40, 200)
-gains = [np.linalg.norm(np.exp(-0.15*t) * np.array([[1.0, 40.0*t], [0.0, 1.0]]), 2) for t in ts]
-
-print("渐近终点增益:", gains[-1])   # -> 0.40 (最终确实衰减)
-print("半路峰值放大:", max(gains))  # -> 98.1 倍！(在 t ≈ 1/0.15 = 6.67s 处达到恐怖峰值)`,
-      takeaway: '对称部 (A+A.T)/2 的最大特征值是 +19.85 > 0——这一眼就能提前揪出“先暴涨 98 倍再衰减”的非正规伪谱陷阱！',
+ts = np.linspace(0, 100, 1001)
+gains = np.array([np.linalg.norm(step(t), 2) for t in ts])
+i = gains.argmax()
+print("特征值", np.linalg.eigvals(A))
+print("一秒后", step(1) @ [0, 1])
+print("采样峰值时刻与长度倍率", ts[i], gains[i])
+print("40 秒和 100 秒的最大长度倍率", gains[400], gains[-1])`,
+      takeaway: '按 0.1 秒取样，约在 6.7 秒出现 98.1 倍的长度增益，40 秒仍约 3.97 倍。长度平方的倍率还要再平方。对称部 (A+Aᵀ)/2 的最大特征值为 19.85，只表明存在起初增长的方向，峰值要另算。',
     },
   },
   U10: {
     socraticFocus: '奇异值分解 SVD 双正交基、Eckart–Young 最优低秩逼近、PCA 中心化、MIMO 与大模型 LoRA',
     clinic: {
-      scenario: '你有一组各特征均值不在零点的高维实验测量数据 X (形状 N×D)，让 AI 用 SVD 做 PCA 提取第一主成分方向：',
-      aiBuggyCode: `# ❌ AI 忘了减均值中心化，直接对原始非零均值矩阵做 SVD！
+      scenario: '把下面的五组读数交给 AI。任务是找穿过数据中心、使垂直残差平方和最小的直线。下面的代码找到了它的方向吗？',
+      aiBuggyCode: `import numpy as np
+X = np.array([[8,3], [3,8], [6,4], [4,6], [4,4]])
 U, S, Vt = np.linalg.svd(X, full_matrices=False)
-pc1_direction = Vt[0]
-# 结果算出的“第一主成分”根本不是数据散布拉长的方向，而是直勾勾指着数据团的平均重心！`,
+print(Vt[0])`,
       options: [
-        'PCA 应该取左奇异向量 U[:, 0] 而不是 Vt[0]',
-        'Step 1/3 忘了原点中心化：未先减去列均值 X_c = X - X.mean(axis=0)，导致第一奇异值全被“整体偏移均值向量”霸占！',
-        '必须先把矩阵转置才能做 SVD',
+        '应该拿 U 的第一列当作平面上的方向。',
+        '应该先减去每列的均值，让原点落在点云中心。',
+        '应该改用最后一行 Vt，任何数据都是这个规律。',
       ],
       answerIdx: 1,
-      diagnosis: 'SVD 忠实地找“离坐标原点能量最大的方向”！如果数据团悬浮在 (1000, 1000) 附近没挪回原点，第一奇异向量 Vt[0] 99.9% 只是在指向 (1000, 1000) 这个直流均值偏置，真正反映数据起伏方差的主轴被挤到了第二位以后！',
-      expertPrompt: '用 SVD 实现 PCA 提取主成分前，必须先对特征列做零均值中心化 X_centered = X - X.mean(axis=0, keepdims=True)（若各特征量纲不同还需除以标准差），再对 X_centered 做经济型 SVD！',
+      diagnosis: '原矩阵给出沿 (1,1) 的轴，包含了均值 (5,5) 的偏移。减去均值再计算，长轴沿 (1,−1)，垂距平方和为 3。这一次原矩阵的短轴碰巧合适，换一组数据未必如此。把方向整体变号仍是同一条直线。',
+      expertPrompt: '用中心化 SVD 找过均值的最佳直线，把投影点加回均值，并用垂距平方和验证。另算限制直线过原点的结果。若各列单位不同，请先说明选择的尺度会怎样影响距离。',
     },
     codeXray: {
-      title: '12 行 NumPy 看懂：SVD 低秩压缩与大模型 LoRA 省显存同构',
+      title: '一对低秩因子省多少存储，误差有多大？',
       code: `import numpy as np
 
-# 假设 ΔW 是大模型微调时的权重变化矩阵 (4096 × 4096 = 1677万参数)
-d, r = 512, 8
+rng = np.random.default_rng(42)
+d, r = 128, 4
+delta_W = rng.normal(size=(d, 4)) @ rng.normal(size=(4, d))
+delta_W += 0.1 * rng.normal(size=(d, d))
 U, S, Vt = np.linalg.svd(delta_W, full_matrices=False)
-
-# Eckart-Young 最优秩 r=8 逼近：砍掉微小的尾部奇异值
-B = U[:, :r] * np.sqrt(S[:r])          # 仅 512 × 8
-A = np.sqrt(S[:r])[:, None] * Vt[:r]   # 仅 8 × 512
-delta_W_lora = B @ A                   # 参数量从 262,144 暴降到 8,192 (仅 3.1%)！
-rel_err = np.linalg.norm(delta_W - delta_W_lora, 'fro') / np.linalg.norm(delta_W, 'fro')`,
-      takeaway: '只要奇异值谱 S 掉得够快（存在低秩台阶），B @ A 用 3% 的存储就能锁住 99% 的矩阵动作——LoRA 和图像 SVD 压缩是同一个定理！',
+B = U[:, :r] * np.sqrt(S[:r])
+A = np.sqrt(S[:r])[:, None] * Vt[:r]
+err = np.linalg.norm(delta_W - B @ A, "fro")
+print("存储比例", (B.size + A.size) / delta_W.size)
+print("相对误差", err / np.linalg.norm(delta_W, "fro"))
+print("与尾项核对", np.isclose(err**2, S[r:] @ S[r:]))`,
+      takeaway: '把 r 改为 2、4、8，比较误差与存储。上例已知完整更新矩阵，用截断 SVD 压缩它。LoRA 通常冻结原权重、按任务损失直接学习低秩因子。二者都用 BA，优化目标和获得因子的方法不同。',
     },
   },
   U11: {
@@ -532,15 +550,15 @@ K = np.exp(-gamma * cdist(X_train, X_train, 'sqeuclidean'))  # 需 320 GB 内存
 alpha = np.linalg.solve(K + lam * np.eye(len(X_train)), y_train)`,
       options: [
         '把 gamma 设成 0 就不会爆内存了',
-        'Step 4/5 忽视核矩阵 O(N²) 内存与 O(N³) 算力爆炸：样本量 N=20万 >> D 时，应用 Bochner 随机傅里叶特征（RFF，如 D=1024 维余弦基）转回线性复杂度求解！',
+        '先估完整核矩阵的存储成本，再用随机傅里叶特征等近似和小规模精确计算对照。',
         '必须换成 100 阶多项式显式展开（24¹⁰⁰ 维）',
       ],
       answerIdx: 1,
-      diagnosis: '表示定理把维度灾难转嫁成了样本量 N×N 核矩阵！当 N 上十万时精确核矩阵必死无疑；利用本讲证明的 Bochner 定理抽样 D=1000 个随机余弦特征 Z(X)，只需解 1000×1000 的小线性方程，内存从 320GB 降到几十 MB！',
-      expertPrompt: '样本量 N=200,000 极大，严禁构造 N×N 精确 RBF 核矩阵（会导致 O(N²) 内存 OOM）！请使用 Bochner 随机傅里叶特征（RFF: Z = sqrt(2/D)*cos(X @ W + b)，D=1024）逼近高斯核，在显式 D 维特征空间用岭回归 O(N D²) 高效求解。',
+      diagnosis: '20 万的平方是 400 亿。仅一份双精度矩阵就约 320 GB，还未计距离矩阵和求解开销。随机特征能把主要计算移到特征维度，但近似误差和内存都要实测。',
+      expertPrompt: '在 N = 200000 的预算下估算显式高斯核、分块计算和随机傅里叶特征的存储与时间。先用小样本核对近似的核读数，留出验证集选宽度与特征数，再封存方案做独立评估。',
     },
     codeXray: {
-      title: '12 行 NumPy 实现 Bochner 随机傅里叶特征（RFF）：十几行代码平替百万样本核 SVM',
+      title: 'NumPy · 用随机傅里叶特征逼近高斯核并做岭回归',
       code: `import numpy as np
 
 # X: (N, d) 大规模非线性数据，目标逼近 RBF 高斯核 k(x,y) = exp(-gamma * ||x-y||²)
@@ -554,7 +572,7 @@ Z = np.sqrt(2.0 / D) * np.cos(X @ W + b)        # Z @ Z.T 的期望精确等于 
 
 # 只解 D×D (512×512) 线性正规方程，彻底绕开 N×N 大核矩阵！
 w_rff = np.linalg.solve(Z.T @ Z + lam * np.eye(D), Z.T @ y)`,
-      takeaway: '第 10 行 cos(X @ W + b) 把傅里叶变换和机器学习核方法焊在了一起：高斯核其实就是无穷多随机频率余弦基的加权内积！',
+      takeaway: '随机内积的期望与高斯核一致。比较多次重抽的误差，再检查回归在未知样本上的误差，两项保证不同。',
     },
   },
   U17: {
@@ -566,15 +584,15 @@ model = nn.Sequential(nn.Linear(2, 256), nn.ReLU(), nn.Linear(256, 256), nn.ReLU
 pred_rgb = model(xy_coords)  # 训练 5000 轮，出来的照片依然像高度近视眼摘了眼镜一样糊成色块！`,
       options: [
         '学习率设得太小，改成 100.0 就能清晰',
-        'Step 5 撞上神经网络“频率原则（谱偏差）”红灯：低维光滑激活 MLP 的神经正切核高频本征值极小，学不动高频细纹理！必须在输入门口先套多倍频 sin/cos 傅里叶特征编码！',
+        '先查训练残差主要集中在哪些频率，再试正弦余弦特征，保持训练和验证的分组不变。',
         '输出层 3 个通道太少，应该改成 300 个通道',
       ],
       answerIdx: 1,
-      diagnosis: '直接把平滑的 (x, y) 喂进 ReLU MLP，每个神经元只是一道平缓折线，高频梯度正负抵消慢如蜗牛！在第一层前加一行 `[sin(2^k π x), cos(2^k π x)]` 傅里叶特征预嵌入（先把高频基积木递到网络手边），1000 轮就纤毫毕现！',
-      expertPrompt: '低维连续坐标 MLP 直接拟合高频图像/物理场会严重受困于谱偏差（Spectral Bias）导致结果发糊！请在输入层前添加多尺度傅里叶特征位置编码 γ(x) = [sin(2^k π x), cos(2^k π x)] (k=0..L-1) 或采用 SIREN 周期正弦激活。',
+      diagnosis: '从代码本身无法断定模糊的唯一原因。先检查采样、损失、训练曲线及残差谱。若快速变化的成分学得慢，可以把不同频率的正弦和余弦提供给网络。',
+      expertPrompt: '请把坐标 MLP 作为基准，另试多频位置编码。列出参数量、学习率和初始化。用训练点与未参与训练的相邻点分别比较误差和频谱。另留一幅纹理评估方案的适用范围。',
     },
     codeXray: {
-      title: '13 行 PyTorch：一行傅里叶特征编码瞬间治好坐标 MLP 的“高频近视眼”',
+      title: 'PyTorch · 为坐标网络增加多尺度正弦和余弦输入',
       code: `import torch, torch.nn as nn
 
 def fourier_encode(xy: torch.Tensor, num_bands: int = 8) -> torch.Tensor:
@@ -583,30 +601,30 @@ def fourier_encode(xy: torch.Tensor, num_bands: int = 8) -> torch.Tensor:
     angles = xy.unsqueeze(-1) * freqs                                      # (B, 2, L)
     return torch.cat([xy, torch.sin(angles).flatten(1), torch.cos(angles).flatten(1)], dim=-1)
 
-# 门口戴上傅里叶高频眼镜后，普通浅层 MLP 就能秒学高清建筑窗格与胡须细节！
+# 输入维度为 2 + 2×2×8。用 net(fourier_encode(xy)) 计算输出，再训练并复验。
 net = nn.Sequential(nn.Linear(2 + 2 * 2 * 8, 128), nn.ReLU(), nn.Linear(128, 3))`,
-      takeaway: '这就是“固定高频傅里叶基（U04）+ 可学习组合网络（U17）”的黄金联手——也是 NeRF 开创三维神经渲染时代的临门一脚！',
+      takeaway: '频率由我们事先指定，各频率如何组合再由网络学习。固定一组频率，换一幅图，看看高频误差是否也能下降。',
     },
   },
   U18: {
     socraticFocus: '对称群决定 AI 架构（CNN 平移等变、GNN 图拉普拉斯谱基、Transformer 置换对称与 RoPE 复旋转）',
     clinic: {
-      scenario: '师兄让你写一个用自注意力（Self-Attention）识别一维心电波形时序先后因果异常的模型，AI 写了纯注意力 + 全局平均池化：',
+      scenario: '给三段控制日志标注先后顺序。模型只有逐条内容特征，不含时间戳、顺序掩码或位置编码。推断时关闭随机丢弃，张量按批次、位置、通道排列。',
       aiBuggyCode: `# ❌ AI 既没加位置编码，最后还用 Global Average Pooling 把时间维拍扁求平均！
 attn_out, _ = self.mha(x_tokens, x_tokens, x_tokens)  # 无位置编码！
 feat = attn_out.mean(dim=1)                           # 全局平均池化！
-logits = self.classifier(feat)                        # 把心电图倒着放进去，输出概率一模一样！`,
+logits = self.classifier(feat)                        # 调换首尾两条，输出未变`,
       options: [
         'MultiheadAttention 的头数必须设成奇数才能区分先后顺序',
-        'Step 2/5 对称性双重滥用：无位置编码的 Attention + 全局平均池化对“任意打乱时间顺序”严格置换不变！模型在数学上彻底瞎了时间先后眼，必须注入 RoPE/位置编码并保留时序结构！',
+        '这组自注意力对调序等变，随后沿位置求平均会让输出对调序不变。',
         '把 mean(dim=1) 换成 sum(dim=1) 就能区分先后顺序了',
       ],
       answerIdx: 1,
-      diagnosis: '对称性不是越多越好！当业务靠“先 A 后 B 还是先 B 后 A”判生死时，全置换不变架构等于自废武功（把一句话剪碎摇匀再看）。必须用 RoPE 复指数旋转打破任意置换对称，只保留“相对时间间隔 m−n”平移对称！',
-      expertPrompt: '注意不带位置编码的 Self-Attention 加上 mean/sum 池化对序列排列是完全置换不变的，会彻底丢失时间先后与因果顺序！请为 Q/K 注入 RoPE 旋转位置编码，并使用因果掩码（Causal Mask）或步幅下采样保留时序先后结构。',
+      diagnosis: '交换键和值的顺序，固定查询的加权结果不变。整个序列一起调序时，输出跟着调序。全局均值再丢掉位置，刚好把任务依赖的差异消掉了。',
+      expertPrompt: '用两份次序不同、内容相同的控制日志做对照。先说明哪些计算对置换等变，哪些不变。加入位置或因果顺序线索，保留无位置基准，独立检验能否分辨次序。',
     },
     codeXray: {
-      title: '13 行 PyTorch 手写大模型核心 RoPE（旋转位置编码）：复指数保内积只认词距 m−n',
+      title: 'PyTorch · 用复旋转写出 RoPE 的相对位置项',
       code: `import torch
 
 def apply_rope(q: torch.Tensor, k: torch.Tensor):
@@ -618,80 +636,88 @@ def apply_rope(q: torch.Tensor, k: torch.Tensor):
 
     q_rot = torch.view_as_real(torch.view_as_complex(q.reshape(-1, L, D//2, 2)) * rot).flatten(2)
     k_rot = torch.view_as_real(torch.view_as_complex(k.reshape(-1, L, D//2, 2)) * rot).flatten(2)
-    return q_rot, k_rot  # 此时 <q_rot[m], k_rot[n]> 严格只依赖相对距离 (m - n)！`,
-      takeaway: '第 8–11 行就是 U04 复指数平移相移性质在百亿参数大模型里的原版投胎：位置变角度，点积自动抵消绝对位置，只留角度差 (m−n)θ！',
+    return q_rot, k_rot  # 保持 q 和 k 不变时，角度差只取决于 n - m`,
+      takeaway: '点积仍然取决于内容。固定一对查询和键，令位置一起移动，再单独移动其中一个，比较两次计算。',
     },
   },
   U19: {
     socraticFocus: 'L¹ 菱形稀疏压缩感知、PINN 配点加权余量法与 FNO 傅里叶神经算子跨分辨率学习',
     clinic: {
-      scenario: '你在医院做快速 MRI 重建：只采集了 30% 的傅里叶 k 空间数据 `y = A x`（未知像素数远多于测量方程数），AI 用最小二乘伪逆帮你重建：',
+      scenario: '一次合成成像实验只测到了部分频率。程序给出最小能量复原，声称已经找回原图。你会先检查什么？',
       aiBuggyCode: `# ❌ AI 用最小 L² 范数伪逆 pinv 求解欠定方程 y = A @ x (测量数 M = 0.3 * N)
 x_recon = np.linalg.pinv(A) @ y
-# 算出的脑部核磁切片布满水波纹混叠伪影，能量被均匀摊平到全图噪声里！`,
+# 在采到的频率上误差接近零。能保证其余频率也正确吗？`,
       options: [
         '应该把 pinv 换成普通 inv',
-        'Step 1/5 度量选错（L² 圆球 vs L¹ 菱形）：欠定方程下 L² 伪逆把能量雨露均沾摊给所有基，绝不产生稀疏解！必须变换到小波/TV 稀疏基并用 L¹ / ISTA 软阈值迭代恢复！',
+        '检查漏测方向和信号在哪组基中稀疏。保留最小能量基准，用独立测量检验稀疏恢复。',
         '欠定方程在数学上永远不可能恢复出清晰图像',
       ],
       answerIdx: 1,
-      diagnosis: '只要测量数 M < N，线性空间里就有无穷多个解满足 A x = y。`pinv` 默认挑 L² 欧氏长度最短的那个解（圆球切平面，处处非零满屏伪影）；只有换上带尖角的 L¹ 稀疏先验（ISTA / LASSO / TV），才能一针挑出那个稀疏真解！',
-      expertPrompt: '这是欠采样稀疏恢复问题（M < N）！严禁使用 np.linalg.pinv 最小 L² 范数伪逆（会产生严重能量摊平混叠）；请在稀疏变换域（小波或全变分 TV）构建 L¹ 正则化目标 0.5*||Ax - y||_2^2 + lam*||Ψx||_1，并用 ISTA/FISTA 软阈值迭代求解。',
+      diagnosis: '欠定方程有解时，沿非零的漏测方向移动也能解释输入。最小能量和绝对值惩罚各自偏爱一类解。稀疏假设成立也要检查测量能否把这些候选分开。',
+      expertPrompt: '写清稀疏合成基 Ψ 与物理测量 M，令 A=MΨ。先造两份稀疏系数尝试骗过观测，再对照伪逆与带绝对值惩罚的恢复。用实测残差、独立测量和误差界报告结论。',
     },
     codeXray: {
-      title: '13 行 NumPy 手写压缩感知 ISTA 稀疏重建：用 35% 测量数据 100% 揪出隐藏脉冲',
+      title: 'NumPy · 45 路混合测量找四个脉冲，再用 12 路独立测量复查',
       code: `import numpy as np
 
-# 真信号 x_true (N=128) 只有 4 根非零稀疏脉冲，但我们只随机测了 M=45 个混合投影 y = A @ x_true
+# 合成对照。真实信号只用于生成观测和末尾评分。
 N, M = 128, 45
-# ❌ L2 最小能量伪逆解：到处都是杂乱伪影
+rng = np.random.default_rng(27)
+x_true = np.zeros(N)
+x_true[[8, 31, 76, 92]] = [1, -2, 1.5, -1]
+A = rng.normal(size=(M, N)) / np.sqrt(M)
+y = A @ x_true
+# 最小能量基准
 x_l2 = np.linalg.pinv(A) @ y
 
-# ✅ ISTA (迭代软阈值 L1 求解)：梯度走一步 + 菱形尖角软阈值削掉假小分量！
+# ISTA 交替计算平方误差的梯度和软阈值。
 x_l1 = np.zeros(N)
 step, lam = 0.9 / (np.linalg.norm(A, 2) ** 2), 0.04
 for _ in range(250):
     z = x_l1 - step * (A.T @ (A @ x_l1 - y))
-    x_l1 = np.sign(z) * np.maximum(0.0, np.abs(z) - step * lam)  # 4根真脉冲精准浮出，其余全归 0！`,
-      takeaway: '第 13 行软阈值跟 U15 小波去噪一模一样！每迭代一步就把能量摊平的假尾巴摁回坐标轴尖角上，欠采样奇迹就这么发生了。',
+    x_l1 = np.sign(z) * np.maximum(0.0, np.abs(z) - step * lam)
+
+B = rng.normal(size=(12, N)) / np.sqrt(12)
+y_new = B @ x_true
+for estimate in [x_l2, x_l1]:
+    print(np.linalg.norm(A @ estimate - y), np.linalg.norm(B @ estimate - y_new))`,
+      takeaway: '两列分别是原测量和独立测量的残差。试改变脉冲数和随机种子。软阈值可能把真脉冲幅值也压低，不能承诺每次都精确复原。',
     },
   },
   U20: {
     socraticFocus: 'M1–M7 七元思想闭环、《陌生系统五步解剖协议》、框架适用边界（强混沌/非自伴/因果博弈）与跨界迁移',
     clinic: {
       scenario: '你的毕业设计面对一个全新复杂工程问题（既有已知几何旋转对称和偏微分守恒律，又只有区区 300 组昂贵实验样本），AI 给你的开局建议是：',
-      aiBuggyCode: `# ❌ AI 的“大力出奇迹万能模板”
-# “不需要管物理方程和几何对称，直接把所有原始传感器读数拉平，
-#  塞进一个 12 层无位置约束的全连接/Transformer 大网络从零端到端硬训！”
-# 结果：训练集 100% 死记硬背过拟合，测试集误差炸出天际且违反能量守恒！`,
+      aiBuggyCode: `# 先把传感器读数拉平，用 12 层全连接网络从零训练。
+# 不用处理对称性和守恒律，训练误差足够小就能部署。`,
       options: [
         '把 12 层加到 48 层就能在 300 个样本上泛化了',
-        '五步解剖协议全线失守：小样本+强物理结构下放弃对称先验（M3）与守恒约束（M6），让高自由度黑箱硬学已知规律必严重过拟合！应按五步协议先用对称基/等变层砍掉冗余自由度，再嵌入物理残差正则！',
+        '留出独立样本，和保留已知对称性、守恒约束的模型对照，同时检查预测误差和守恒误差。',
         '把优化器从 Adam 换成 SGD 就能自动学会能量守恒',
       ],
       answerIdx: 1,
-      diagnosis: '这就是 AI 时代区分“调包侠”和“总架构师”的分水岭！算力再便宜，让黑箱从 300 条数据里重新发明牛顿定律和旋转群也是痴人说梦。先走一遍《五步解剖协议》：把已知的对称群焊进基函数/架构，把未知的那一小块非线性残差留给神经网络去学，300 条样本就够降维打击！',
-      expertPrompt: '本题仅有 300 组小样本但具备明确物理对称性与守恒方程，严禁使用无先验纯黑箱大模型端到端硬训！请严格按《五步解剖协议》设计混合架构：1) 定度量与物理量纲归一化；2) 将已知平移/旋转对称性编码为等变特征基；3) 在损失函数中加入守恒律/PDE 残差约束；4) 限制可学习参数自由度匹配样本台阶。',
+      diagnosis: '训练误差只反映见过的数据。把已知的对称性或守恒约束引入模型，可能减少需要学习的内容。300 组样本是否足够，要用独立数据和误差标准检验。',
+      expertPrompt: '请按五步协议列出需要验证的假设，设计一组对照。比较纯数据模型、仅使用物理模型和学习物理模型残差的方案。固定训练与验证的划分，分别报告预测误差、守恒误差和失效样本。',
     },
     codeXray: {
-      title: '14 行 Python 浓缩全书总哲学：已知物理基兜底大梁 + 轻量学习器专攻未知非线性残差',
+      title: '用物理模型作基线，再检验学习残差是否有效',
       code: `import numpy as np
 
-# 全书终极工程范式：Hybrid Physics-Basis + Residual Learner（灰箱混合建模）
-# 1) Step 1-3: 用已知对称性/边值物理基 Phi_phys (如前4阶简正模/球谐/DCT) 先拿下 90% 主体能量！
+# 输入 Phi_phys 为训练样本的物理特征矩阵，y_train 为观测值，K_rbf 为训练集核矩阵。
+# 先用已知物理特征拟合一个带微小正则的基线。
 G_phys = Phi_phys.T @ Phi_phys
 c_phys = np.linalg.solve(G_phys + 1e-6 * np.eye(G_phys.shape[0]), Phi_phys.T @ y_train)
-residual = y_train - Phi_phys @ c_phys   # 剥离已知物理后，剩下的残差幅值小、结构单纯！
+residual = y_train - Phi_phys @ c_phys
 
-# 2) Step 4-5: 只用轻量核/小网络在受控自由度下拟合残差（小样本绝不过拟合，外推有物理基保底！）
+# 再拟合残差。K_new 是新样本与训练样本之间的核矩阵。
 alpha_res = np.linalg.solve(K_rbf + 0.1 * np.eye(len(residual)), residual)
 predict = lambda Phi_new, K_new: (Phi_new @ c_phys) + (K_new @ alpha_res)`,
-      takeaway: '记住这 14 行“先投已知物理基、再学未知小残差”的黄金组合拳——在 90% 的真实工程与科研课题里，它都能吊打纯公式死板模型和纯黑箱大模型！',
+      takeaway: '在未参与拟合的样本上，先算只用物理基线的误差，再算补上学习项后的误差。若泛化没有改善，就需要检查残差里有多少是噪声。',
     },
   },
 };
 
-/** 生成可被学生直接下载并挂载到 Claude / Cursor / Antigravity / ChatGPT 的《基函数五步解剖协议》AI Skill 文件 */
+/** 导出的五步工作单与教材共用同一组问题。 */
 export function buildBasisMethodologySkillMarkdown(): string {
   return `---
 name: basis-and-projection-playbook
@@ -700,45 +726,38 @@ description: 用《基与投影：陌生系统五步解剖协议》拆解任何�
 
 # 《基与投影》AI 时代跨学科系统五步解剖协议 (The Basis Playbook)
 
-当你协助用户学习新领域、阅读陌生论文、设计算法架构或审查科学计算/AI 代码时，**严禁直接堆砌黑话或盲目套用默认黑箱模型**。请严格按以下 **五步解剖协议** 逐步拆解，并用通俗几何直觉解释：
+先让学习者写下决定、预报和一项可以推翻预报的检查。未尝试时先给一个小提示。清楚区分题设、实测、模拟、模型假设和未核验的信息。无法访问的数据直接标明缺失。
 
-## Step 1：定空间与度量（M1 表示 · M2 投影）
-- **必问**：研究对象住在什么空间？什么叫“误差小 / 最优”？
-- **检查单**：
-  1. 选定度量：L² 能量（导出正交投影/最小二乘）、L¹ 稀疏（导出软阈值/压缩感知），还是噪声协方差加权（有色噪声必须先**预白化** $C_n^{-1/2}$！）。
-  2. 检查正交性：基函数是否标准正交？**若非正交（如有限元帽函数、过完备特征），严禁直接用内积 $\\langle f, \\varphi_n\\rangle$ 当系数，必须解 Gram 方程 $Gc = b$！**
-  3. 检查均值与量纲：做 SVD/PCA 前是否已做零均值中心化？
+先写一张五问工作单。每一步先让读者写，再追问缺失的信息。
 
-## Step 2：找算子与对称群（M3 对称 → 解耦）
-- **必问**：核心算子 $\\mathcal{L}$ 与哪种变换对易（$\\mathcal{L}g = g\\mathcal{L}$）？有没有免费送上门的好基？
-- **对称群路由表**：
-  - 连续平移对称 $\\mathbb{R}$ $\\Rightarrow$ 复指数傅里叶/拉普拉斯基（或 CNN 平移等变卷积）；
-  - 循环移位对称 $\\mathbb{Z}_N$ $\\Rightarrow$ DFT 基（天然差一点就花小代价**人造对称**，如补零或加 OFDM 循环前缀 CP）；
-  - 镜像反射对称 $\\mathbb{Z}_2$ / 非周期平滑截断 $\\Rightarrow$ 奇偶分解 / **DCT 余弦基**（消除首尾硬拼断崖）；
-  - 旋转对称 $S^1 / SO(3)$ $\\Rightarrow$ 贝塞尔 / **球谐基 $Y_l^m$**（或 3D 等变网络 e3nn / 相对位置旋转 **RoPE**）；
-  - 图拓扑连接 $\\Rightarrow$ 图拉普拉斯特征基（GNN / ChebNet）；
-  - **警惕过度对称**：无位置编码的 Attention + 全局平均池化对序列完全置换不变，会丢失先后因果顺序！
+${METHOD.map((m, i) => (i + 1) + '. ' + m.name + '　' + m.question + ' ' + m.prompt).join('\n')}
 
-## Step 3：查边界与谱（M4 谱）
-- **必问**：边界怎么封口？特征值/奇异值落在哪里？
-- **检查单**：
-  1. 有界封闭空间 $\\Rightarrow$ 离散谱（驻波/波导模/量子能级）；开放辐射边界 $\\Rightarrow$ 非自伴复频准正规模。
-  2. 稳定性地图：连续系统看虚轴左侧（$\\mathrm{Re}\\,\\lambda < 0$），离散迭代/RNN/SSM/FDTD 看单位圆内（$|\\lambda| < 1$）。
-  3. **非正规伪谱警报**：若 $A^\\mathrm{H}A \\neq AA^\\mathrm{H}$，即使特征值全在左半平面，半路仍可能发生百倍瞬态能量暴涨！
-  4. 彻底无对称时：直接对算子或中心化数据做 **SVD**（输入输出双正交基，最优低秩逼近 / LoRA）。
+## Step 1 · ${METHOD[0].name}　定义决定与度量（M1 表示 · M2 投影）
+- 写明对象、单位、阈值、误判代价、预算和仪器读数。给出一个能手算的极小例子。
+- 写成 y=Mx+e，说明误差上界或噪声模型。若非线性，直接写真实测量函数。
+- 单把非零尺的份数为内积除以尺的平方长度。非正交字典先看 Gram 矩阵。最小二乘可以用 QR 或 SVD，出现相关列时区分拟合值和系数是否唯一。需要时用协方差加权或预白化。
+- 比较整体误差与实际决定。全图均方误差小仍可能漏掉一处峰值。
 
-## Step 4：算自由度与物理天花板（M5 自由度 · M6 守恒）
-- **必问**：谱悬崖台阶上有几个真自由度？哪条守恒律锁死了上限？
-- **检查单**：
-  1. 有效自由度看谱台阶宽度（如 $2WT$、$(ka)^2$、活跃奇异值个数），绝不等于采样点数或参数个数！
-  2. **严禁在谱台阶外硬求逆**：反卷积/超分辨中遇到趋近 0 的奇异值或频点，直接相除必引爆噪声，必须加 **维纳 / Tikhonov 正则化**。
-  3. 识别守恒预算：$\\Delta t\\Delta\\omega \\ge 1/2$、Woodward 模糊体积守恒、加窗主瓣-旁瓣权衡、Chu 极限。听到“破极限”先反查换掉了哪条前提（稀疏先验？有源非 Foster？）。
+## Step 2 · ${METHOD[1].name}　找变换与对称性（M3 对称）
+- 对输入平移、翻转、换序各试一次。答案应不变、同步变化还是取决于绝对位置？说明边界如何处理。
+- 连续平移可试傅里叶表示，循环移位可试 DFT 或循环卷积，偶延拓可试 DCT，圆盘与球面可试贝塞尔函数与球谐，图结构可试图拉普拉斯。每项都给出适用条件和一个反例。
+- 若要区分先后，给只用内容的注意力加全局平均做一次调序检查，再决定是否需要掩码或位置线索。
 
-## Step 5：失配红灯诊断与换基路由（M7 超越线性）
-- 跳变/瞬态尖峰在全局 FFT 下振铃或淹没 $\\Rightarrow$ 切向 **多尺度小波 / Gabor 基**；
-- 复杂几何边界 + 大规模网格 $\\Rightarrow$ 切向 **紧支稀疏有限元 FEM**（用稀疏求解器，严禁开稠密满阵）；
-- 低维非线性切不开 $\\Rightarrow$ **核技巧 / Bochner 随机傅里叶特征 RFF**（样本量大时避开 $N\\times N$ 核矩阵）；
-- 坐标 MLP/PINN 学不动高频细节（谱偏差） $\\Rightarrow$ 输入前加 **多尺度傅里叶特征编码** 或切向频域 **FNO 神经算子**；
-- 小样本 + 已知部分物理规律 $\\Rightarrow$ **已知物理基兜底主体 + 轻量网络专学残差**。
+## Step 3 · ${METHOD[2].name}　查边界、动力学和测量（M4 谱）
+- 先界定允许的模式。分开描述物体怎样演化、传感器怎样观察。
+- 有限维线性时不变系统的渐近稳定性，连续时间检查全部特征值实部为负，离散时间检查全部模长小于 1。非正规系统另查瞬态放大。
+- 做 SVD 前约定输入输出尺度，查最弱可测方向和零空间。给样本做 PCA 时说明中心化。比较候选基各自能让什么计算变简单。
+
+## Step 4 · ${METHOD[3].name}　查样本量、分辨率和误差（M5 自由度 · M6 守恒）
+- 写出一对可能同读数、不同决定的候选，逐项代回原测量，检查边界和先验。允许误差时检查读数区间能否重叠。
+- 估计有效自由度和噪声放大。近零奇异值可试截断或 Tikhonov 正则化。分开讨论采样与时频窗、带宽、分辨率和补零。给出每条极限的具体假设。
+- 如果候选无法分开，设计成本可控、能看到该差异的独立测量。先记录两份预测，再打开结果。
+
+## Step 5 · ${METHOD[4].name}　诊断失配，复验结论（M7 超越线性）
+- 保留简单基准。局部变化试小波、Gabor 或有限元。已有读数不同而单个仿射分数分不开时，可试平方、核或学习特征。完全相同的输入经同一确定计算仍相同。
+- 试稀疏恢复前写出稀疏基和测量矩阵，排查同样稀疏的双解。用 PINN 或 FNO 要说明方程、边界和网格，另换配点与输入检验。
+- 分开训练、选择和独立评估。检查参考答案是否进入特征、归一化、选参或推断。锁住输入、参数和随机性，只调换封存的参考答案，看程序输出本身是否改变。
+- 给出可复算数字、最有力的反例、一次未参与选择的复测和仍未排除的情况。没有实测就写预期和待验证项。搜索不到反例不能代替证明。
+- 最后留一题，改变一个前提，让学习者独立重做判断。
 `;
 }

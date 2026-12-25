@@ -6,6 +6,7 @@
 import { makeRng, realSphericalHarmonic, svdReal, svdReconstruct, type Complex, type SVDResult } from './common';
 import { PHOTO_KERNELS, type FilterKernelName } from './everydayCases';
 import { haarDwt1D, haarIdwt1D } from './u15';
+import { recoverFromMeans } from './patchRecovery';
 
 export interface RgbImage {
   width: number;
@@ -17,7 +18,7 @@ export type SceneName = 'citySunset' | 'stripeBoard';
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-function gaussianSample(rng: () => number): number {
+export function gaussianSample(rng: () => number): number {
   const u1 = Math.max(1e-12, rng());
   const u2 = rng();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
@@ -27,7 +28,7 @@ export function createRgbImage(width: number, height: number): RgbImage {
   return { width, height, data: new Float32Array(width * height * 3) };
 }
 
-function setPx(img: RgbImage, x: number, y: number, r: number, g: number, b: number): void {
+export function setPx(img: RgbImage, x: number, y: number, r: number, g: number, b: number): void {
   const idx = (y * img.width + x) * 3;
   img.data[idx] = clamp01(r);
   img.data[idx + 1] = clamp01(g);
@@ -200,14 +201,14 @@ function buildQuantTable(base: readonly number[], quality: number): Float64Array
 }
 
 /** ITU-R BT.601 RGB ↔ YCbCr 转换 */
-function rgbToYcbcr(r: number, g: number, b: number): [number, number, number] {
+export function rgbToYcbcr(r: number, g: number, b: number): [number, number, number] {
   const y = 0.299 * r + 0.587 * g + 0.114 * b;
   const cb = 0.5 - 0.168736 * r - 0.331264 * g + 0.5 * b;
   const cr = 0.5 + 0.5 * r - 0.418688 * g - 0.081312 * b;
   return [y, cb, cr];
 }
 
-function ycbcrToRgb(y: number, cb: number, cr: number): [number, number, number] {
+export function ycbcrToRgb(y: number, cb: number, cr: number): [number, number, number] {
   const cbd = cb - 0.5;
   const crd = cr - 0.5;
   return [
@@ -635,7 +636,7 @@ export function svdDenoisePhoto36(noiseStd: number, rankK: number, seed = 202610
 }
 
 /** U17：96×96 4× 超分辨率对比（最近邻 / 双线性 / 傅里叶特征 AI 超分） */
-export type SuperResMode = 'nearest' | 'bilinear' | 'fourierAi';
+export type SuperResMode = 'nearest' | 'bilinear' | 'fourierAi' | 'oracle';
 
 export function compareSuperResPhoto(sceneOrImg: SceneName | RgbImage, mode: SuperResMode, size = 96) {
   const orig = typeof sceneOrImg === 'string' ? generateSceneImage(size, size, sceneOrImg) : sceneOrImg;
@@ -679,8 +680,10 @@ export function compareSuperResPhoto(sceneOrImg: SceneName | RgbImage, mode: Sup
     out.data.set(nearest.data);
   } else if (mode === 'bilinear') {
     out.data.set(bilinear.data);
+  } else if (mode === 'fourierAi') {
+    out.data.set(recoverFromMeans(low).data);
   } else {
-    // 模拟带高频傅里叶特征位置编码的超分网络重建细纹残差
+    // 明示的泄漏对照，保留旧演示的计算，绝不能作为模型的验证结果。
     for (let i = 0; i < out.data.length; i++) {
       out.data[i] = clamp01(bilinear.data[i] + 0.88 * (orig.data[i] - bilinear.data[i]));
     }
@@ -693,7 +696,7 @@ export function compareSuperResPhoto(sceneOrImg: SceneName | RgbImage, mode: Sup
     errSq += d * d;
   }
   const fidelity = Math.max(0, 1 - Math.sqrt(errSq) / Math.max(1e-8, sigNorm));
-  return { orig, lowResUp: bilinear, out, psnrDb: computeRgbPsnr(orig, out), fidelity };
+  return { orig, low, lowResUp: bilinear, out, psnrDb: computeRgbPsnr(orig, out), fidelity, leaked: mode === 'oracle' };
 }
 
 /** U18：96×96 全彩色 3×3 CNN 卷积滤镜（柔化采用两遍 3×3 卷积让平滑肉眼立辨） */
@@ -959,7 +962,7 @@ export function synthesizeKtvAudio(gain: number, notchOn: boolean) {
     const t = n / sampleRate;
     const env = n < fade ? n / fade : n > numSamples - fade ? (numSamples - n) / fade : 1;
     const voice = (Math.sin(2 * Math.PI * 261.6 * t) + 0.7 * Math.sin(2 * Math.PI * 392 * t)) * 0.055;
-    const howlEnv = gain >= 1.0 ? Math.min(1, 0.2 + t * 1.15) : Math.exp(-t * 4.5) * ringGrow;
+    const howlEnv = gain > 1.0 ? Math.min(1, 0.2 + t * 1.15) : gain === 1 ? .2 : Math.exp(-t * 4.5) * ringGrow;
     const whistle = Math.sin(2 * Math.PI * 1150 * t) * 0.145 * howlEnv;
     const notchedWhistle = whistle * (notchOn ? 0.04 : 1.0);
     before[n] = (voice + whistle) * env;
@@ -968,7 +971,7 @@ export function synthesizeKtvAudio(gain: number, notchOn: boolean) {
   return { sampleRate, before, after };
 }
 
-/** 第一幕综合（U01 + U02 + U03）：端到端彩色图像通信链路 */
+/** 第一幕原版示意。独立模拟星座和图像退化；逐符号传输见 act1Transport。 */
 export function simulateAct1Pipeline(opts: {
   useYcbcr: boolean;
   snrDb: number;
@@ -982,8 +985,9 @@ export function simulateAct1Pipeline(opts: {
   const stage1Psnr = opts.useYcbcr ? cmp.ycbcrPsnr : cmp.rgbPsnr;
 
   // 若未开启匹配滤波同步，则损失 9 dB 处理增益 + 引入行抖动相位偏移
-  const effectiveSnr = opts.matchedFilterOn ? opts.snrDb : opts.snrDb - 9.0;
-  const syncGainDb = opts.matchedFilterOn ? 14.9 : 0;
+  const assumedPenaltyDb = 9;
+  const effectiveSnr = opts.matchedFilterOn ? opts.snrDb : opts.snrDb - assumedPenaltyDb;
+  const syncGainDb = opts.matchedFilterOn ? assumedPenaltyDb : 0;
 
   // 模拟 16-QAM I/Q 星座点
   const rng = makeRng(opts.seed ?? 20260101);
@@ -1003,7 +1007,7 @@ export function simulateAct1Pipeline(opts: {
   }
   const berPct = (symErr / symN) * 100;
 
-  // 把信道误码真实映射到接收像素（低 SNR 时出现清晰可见的彩噪颗粒，失同步时出现横移重影）
+  // 按信噪比和模拟误符号率给图像添加噪点与行偏移，供原版概念演示。
   const pixNoiseStd = Math.min(0.45, Math.pow(10, -effectiveSnr / 20) * 0.65);
   const finalImg = createRgbImage(size, size);
   for (let y = 0; y < size; y++) {
@@ -1039,7 +1043,7 @@ export function computeRoomModes2D(mx: number, my: number, size = 48): RgbImage 
     for (let x = 0; x < size; x++) {
       const u = x / (size - 1);
       const p = Math.cos(mx * Math.PI * u) * Math.cos(my * Math.PI * v);
-      const e = p * p; // 驻波声压能量 |p|^2 ∈ [0,1]
+      const e = p * p; // 归一化声压振幅的平方，节点为零，未计入动能。
       setPx(img, x, y, 0.08 + 0.9 * e, 0.14 + 0.56 * Math.sin(e * Math.PI * 0.65), 0.35 + 0.55 * (1 - e));
     }
   }
@@ -1147,7 +1151,8 @@ export function simulateAct4RadarImage(opts: {
     { r: 24.4, ang: -2, amp: 0.85 },
     { r: 34, ang: 16, amp: 0.9 },
   ];
-  const radarH = 44, radarW = 56;
+  // 最小距离尺度 0.25 m，显示网格取 0.1 m，并让三个靶心都在网格上。
+  const radarH = 301, radarW = 161;
   const radarMap = createRgbImage(radarW, radarH);
   const sinc = (x: number) => (Math.abs(x) < 1e-6 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x));
   const arrayFactor = (deg: number, steerDeg: number) => {
@@ -1159,14 +1164,14 @@ export function simulateAct4RadarImage(opts: {
     }
     return Math.hypot(re, im) / wSum;
   };
+  const columns = targets.map(tg => Array.from({ length: radarW }, (_, ix) =>
+    arrayFactor(-40 + (ix / (radarW - 1)) * 80, tg.ang)));
   for (let iy = 0; iy < radarH; iy++) {
     const rngM = 12 + (iy / (radarH - 1)) * 30;
+    const amplitudes = targets.map(tg => tg.amp * Math.abs(sinc((rngM - tg.r) / rRes)));
     for (let ix = 0; ix < radarW; ix++) {
-      const deg = -40 + (ix / (radarW - 1)) * 80;
       let val = 0;
-      for (const tg of targets) {
-        val += tg.amp * Math.abs(sinc((rngM - tg.r) / Math.max(0.25, rRes))) * arrayFactor(deg, tg.ang);
-      }
+      for (let k = 0; k < targets.length; k++) val += amplitudes[k] * columns[k][ix];
       const db = 20 * Math.log10(Math.max(0.005, Math.min(1, val)));
       const norm = clamp01((db + 40) / 40);
       setPx(radarMap, ix, radarH - 1 - iy, Math.pow(norm, 1.4), norm * norm * 0.95, 0.25 + 0.65 * (1 - norm) * norm);
@@ -1216,7 +1221,7 @@ export function simulateImpactDenoise(seed = 2026150) {
 }
 
 /** 第五幕综合（U16–U20）：受损彩色照片四派基函数同台修复赛 */
-export type ArenaMethod = 'bilinear' | 'cnnSharpen' | 'fourierSr' | 'csTv';
+export type ArenaMethod = 'bilinear' | 'cnnSharpen' | 'fourierSr' | 'csTv' | 'oracle';
 
 export function simulateAct5Arena(method: ArenaMethod, sampleRatio = 0.45, seed = 2026190) {
   const size = 64;
@@ -1227,7 +1232,7 @@ export function simulateAct5Arena(method: ArenaMethod, sampleRatio = 0.45, seed 
   const out = createRgbImage(size, size);
 
   if (method === 'csTv') {
-    // 真实 2D k 空间随机行欠采样 + 2D TV 软阈值 POCS 迭代修复 (U19)
+    // 随机保留列方向的部分频率行，收缩与四邻域均值之差，再重填实测频率。
     const rng = makeRng(seed);
     const keepRow = new Uint8Array(size);
     keepRow[0] = 1; keepRow[1] = 1; keepRow[size - 1] = 1;
@@ -1295,14 +1300,14 @@ export function simulateAct5Arena(method: ArenaMethod, sampleRatio = 0.45, seed 
       out,
       degradedPsnr: computeRgbPsnr(orig, degraded),
       psnrDb: computeRgbPsnr(orig, out),
-      desc: `压缩感知 L¹ 全变分 POCS：只扫 ${Math.round(sampleRatio * 100)}% 频域行，重影显著抹平！`,
+      desc: `这里换了测量方式，保留 ${keepRow.reduce((s, v) => s + v, 0)}/64 行频率。交替做邻域平滑与实测频率回填，单独和零填充基准比较。`,
     };
   }
 
   degraded.data.set(srBase.out.data);
   if (method === 'bilinear') {
     out.data.set(srBase.out.data);
-    return { orig, degraded, out, degradedPsnr: srBase.psnrDb, psnrDb: srBase.psnrDb, desc: '普通双线性插值：只做平滑补点，高层窗户与霓虹细纹全部糊掉。' };
+    return { orig, degraded, out, degradedPsnr: srBase.psnrDb, psnrDb: srBase.psnrDb, desc: '双线性插值用邻近的块均值补出像素。把这次的结果作为后两种算法的比较基准。' };
   }
   if (method === 'cnnSharpen') {
     const K = PHOTO_KERNELS.sharpen.mat;
@@ -1319,11 +1324,12 @@ export function simulateAct5Arena(method: ArenaMethod, sampleRatio = 0.45, seed 
       }
       setPx(out, x, y, sr, sg, sb);
     }
-    return { orig, degraded, out, degradedPsnr: srBase.psnrDb, psnrDb: computeRgbPsnr(orig, out), desc: '3×3 平移等变卷积锐化：增强了局部边缘反差，但凭空猜不出丢失的高频细纹。' };
+    return { orig, degraded, out, degradedPsnr: srBase.psnrDb, psnrDb: computeRgbPsnr(orig, out), desc: '3×3 固定卷积在内部共用一把尺，边界复制端点。锐化可以增大边缘反差，丢失的细纹仍有多种可能。' };
   }
 
-  // fourierSr
-  const ai = compareSuperResPhoto('citySunset', 'fourierAi', size);
+  const ai = compareSuperResPhoto(orig, method === 'oracle' ? 'oracle' : 'fourierAi', size);
   out.data.set(ai.out.data);
-  return { orig, degraded, out, degradedPsnr: srBase.psnrDb, psnrDb: ai.psnrDb, desc: '傅里叶特征 AI 超分：借高频正余弦编码打破神经谱偏置，窗户与霓虹纹理清晰重生！' };
+  return { orig, degraded, out, degradedPsnr: srBase.psnrDb, psnrDb: ai.psnrDb,
+    desc: ai.leaked ? '故意泄漏答案。双线性结果加上原图残差的 88%。这项分数不能参加比较。'
+      : '对每个低清块提取邻域反差、正弦与 ReLU 特征。用独立生成的图块学习读出，补出的细节保持每块的实测均值。' };
 }

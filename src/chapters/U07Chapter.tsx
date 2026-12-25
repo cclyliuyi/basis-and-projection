@@ -14,6 +14,7 @@ import { BASIS_CARDS } from '../data/basisCards';
 
 interface U07ChapterProps {
   onNavigateChapter: (id: string) => void;
+  onNavigateAnchor: (id: string, anchor: string) => void;
   onOpenBasisCards: () => void;
 }
 
@@ -39,10 +40,10 @@ const LADDER_ITEMS: LadderQuestion[] = [
   },
   {
     level: 'L3',
-    question: '为什么一维圆周旋转没有简并（每个 e^{jmφ} 独立），三维旋转却总有 2l+1 个模式挤在同一能级上？',
+    question: '为什么圆周上能逐个复频率分析，而球面上要把同阶的 2ℓ + 1 个方向放在一起？',
     hint: (
       <>
-        一维圆周旋转可交换（阿贝尔群）；三维旋转不满足交换律。Schur 引理证明，不可交换群的最小封闭表示（不可约表示）可以是多维的，而 <MathTex tex="\mathrm{SO}(3)" /> 第 <MathTex tex="l" /> 块的维数恰好是 <MathTex tex="2l+1" />。
+        圆周旋转在复数域有一维的不可约表示，不同 m 的旋转倍数不同。但别的算子仍可有简并，比如负二阶导数对 m 与 −m 都给出同一个 <MathTex tex="m^2" />。球面旋转则能把同阶的多个方向相互混合，形成一个 <MathTex tex="2l+1" /> 维不可约空间。
       </>
     ),
   },
@@ -60,7 +61,7 @@ const LADDER_ITEMS: LadderQuestion[] = [
     question: '把一个完美球体压扁成椭球或者加上外磁场，会发生什么？',
     hint: (
       <>
-        旋转对称性破缺！原本 7 个挤在同一能量高度的 <MathTex tex="l=3" /> 模式不再受到保护，会分裂成好几条不同的能级（Zeeman / Stark 分裂）。
+        完整旋转对称不再保护同阶的所有方向。原来同一高度的七个三阶模式可能部分或全部分裂，取决于保留了哪些对称性。磁场引起的原子能级分裂称为塞曼效应。
       </>
     ),
   },
@@ -68,6 +69,7 @@ const LADDER_ITEMS: LadderQuestion[] = [
 
 export const U07Chapter: React.FC<U07ChapterProps> = ({
   onNavigateChapter,
+  onNavigateAnchor,
   onOpenBasisCards,
 }) => {
   const b08 = BASIS_CARDS.find((c) => c.id === 'B08');
@@ -83,8 +85,7 @@ export const U07Chapter: React.FC<U07ChapterProps> = ({
         </div>
         <h1 className="chapter-title">旋转对称：Bessel 与球谐</h1>
         <p className="chapter-subtitle">
-          平移对称给了我们傅里叶，循环对称给了 DFT，照镜子给了 DCT——那<strong>“不管怎么旋转都长一样”</strong>呢？
-          它直接送出了圆波导里的贝塞尔函数，以及天线、地球物理和氢原子里同款的<strong>球谐花瓣</strong>。
+          把四格的循环平移变成连续转动，先找一圈能接上的角向模式。<strong>角向相同的两面鼓为什么还会有不同的节圆？把鼓面换成球面，哪些方向又会被转到一起？</strong>
         </p>
       </header>
 
@@ -93,7 +94,7 @@ export const U07Chapter: React.FC<U07ChapterProps> = ({
       <section className="prose">
         <h2><span className="sec-num">01</span> 先从 2D 圆环看起：为什么波数只能是整数？</h2>
         <p>
-          把直线弯成一个圆环（绕轴旋转群 <MathTex tex="S^1" />），平移算子变成旋转角 <MathTex tex="\alpha" />。点击「旋转行波」并拖动紫色探针检查接缝——只要 <MathTex tex="m" /> 不是整数，头尾永远接不上！
+          沿圆周转过 <MathTex tex="\alpha" /> 就像把环形灯带挪几格。拖动紫色探针，比较一圈的起点和终点。只有整数 m 能让整根复指针合拢。只看某个时刻的实部，可能恰好相同。
         </p>
       </section>
 
@@ -102,7 +103,7 @@ export const U07Chapter: React.FC<U07ChapterProps> = ({
       <section className="prose">
         <h2><span className="sec-num">02</span> 升到 3D 球面：为什么 2l+1 个花瓣挤在同一高度？</h2>
         <p>
-          三维旋转不满足交换律，直接导致算子不能拆成 1×1 标量，而是按阶数 <MathTex tex="l" /> 分成一块一块——每块刚好有 <strong><MathTex tex="2l+1" /></strong> 个互不干扰、但本征值相同的花瓣。
+          取一阶球谐，以 x、y、z 为方向，旋转后一般得到它们的线性组合。每一阶有 <MathTex tex="2l+1" /> 个独立方向，这个数字统计子空间的维数，和一张图上能数到几个花瓣没有固定对应关系。
         </p>
       </section>
 
@@ -113,7 +114,7 @@ export const U07Chapter: React.FC<U07ChapterProps> = ({
         <div className="proof-step">
           <strong>2. 球面拉普拉斯本征值与 Schur 引理：</strong>
           <MathTex display tex="-\nabla_{\Omega}^2 Y_l^m(\theta,\phi) = l(l+1)\,Y_l^m(\theta,\phi),\qquad m=-l,-l+1,\dots,l" />
-          由 Schur 引理，只要球对称没被破坏，同一 <MathTex tex="2l+1" /> 维不可约表示子空间内的所有模式共享同一个本征值 <MathTex tex="l(l+1)" />！
+          标量球面函数空间中，每一阶不可约表示只出现一次。由 Schur 引理，与所有旋转交换的线性算子在各阶上分别乘一个常数。上式中这个具体算子是负球面拉普拉斯算子，常数为 <MathTex tex="l(l+1)" />。换别的旋转对称算子，常数可以不同。
         </div>
       </ProofBox>
 
@@ -153,7 +154,7 @@ export const U07Chapter: React.FC<U07ChapterProps> = ({
             </thead>
             <tbody>
               <tr><td><strong>天线与电磁散射</strong></td><td>球面远场波模展开 / Mie 散射</td><td>近远场测试、RCS、超表面</td></tr>
-              <tr><td><strong>量子化学</strong></td><td>氢原子 s/p/d/f 电子轨道</td><td>元素周期律（1, 3, 5, 7 简并！）</td></tr>
+              <tr><td><strong>量子化学</strong></td><td>氢原子 s/p/d/f 电子轨道</td><td>各角动量子空间含 1、3、5、7 个空间方向，未计自旋</td></tr>
               <tr><td><strong>等变 AI（U18）</strong></td><td>球面 CNN / e3nn 张量积层</td><td>蛋白质折叠与分子力场预测</td></tr>
             </tbody>
           </table>
@@ -164,6 +165,7 @@ export const U07Chapter: React.FC<U07ChapterProps> = ({
 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效实验室：当球对称被压扁或外场打破</h2>
+        <p>以下数值分裂用于示意一种方向偏好。轴对称扰动可能仍保留部分简并，具体数值要由扰动算子计算。</p>
       </section>
 
       <SymmetryBreakingLab />
@@ -172,6 +174,9 @@ export const U07Chapter: React.FC<U07ChapterProps> = ({
 
       <U07CaseLab />
 
+      <button type="button" className="lab-btn" onClick={() => onNavigateAnchor('U07', 'compare')}>
+        <ArrowLeft size={15} /> 第二幕问题导学 · 灯带与环窑
+      </button>
       <Act2CapstoneLab />
 
       <section className="prose">
@@ -209,7 +214,7 @@ export const U07Chapter: React.FC<U07ChapterProps> = ({
           第二幕 · 第 7 / 20 讲（已收官）
         </span>
         <button type="button" className="lab-btn primary" onClick={() => onNavigateChapter('U08')}>
-          下一幕：U08 边界带来离散 <ArrowRight size={15} />
+          下一幕：U08 从边界条件到离散的振动模式 <ArrowRight size={15} />
         </button>
       </footer>
     </article>

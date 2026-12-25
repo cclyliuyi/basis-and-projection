@@ -71,7 +71,7 @@ export const Act4CapstoneLab: React.FC = () => {
     <div className="lab-card capstone-card" id="act4-capstone">
       <div className="lab-header">
         <div className="lab-title-group">
-          <span className="lab-badge capstone-badge">第四幕综合实验 · U11–U15</span>
+          <span className="lab-badge capstone-badge">第四幕进阶实验 · U11–U15</span>
           <h4 className="lab-title">智能车感知控制台：行车路标维纳复原 · 雷达距离-角度热图 · 颠簸瞬态去噪</h4>
         </div>
         <div className="seg-group">
@@ -89,9 +89,9 @@ export const Act4CapstoneLab: React.FC = () => {
                 <input type="range" className="styled-range" min={-3.7} max={-0.3} step={0.1} value={lambdaLog} onChange={(e) => setLambdaLog(parseFloat(e.target.value))} />
               </div>
               <div className="seg-group">
-                <button type="button" className="seg-btn" onClick={() => setLambdaLog(-3.7)}>过小 λ（噪点爆炸）</button>
-                <button type="button" className="seg-btn" onClick={() => setLambdaLog(-1.6)}>最佳 λ（清晰路标）</button>
-                <button type="button" className="seg-btn" onClick={() => setLambdaLog(-0.3)}>过大 λ（过度发糊）</button>
+                <button type="button" className="seg-btn" onClick={() => setLambdaLog(-3.7)}>小阻尼</button>
+                <button type="button" className="seg-btn" onClick={() => setLambdaLog(-1.6)}>中等阻尼</button>
+                <button type="button" className="seg-btn" onClick={() => setLambdaLog(-0.3)}>大阻尼</button>
               </div>
             </div>
             <ImageCompareCurtain
@@ -101,7 +101,7 @@ export const Act4CapstoneLab: React.FC = () => {
               afterLabel={`维纳复原 λ=${wienerLambda.toFixed(3)} (${sim.restoredPsnr.toFixed(1)} dB)`}
               height={252}
               diffGain={4}
-              caption="先点「过小 λ」看逆算子放大噪声的恐怖雪花，再点「最佳 λ」看红圈里的两条竖杠清晰分开！"
+              caption="先比较三档的 PSNR，再看两条竖杠能否分开。这里有清晰参考图才算得出 PSNR，分数高也不能替代对关键细节的核查。这台镜头模拟横跨 7 格的运动模糊。"
             />
           </>
         )}
@@ -110,9 +110,9 @@ export const Act4CapstoneLab: React.FC = () => {
           <>
             <div className="lab-controls">
               <div className="seg-group">
-                <button type="button" className={`seg-btn ${windowType === 'uniform' ? 'active' : ''}`} onClick={() => setWindowType('uniform')}>均匀窗（假目标多）</button>
+                <button type="button" className={`seg-btn ${windowType === 'uniform' ? 'active' : ''}`} onClick={() => setWindowType('uniform')}>均匀窗</button>
                 <button type="button" className={`seg-btn ${windowType === 'hann' ? 'active' : ''}`} onClick={() => setWindowType('hann')}>汉宁窗</button>
-                <button type="button" className={`seg-btn ${windowType === 'blackman' ? 'active' : ''}`} onClick={() => setWindowType('blackman')}>Blackman（极净）</button>
+                <button type="button" className={`seg-btn ${windowType === 'blackman' ? 'active' : ''}`} onClick={() => setWindowType('blackman')}>Blackman 窗</button>
               </div>
               <div className="slider-control" style={{ minWidth: 220 }}>
                 <div className="slider-label"><span>FMCW 扫频带宽 B</span><span className="slider-value">{bwMHz} MHz</span></div>
@@ -121,7 +121,7 @@ export const Act4CapstoneLab: React.FC = () => {
             </div>
             <div className="canvas-frame"><canvas ref={radarRef} /></div>
             <div className="status-banner ok" style={{ marginTop: 10 }}>
-              <strong>物理天花板亲眼见：</strong>把带宽拉到 <strong>100 MHz</strong>，22 m 与 24.4 m 的两辆近车立刻糊成一团；切到 <strong>均匀窗</strong>，34 m 大车两侧冒出一串横向假目标旁瓣！
+              <strong>先改带宽，再换角度窗。</strong>当前距离尺度约 {sim.rangeResM.toFixed(2)} m。22 m 和 24.4 m 两个靶还相差 8°。试着把带宽调到 100 MHz，观察竖向展宽，再比较 34 m 的靶在不同窗下的横向主瓣与旁瓣。这里按幅度叠加作示意，不能照搬第四幕导学中同角度双靶的功率判据。
             </div>
           </>
         )}
@@ -130,7 +130,7 @@ export const Act4CapstoneLab: React.FC = () => {
           <>
             <div className="canvas-frame"><canvas ref={impRef} /></div>
             <div className="status-banner ok" style={{ marginTop: 10 }}>
-              <strong>全局基 vs 局部基（U15）：</strong>傅里叶低通一刀切掉所有高频，顺手把车辆压过减速带的尖峰削掉一大截（仅剩 <strong>{impact.fourierPeakPct.toFixed(0)}%</strong>）；Haar 小波在局部尺度和位置上做阈值，干净去掉噪声同时保住 <strong>{impact.waveletPeakPct.toFixed(0)}%</strong> 峰值！
+              <strong>把峰高当成一项检查。</strong>同一段记录，傅里叶低通保留峰高的 <strong>{impact.fourierPeakPct.toFixed(1)}%</strong>，阈值 0.42 的 Haar 保留 <strong>{impact.waveletPeakPct.toFixed(1)}%</strong>。虚线是模拟的干净参考。回到第四幕问题导学的“保住颠簸”，错开一拍再检查均方根误差。
             </div>
           </>
         )}
@@ -140,7 +140,7 @@ export const Act4CapstoneLab: React.FC = () => {
 };
 
 /**
- * 第五幕综合大实验（U16–U20）：受损彩色照片四派基函数同台修复赛
+ * 第五幕进阶实验。分开比较块均值放大、频域缺行和原图泄漏对照。
  */
 export const Act5CapstoneLab: React.FC<{ onNavigateChapter: (id: string) => void }> = ({ onNavigateChapter }) => {
   const [method, setMethod] = useState<ArenaMethod>('fourierSr');
@@ -152,19 +152,20 @@ export const Act5CapstoneLab: React.FC<{ onNavigateChapter: (id: string) => void
   const METHODS: { id: ArenaMethod; label: string; ch: string }[] = [
     { id: 'bilinear', label: '① 普通双线性插值', ch: 'U17' },
     { id: 'cnnSharpen', label: '② 3×3 卷积锐化', ch: 'U18' },
-    { id: 'fourierSr', label: '③ 傅里叶特征 AI 超分', ch: 'U17' },
-    { id: 'csTv', label: '④ 压缩感知 L¹ 全变分', ch: 'U19' },
+    { id: 'fourierSr', label: '③ 学习图块细节', ch: 'U17' },
+    { id: 'csTv', label: '另测 · 频域缺行与平滑', ch: 'U19' },
+    { id: 'oracle', label: '泄漏对照 · 使用原图', ch: 'U20' },
   ];
 
   return (
     <div className="lab-card capstone-card" id="act5-capstone">
       <div className="lab-header">
         <div className="lab-title-group">
-          <span className="lab-badge capstone-badge">第五幕综合实验 · U16–U20</span>
-          <h4 className="lab-title">终局打擂台：同一张受损彩色城市照，四派基函数谁修得最清晰？</h4>
+          <span className="lab-badge capstone-badge">第五幕进阶实验 · U16–U20</span>
+          <h4 className="lab-title">同一张城市照，哪些修复成绩能直接比较？</h4>
         </div>
         <button type="button" className="lab-btn" onClick={() => setCompareOrig((v) => !v)}>
-          {compareOrig ? '改与受损输入图比' : '改与真实原图比'}
+          {compareOrig ? '改与基准图比' : '改与真实原图比'}
         </button>
       </div>
       <div className="lab-body">
@@ -179,24 +180,29 @@ export const Act5CapstoneLab: React.FC<{ onNavigateChapter: (id: string) => void
           {method === 'csTv' && (
             <div className="slider-control" style={{ minWidth: 190 }}>
               <div className="slider-label"><span>k 空间采样比例</span><span className="slider-value">{Math.round(sampleRatio * 100)}%</span></div>
-              <input type="range" className="styled-range" min={0.25} max={0.85} step={0.05} value={sampleRatio} onChange={(e) => setSampleRatio(parseFloat(e.target.value))} />
+              <input type="range" aria-label="频域采样比例" className="styled-range" min={0.25} max={0.85} step={0.05} value={sampleRatio} onChange={(e) => setSampleRatio(parseFloat(e.target.value))} />
             </div>
           )}
         </div>
 
+        <p className={method === 'oracle' ? 'status-banner warn' : 'hint-text'}>
+          {method === 'oracle' ? '本项看过封存的原图，分数只能揭示泄漏。' : method === 'csTv' ?
+            '另一项任务。按列变换后只留下部分频率。比较缺行填零和反复平滑回填，不能和块均值放大直接排名。' :
+            '前三项共用 16×16 个块均值，放大到 64×64。先选一扇窗，记下你关心的细节，再对照整图得分。'}
+        </p>
         <ImageCompareCurtain
           before={compareOrig ? arena.orig : arena.degraded}
           after={arena.out}
-          beforeLabel={compareOrig ? '真实 64×64 原图' : `受损输入 (${arena.degradedPsnr.toFixed(1)} dB)`}
-          afterLabel={`修复后 (${arena.psnrDb.toFixed(1)} dB)`}
+          beforeLabel={compareOrig ? '真实 64×64 原图' : `${method === 'csTv' ? '缺行填零' : '双线性基准'} (${arena.degradedPsnr.toFixed(1)} dB)`}
+          afterLabel={`${method === 'oracle' ? '已泄漏' : '修复后'} (${arena.psnrDb.toFixed(1)} dB)`}
           height={252}
           diffGain={4}
           caption={arena.desc}
         />
 
-        <div className="status-banner ok" style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <div className={method === 'oracle' ? 'status-banner warn' : 'status-banner ok'} style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
           <div>
-            <strong>当前得分：{arena.psnrDb.toFixed(1)} dB</strong>（受损输入 {arena.degradedPsnr.toFixed(1)} dB，净提升{' '}
+            <strong>{method === 'oracle' ? '泄漏分数' : '整图 PSNR'}　{arena.psnrDb.toFixed(1)} dB</strong>（基准 {arena.degradedPsnr.toFixed(1)} dB，相差{' '}
             <strong>{arena.psnrDb >= arena.degradedPsnr ? '+' : ''}{(arena.psnrDb - arena.degradedPsnr).toFixed(1)} dB</strong>）
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

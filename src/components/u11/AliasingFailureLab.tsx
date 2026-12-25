@@ -19,15 +19,15 @@ export const AliasingFailureLab: React.FC = () => {
     const mx = linearScale([-5, 5], [r.left, r.right]);
     const my = linearScale([-1.35, 1.35], [r.bottom, r.top]);
     const rawFn = (t: number) => (t >= 0 ? 0.9 : -0.9);
-    // 抗混叠预滤波：用平滑 tanh 切掉无限高频陡峭沿
+    // 用 tanh 平滑过渡来示意带外能量衰减，没有强制严格带限。
     const filtFn = (t: number) => 0.9 * Math.tanh(t / Math.max(0.45, Ts * 1.1));
     const sampledFn = antiAlias ? filtFn : rawFn;
     drawGridAndAxes(ctx, r, mx, my, {
       xTicks: [{ value: -4, label: '-4' }, { value: 0, label: '0' }, { value: 4, label: '4' }],
       yTicks: [{ value: -1, label: '-1' }, { value: 0, label: '0' }, { value: 1, label: '1' }],
       yLabel: antiAlias
-        ? '已开启抗混叠低通预滤波：跳变变圆滑，重建振铃显著收敛！'
-        : '失效测试：未滤波阶跃直接用 sinc 重建 → 永久性振铃混叠！',
+        ? '平滑后采样 · 观察跳变附近的波纹'
+        : '直接采样 · 比较突变与有限项 sinc 重建',
     });
     const xs = Array.from({ length: 240 }, (_, i) => -5 + (10 * i) / 239);
     drawCurve(ctx, xs, xs.map(rawFn), mx, my, COLORS.signal, { lineWidth: 1.5, dashed: true });
@@ -54,7 +54,7 @@ export const AliasingFailureLab: React.FC = () => {
         </div>
         <div className="canvas-frame"><canvas ref={cRef} /></div>
         <div className="status-banner warn">
-          所有真实 ADC 芯片前面都必焊一颗模拟低通滤波器（抗混叠滤波）——先主动舍弃超出 <MathTexPlaceholder /> 的高频尾巴，总比让它折回来污染有用信号强得多！（想不丢信息又少采样？那就得靠 U19 的稀疏压缩感知！）
+          采样前衰减超出 <MathTexPlaceholder /> 的分量，可以减少带外信号折回。本图用 tanh 模拟圆滑过渡，叠加 29 项 sinc。波纹还受有限项截断影响，不能只凭振铃判断混叠。
         </div>
       </div>
     </div>

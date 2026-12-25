@@ -40,16 +40,16 @@ const LADDER_ITEMS: LadderQuestion[] = [
     question: '课本总说“卷积定理是傅里叶变换的性质”，为什么这一讲说它其实是被“平移对称”逼出来的？',
     hint: (
       <>
-        因为哪怕你完全不提傅里叶变换，光靠“线性 + 与所有平移对易”两个条件就能严格推出系统的输入输出必然是卷积 <MathTex tex="y=x*h" />；而复指数是所有平移算子的共同本征函数，换到这组基上，所有与平移对易的算子自然全部对角化（卷积变乘法）。
+        在四格环上，任意输入都是四个移位单点的线性组合。线性允许叠加，与移位交换保证四个单点响应互为平移，这就是循环卷积。连续直线上，在允许交换积分和系统作用的条件下，对冲激响应重复同样的推理。
       </>
     ),
   },
   {
     level: 'L4',
-    question: '除了电路 LTI 系统和天线口径，AI 里哪个大名鼎鼎的结构也靠“平移对易⇒必然是卷积”？',
+    question: '卷积网络中的哪一步与平移交换？边缘填充和步长会改变什么？',
     hint: (
       <>
-        <strong>卷积神经网络（CNN）！</strong>识别一只猫，猫在照片左上角还是右下角都还是猫（平移等变）。数学直接规定了满足平移等变的线性层必须是卷积（U18 会正面重逢这条定理）。
+        步长 1、共享权重的卷积在无限网格或相容的周期边界上具有平移等变性。输入移动，特征图跟着移动。固定补零的边缘、带步长的下采样都可能破坏逐格等变。分类标签不随位置改变则叫平移不变。U18 会再用到这个区别。
       </>
     ),
   },
@@ -76,8 +76,8 @@ export const U04Chapter: React.FC<U04ChapterProps> = ({ onNavigateChapter }) => 
         </div>
         <h1 className="chapter-title">平移对称与傅里叶</h1>
         <p className="chapter-subtitle">
-          从这一幕开始，我们要领一份数学送的“超级免费午餐”：
-          <strong>不用再苦苦凑基函数了——只要系统有平移对称性，它自己就会指名道姓地把复指数（傅里叶基）送上门来。</strong>
+          把 (2, 4, 6, 8) 循环右移一格，得到 (8, 2, 4, 6)。用右半和减左半和，读数由 8 变成 0。用两端和减中间和，读数由 0 变成 8。把两个读数当作一根指针的坐标，它恰好转了四分之一圈。
+          <strong>现在把格子加密、把环放开，看看同一条规律怎样变成卷积与频率响应。</strong>
         </p>
       </header>
 
@@ -85,11 +85,11 @@ export const U04Chapter: React.FC<U04ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2>
-          <span className="sec-num">01</span> 先玩个小实验：为什么正弦波总能“全身而退”？
+          <span className="sec-num">01</span> 一条正弦波过镜头，什么会改变？
         </h2>
         <p>
-          你可能从大二就被反复灌输：“正弦波通过任意线性时不变（LTI）系统，出来的还是同频率的正弦波。”
-          但你有没有琢磨过：三角波不行，方波不行，锯齿波也不行——<strong>凭什么偏偏是正弦波享受这种 VIP 待遇？</strong>
+          对有稳态频率响应的线性时不变系统，单频正弦的稳态输出仍是同频正弦，振幅也可能变成零。
+          换方波和三角波试试。一个波形如果含有多个频率，系统给每项不同的增益和相移，合起来的形状就可能改变。
         </p>
       </section>
 
@@ -97,7 +97,7 @@ export const U04Chapter: React.FC<U04ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2>
-          <span className="sec-num">02</span> 原来不是正弦凑巧好用，是“平移对称”唯一钦点了它
+          <span className="sec-num">02</span> 平移为什么选出匀速转动的复指数
         </h2>
         <p>
           把“延迟 <MathTex tex="\tau" /> 秒”看成一个动作，叫平移算子 <MathTex tex="(S_\tau x)(t) = x(t-\tau)" />。
@@ -105,25 +105,25 @@ export const U04Chapter: React.FC<U04ChapterProps> = ({ onNavigateChapter }) => 
         </p>
         <MathTex display tex="\mathcal{L}\,S_\tau = S_\tau\,\mathcal{L} \quad (\forall\,\tau\in\mathbb{R})" />
         <p>
-          别小看这短短一行！它几乎把系统的长相和最棒的坐标系一口气全敲定了：
+          对四格照片，只要检验一次循环移动。对连续时间的信号，上面的关系要对每个延迟都成立。再加上线性，就能用一次冲激响应预测整个系统。
         </p>
       </section>
 
-      <CollapsibleCard title="零痛感热身：为什么工程师一提傅里叶就爱写复指数 e^{jωt}？（其实比背三角公式省心十倍！）" defaultOpen>
+      <CollapsibleCard title="把两个实坐标合成一根复指针" defaultOpen>
         <p>
-          很多本科同学一看到虚数 <MathTex tex="\mathrm{j}=\sqrt{-1}" /> 心里就打怵：“真实世界里的电压和声音明明都是实数，干嘛非要扯进虚数折磨人？”
-          其实恰恰相反——<strong>复指数是数学家发明的“免背三角积化和差偷懒神器”！</strong>
+          在工程记法里，<MathTex tex="\mathrm{j}=\sqrt{-1}" /> 也常写成 i。把余弦、正弦分别记在横轴和纵轴，推迟一段时间就能用一次复数乘法表示。
         </p>
         <p>
           如果只用实数，你把 <MathTex tex="\cos(\omega t)" /> 往后推迟 <MathTex tex="\tau" /> 秒，它会裂成{' '}
-          <MathTex tex="\cos(\omega\tau)\cos(\omega t) + \sin(\omega\tau)\sin(\omega t)" />，一条基函数当场碎成两条，矩阵没法变成纯对角线。
+          <MathTex tex="\cos(\omega\tau)\cos(\omega t) + \sin(\omega\tau)\sin(\omega t)" />。一般延迟会混合这两个实方向，不能只追踪一个余弦系数。
           但欧拉公式 <MathTex tex="\mathrm{e}^{\mathrm{j}\omega t} = \cos(\omega t) + \mathrm{j}\sin(\omega t)" /> 把横坐标（余弦）和纵坐标（正弦）捆成了<strong>二维圆盘上一根匀速转圈的秒针</strong>：
           推迟 <MathTex tex="\tau" /> 秒，不过是把秒针顺时针拨了 <MathTex tex="\omega\tau" /> 角，写成乘法就是干干净净的{' '}
           <MathTex tex="\mathrm{e}^{-\mathrm{j}\omega\tau}\cdot\mathrm{e}^{\mathrm{j}\omega t}" />！一根指针进去，还是同一根指针出来。
         </p>
       </CollapsibleCard>
 
-      <ProofBox title="线性 + 与所有平移对易 ⇒ 必然是卷积，且复指数是对角化基">
+      <ProofBox title="从冲激响应推出卷积，再求复指数的特征值">
+        <p>四格环上的求和可直接展开。连续版本假设系统在所用信号空间中允许与冲激叠加的积分交换，并在讨论的频率上存在频率响应。例如下面第三步对绝对可积的卷积核成立。无限长复指数在整条实线上不属于有限能量空间，这里按广义本征函数理解。</p>
         <div className="proof-step">
           <strong>1. 把任意输入拆成一排小脉冲：</strong>任意信号都能写成无穷多个平移冲激的叠加：
           <MathTex display tex="x(t) = \int_{-\infty}^{\infty} x(\tau)\,\delta(t-\tau)\,\mathrm{d}\tau = \int_{-\infty}^{\infty} x(\tau)\,(S_\tau\delta)(t)\,\mathrm{d}\tau" />
@@ -131,14 +131,14 @@ export const U04Chapter: React.FC<U04ChapterProps> = ({ onNavigateChapter }) => 
         <div className="proof-step">
           <strong>2. 依次用“线性”和“对易”穿过系统：</strong>记系统对单个冲激的反应为 <MathTex tex="h(t)=\mathcal{L}\{\delta\}(t)" />：
           <MathTex display tex="\mathcal{L}\{x\}(t) = \int_{-\infty}^{\infty} x(\tau)\,\mathcal{L}\{S_\tau\delta\}(t)\,\mathrm{d}\tau = \int_{-\infty}^{\infty} x(\tau)\,(S_\tau\mathcal{L}\delta)(t)\,\mathrm{d}\tau = \int_{-\infty}^{\infty} x(\tau)\,h(t-\tau)\,\mathrm{d}\tau = (x*h)(t)" />
-          卷积公式不是谁硬背的规定，是<strong>线性 + 时不变</strong>自动逼出来的唯一形式！
+          积分里的每一项正是平移后再缩放的冲激响应，和四盏灯的贡献相加是同一步。
         </div>
         <div className="proof-step">
           <strong>3. 再把复指数喂进去看看：</strong>
           <MathTex display tex="(S_\tau\,\mathrm{e}^{\mathrm{j}\omega \cdot})(t) = \mathrm{e}^{\mathrm{j}\omega(t-\tau)} = \mathrm{e}^{-\mathrm{j}\omega\tau}\,\mathrm{e}^{\mathrm{j}\omega t}" />
           所以对每一个 <MathTex tex="\tau" />，复指数都是 <MathTex tex="S_\tau" /> 的本征函数！代进卷积积分立刻得：
           <MathTex display tex="\mathcal{L}\{\mathrm{e}^{\mathrm{j}\omega t}\} = \left(\int_{-\infty}^{\infty} h(\tau)\,\mathrm{e}^{-\mathrm{j}\omega\tau}\,\mathrm{d}\tau\right)\mathrm{e}^{\mathrm{j}\omega t} = H(\mathrm{j}\omega)\,\mathrm{e}^{\mathrm{j}\omega t}" />
-          时域里纠缠的卷积，一换到复指数基里瞬间就变成了逐点相乘的标量 <MathTex tex="H(\mathrm{j}\omega)" />。
+          每个频率乘自己的 <MathTex tex="H(\mathrm{j}\omega)" />。这个数的模给增益，非零时辐角给相移。若为零，该频率被完全抹掉。
         </div>
       </ProofBox>
 
@@ -212,10 +212,10 @@ export const U04Chapter: React.FC<U04ChapterProps> = ({ onNavigateChapter }) => 
 
       <section className="prose">
         <h2>
-          <span className="sec-num">04</span> 什么时候免费午餐会收回？
+          <span className="sec-num">04</span> 分清系统变了，还是观测窗口变了
         </h2>
         <p>
-          记住：傅里叶变换不是万能魔法药。只要<strong>“时不变”“线性”或“无穷长观测”</strong>这三个条件松动任何一个，干净的对角化立刻破裂：
+          时变或非线性可能让频率互相混合。有限窗口截断也可能造成泄漏，那是观测方式的影响。对恰好落在 DFT 格点上的周期波，有限长度仍可精确分离。下面分别改变三种条件。
         </p>
       </section>
 
@@ -232,9 +232,9 @@ export const U04Chapter: React.FC<U04ChapterProps> = ({ onNavigateChapter }) => 
       </section>
 
       <div className="insight-callout">
-        <strong>《五步解剖协议》Step 2 · 找算子与对称群：</strong>
-        拿到一个陌生系统，先别急着求逆或跑仿真，先拿手轻轻推它一下：
-        <strong>如果输入平移一点，输出只是跟着平移一点（对易），那别犹豫，复指数（傅里叶基）就是宇宙为你量身定做的对角化坐标系。</strong>
+        <strong>先查线性，再查平移与边界。</strong>
+        缩放和相加能否穿过系统？交换先移和后移的顺序，任意输入都会得到相同结果吗？边缘是否仍遵守同一条规则？
+        <strong>条件满足时，可以尝试逐频率计算。若想求逆，还要检查乘数会不会为零或太小。</strong>
       </div>
 
       <div className="prose">

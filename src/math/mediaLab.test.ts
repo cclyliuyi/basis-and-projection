@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { tileScene } from './act5Transfer';
 import {
   applyPhotoFilter96,
   compareSuperResPhoto,
@@ -40,10 +41,29 @@ describe('mediaLab high-clarity multimedia & 5-Act capstone kernels', () => {
     expect(den.denoisedPsnr).toBeGreaterThan(den.noisyPsnr + 1.5);
   });
 
-  it('U17 96x96 Fourier-feature AI SR beats bilinear by > 5 dB', () => {
+  it('U17 isolates the legacy 88% reference leak from low-only recovery', () => {
     const bi = compareSuperResPhoto('stripeBoard', 'bilinear');
     const ai = compareSuperResPhoto('stripeBoard', 'fourierAi');
-    expect(ai.psnrDb).toBeGreaterThan(bi.psnrDb + 5);
+    const oracle = compareSuperResPhoto('stripeBoard', 'oracle');
+    expect(oracle.leaked).toBe(true);
+    expect(oracle.psnrDb).toBeGreaterThan(bi.psnrDb + 5);
+    expect(oracle.psnrDb - bi.psnrDb).toBeCloseTo(-20 * Math.log10(.12), 4);
+    expect(ai.leaked).toBe(false);
+    expect(ai.psnrDb).toBeCloseTo(computeRgbPsnr(ai.orig, ai.out), 6);
+    expect(ai.out.data.some((x, i) => Math.abs(x - bi.out.data[i]) > .01)).toBe(true);
+    const remeasured = compareSuperResPhoto(ai.out, 'nearest');
+    expect(ai.low.data.every((x, i) => Math.abs(x - remeasured.low.data[i]) < 1e-6)).toBe(true);
+    expect(ai.out.data.every(x => x >= 0 && x <= 1)).toBe(true);
+  });
+
+  it('swapping hidden high-frequency detail changes only the leaking output', () => {
+    for (const mode of ['nearest', 'bilinear', 'fourierAi', 'oracle'] as const) {
+      const a = compareSuperResPhoto(tileScene(false), mode, 16);
+      const b = compareSuperResPhoto(tileScene(true), mode, 16);
+      expect(a.low.data).toEqual(b.low.data);
+      expect(a.orig.data).not.toEqual(b.orig.data);
+      expect(a.out.data.every((x, i) => x === b.out.data[i])).toBe(mode !== 'oracle');
+    }
   });
 
   it('U18 96x96 photo filters produce distinct non-trivial outputs', () => {
@@ -90,7 +110,12 @@ describe('mediaLab high-clarity multimedia & 5-Act capstone kernels', () => {
     const bi = simulateAct5Arena('bilinear');
     const sr = simulateAct5Arena('fourierSr');
     const cs = simulateAct5Arena('csTv', 0.45);
-    expect(sr.psnrDb).toBeGreaterThan(bi.psnrDb + 5);
+    const oracle = simulateAct5Arena('oracle');
+    expect(oracle.psnrDb).toBeGreaterThan(bi.psnrDb + 5);
+    expect(oracle.psnrDb - bi.psnrDb).toBeCloseTo(-20 * Math.log10(.12), 4);
+    expect(sr.psnrDb).toBeCloseTo(compareSuperResPhoto(sr.orig, 'fourierAi', 64).psnrDb, 6);
+    expect(sr.degraded.data).toEqual(bi.degraded.data);
+    expect(sr.psnrDb).toBeLessThan(oracle.psnrDb);
     expect(cs.psnrDb).toBeGreaterThan(cs.degradedPsnr + 1.5);
   });
 });

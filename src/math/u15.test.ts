@@ -25,13 +25,20 @@ describe('U15 小波多尺度与 Walsh–Hadamard 有限群数值核', () => {
     }
   });
 
-  it('CDMA 同步时无损拆回 4 用户比特，引入延迟后正交性破缺产生干扰', () => {
+  it('同步可拆回；交替码错一格只翻转自己，错两格回到原码', () => {
     const bits = [1, -1, 1, 1];
     const sync = simulateCdma(bits, 0);
     for (let u = 0; u < 4; u++) expect(sync.recovered[u]).toBeCloseTo(bits[u], 10);
 
-    const asyncRes = simulateCdma(bits, 1);
-    const maxErr = Math.max(...bits.map((b, u) => Math.abs(asyncRes.recovered[u] - b)));
-    expect(maxErr).toBeGreaterThan(0.4);
+    expect(simulateCdma(bits, 1).recovered).toEqual([1, 1, 1, 1]);
+    expect(simulateCdma(bits, 2).recovered).toEqual(bits);
+  });
+
+  it('两正两负错一格投到用户 3，码片乘积求和后按平方长度归一', () => {
+    const result = simulateCdma([1, -1, 1, -1], 1, 2);
+    expect(result.shifted).toEqual([-1, 1, 1, -1]);
+    expect(result.projection).toEqual([0, 0, 0, -1]);
+    expect(result.recovered).toEqual([1, -1, 0, -2]);
+    expect(simulateCdma([1, -1, 1, -1], 2, 2).projection).toEqual([0, 0, -1, 0]);
   });
 });

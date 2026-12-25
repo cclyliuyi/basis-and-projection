@@ -1,10 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { COLORS, drawCurve, drawGridAndAxes, linearScale, makeRect, setupHiDPICanvas } from '../../viz/canvas2d';
 import { useContainerWidth } from '../../viz/useContainerWidth';
+import { stamp } from '../../math/limitDiscovery';
+
+const bands = [
+  { row: 0, cols: 8, y0: 0, h: .5, fill: '#cdebe2', stroke: COLORS.proj },
+  { row: 1, cols: 4, y0: .5, h: .25, fill: '#fae5cd', stroke: COLORS.basis },
+  { row: 2, cols: 2, y0: .75, h: .125, fill: '#e5dcfb', stroke: COLORS.accent },
+  { row: 3, cols: 1, y0: .875, h: .0625, fill: '#d0ddfc', stroke: COLORS.signal },
+  { row: 4, cols: 1, y0: .9375, h: .0625, fill: '#e3e8ef', stroke: COLORS.text },
+];
+const scaleNames = ['两点半差', '四点半差', '八点半差', '全段半差', '全段均值'];
 
 interface TileSelection {
   kind: 'stft' | 'wavelet';
-  row: number; // STFT: 0..3 freq; Wavelet: 0=high(8), 1=mid(4), 2=low(2)
+  row: number; // STFT 有四个频率档。Haar 按从细到粗的顺序，最后一行是均值。
   col: number;
 }
 
@@ -32,9 +42,9 @@ export const TimeFreqZoomHook: React.FC = () => {
     } else if (x >= padL + bw + gap && x <= padL + bw * 2 + gap) {
       const wx = padL + bw + gap;
       const yf = (y - padT) / bh;
-      if (yf < 0.5) setSel({ kind: 'wavelet', row: 0, col: Math.min(7, Math.floor(((x - wx) / bw) * 8)) });
-      else if (yf < 0.75) setSel({ kind: 'wavelet', row: 1, col: Math.min(3, Math.floor(((x - wx) / bw) * 4)) });
-      else setSel({ kind: 'wavelet', row: 2, col: Math.min(1, Math.floor(((x - wx) / bw) * 2)) });
+      const band = bands.find(b => yf < b.y0 + b.h) ?? bands[4];
+      const col = Math.max(0, Math.min(band.cols - 1, Math.floor((x - wx) * band.cols / bw)));
+      setSel({ kind: 'wavelet', row: band.row, col });
     }
   };
 
@@ -46,15 +56,13 @@ export const TimeFreqZoomHook: React.FC = () => {
       const ys = xs.map((t) => Math.exp(-(((t - center) / 0.10) ** 2)) * Math.cos(2 * Math.PI * freq * (t - center)));
       return { xs, ys, label: `STFT Gabor（档 ${4 - sel.row}, t=${center.toFixed(2)}）` };
     }
-    const cols = sel.row === 0 ? 8 : sel.row === 1 ? 4 : 2;
-    const t0 = sel.col / cols;
-    const w = 1 / cols;
-    const ys = xs.map((t) => {
-      if (t < t0 || t > t0 + w) return 0;
-      return t < t0 + w / 2 ? 1 : -1;
-    });
-    const scaleName = sel.row === 0 ? '细尺度高频（窄而尖！）' : sel.row === 1 ? '中尺度中频' : '粗尺度低频（宽而稳！）';
-    return { xs, ys, label: `Haar 小波原子：${scaleName}` };
+    const index = sel.row === 4 ? 0 : bands[sel.row].cols + sel.col;
+    const { shape } = stamp(index, 16);
+    return {
+      xs: shape.flatMap((_, i) => [i / 16, (i + 1) / 16]),
+      ys: shape.flatMap(v => [v, v]),
+      label: `Haar · ${scaleNames[sel.row]}`,
+    };
   }, [sel]);
 
   useEffect(() => {
@@ -70,8 +78,8 @@ export const TimeFreqZoomHook: React.FC = () => {
     ctx1.fillStyle = COLORS.textDark;
     ctx1.font = 'bold 11.5px "Inter", "PingFang SC", sans-serif';
     ctx1.textAlign = 'center';
-    ctx1.fillText('STFT 固定砖（点击任一块）', padL + bw / 2, 18);
-    ctx1.fillText('小波变焦砖（点击任一块）', padL + bw + gap + bw / 2, 18);
+    ctx1.fillText('STFT 固定窗', padL + bw / 2, 18);
+    ctx1.fillText('Haar 多尺度', padL + bw + gap + bw / 2, 18);
 
     for (let r = 0; r < 4; r++) {
       for (let col = 0; col < 4; col++) {
@@ -84,11 +92,6 @@ export const TimeFreqZoomHook: React.FC = () => {
       }
     }
     const wx = padL + bw + gap;
-    const bands = [
-      { row: 0, cols: 8, y0: 0, h: 0.5, fill: 'rgba(5,150,105,0.18)', stroke: COLORS.proj },
-      { row: 1, cols: 4, y0: 0.5, h: 0.25, fill: 'rgba(217,119,6,0.16)', stroke: COLORS.basis },
-      { row: 2, cols: 2, y0: 0.75, h: 0.25, fill: 'rgba(124,58,237,0.16)', stroke: COLORS.accent },
-    ];
     bands.forEach((b) => {
       for (let col = 0; col < b.cols; col++) {
         const hi = sel.kind === 'wavelet' && sel.row === b.row && sel.col === col;
@@ -101,7 +104,7 @@ export const TimeFreqZoomHook: React.FC = () => {
     });
     ctx1.fillStyle = COLORS.text;
     ctx1.font = '10px "Inter", sans-serif';
-    ctx1.fillText('时间 →（每块面积都守恒 ≥ 1/2！）', wHalf / 2, h - 8);
+    ctx1.fillText('时间 →     上细下粗 · 位置与尺度示意', wHalf / 2, h - 8);
 
     const ctx2 = setupHiDPICanvas(c2, wHalf, h);
     const r2 = makeRect(wHalf, h, { l: 42, r: 14, t: 28, b: 26 });
@@ -125,31 +128,9 @@ export const TimeFreqZoomHook: React.FC = () => {
       </div>
       <div className="lab-body" ref={wrapRef}>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>一键对比预设：</span>
-          <button
-            type="button"
-            className="lab-btn"
-            style={{ padding: '4px 10px', fontSize: 12 }}
-            onClick={() => setSel({ kind: 'wavelet', row: 0, col: 5 })}
-          >
-            窄窗抓尖峰糊频率
-          </button>
-          <button
-            type="button"
-            className="lab-btn"
-            style={{ padding: '4px 10px', fontSize: 12 }}
-            onClick={() => setSel({ kind: 'wavelet', row: 2, col: 0 })}
-          >
-            宽窗分频率糊时间
-          </button>
-          <button
-            type="button"
-            className="lab-btn"
-            style={{ padding: '4px 10px', fontSize: 12 }}
-            onClick={() => setSel({ kind: 'stft', row: 1, col: 2 })}
-          >
-            对比 STFT 固定砖
-          </button>
+          {scaleNames.map((v, row) => <button key={v} type="button" className="lab-btn"
+            onClick={() => setSel({ kind: 'wavelet', row, col: row === 0 ? 5 : 0 })}>{v}</button>)}
+          <button type="button" className="lab-btn" onClick={() => setSel({ kind: 'stft', row: 1, col: 2 })}>对比 STFT 固定窗</button>
         </div>
         <div className="grid-2">
           <div className="canvas-frame"><canvas ref={tileRef} style={{ cursor: 'pointer' }} onClick={handleTileClick} /></div>
@@ -157,27 +138,13 @@ export const TimeFreqZoomHook: React.FC = () => {
         </div>
         <div className="live-narrator-bar">
           {sel.kind === 'stft' ? (
-            <>
-              <strong>实时解说（STFT 固定砖）：</strong>你选中了第 <strong>{4 - sel.row}</strong> 频档的固定格子（宽 1/4 × 高 1/4）。
-              无论高频还是低频，窗长死板不变——遇到尖锐瞬态会抹宽时间，遇到相邻低音又分不开频率！
-            </>
-          ) : sel.row === 0 ? (
-            <>
-              <strong>实时解说（高频竖瘦砖）：</strong>小波把时间窗压窄到 <strong>1/8</strong>、频带放宽到 <strong>1/2</strong>，
-              右边原子又窄又尖，专门用来精准捕获突变、裂缝或心电 R 波尖峰，代价是频率定位更粗。
-            </>
-          ) : sel.row === 1 ? (
-            <>
-              <strong>实时解说（中频折中砖）：</strong>宽 <strong>1/4</strong> × 高 <strong>1/4</strong>，
-              与 STFT 格子面积相同，兼顾时间定位与频带分辨率。
-            </>
+            <>选中了第 {4 - sel.row} 个频率档。上下换一格，载波频率改变，高斯窗的宽度不变。左右换一格，窗的位置改变。</>
+          ) : sel.row === 4 ? (
+            <>全段均值只占一个数。它和 8 + 4 + 2 + 1 个不同尺度的半差，刚好对应 16 个独立的实数坐标。</>
           ) : (
-            <>
-              <strong>实时解说（低频横扁砖）：</strong>小波把时间窗拉宽到 <strong>1/2</strong>、频带压细到 <strong>1/4</strong>，
-              右边原子宽而稳，适合精准分辨贴得很近的缓慢基线与低音，代价是时间定位变模糊。
-            </>
+            <><strong>{scaleNames[sel.row]}。</strong>这一行有 {bands[sel.row].cols} 把尺，每把覆盖 {16 / bands[sel.row].cols} 个位置。前半段加，后半段减，再除以所占格数。上下换一行，比较定位能细到几拍。</>
           )}{' '}
-          无论怎么切分，每块砖的面积都守恒（海森堡测不准极限）。
+          图中每格用来表示一个坐标。格子的几何面积不等于 U14 中用能量标准差定义的时频乘积。
         </div>
       </div>
     </div>

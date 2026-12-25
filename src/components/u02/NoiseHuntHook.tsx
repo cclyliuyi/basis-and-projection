@@ -58,7 +58,7 @@ export const NoiseHuntHook: React.FC = () => {
         { value: 0, label: '0' },
         { value: 2, label: '2' },
       ],
-      yLabel: '点击画布猜暗号位置（SNR = −4 dB，信号被噪声彻底盖住）',
+      yLabel: '点波形猜标记位置（输入信噪比 −4 dB）',
     });
 
     if (revealed) {
@@ -181,13 +181,11 @@ export const NoiseHuntHook: React.FC = () => {
               <Eye size={14} style={{ verticalAlign: -2, marginRight: 5 }} />
               {guessIdx === null
                 ? '这段 150 点的信号里悄悄埋了一串长度为 13 的巴克码暗号。先用鼠标点一下上图猜它的起点，再按右上角绿色按钮揭晓！'
-                : `你猜的起点是 n = ${guessIdx}。现在点击“滑模板做内积，揪出暗号”，看看内积怎么秒杀肉眼！`}
+                : `你猜的起点是 n = ${guessIdx}。现在滑动模板，对照每个位置的读数。`}
             </span>
           ) : (
             <span>
-              <strong>一剑封喉！</strong>肉眼几乎全靠蒙，但把暗号模板滑过去逐段做内积后，
-              真位置 <strong>n = {data.stats.peakIdx}</strong>（真实起点 {TRUE_POS}）直接拔地而起一座尖峰（峰值{' '}
-              <strong>{data.stats.peakVal.toFixed(1)}</strong>）。
+              最高分是 <strong>{data.stats.peakVal.toFixed(1)}</strong>，在 <strong>n = {data.stats.peakIdx}</strong>。真实起点为 {TRUE_POS}。这次已知标记存在。
               {diff !== null && (
                 <span> 你刚才猜的位置偏离了 {diff} 个采样点。</span>
               )}

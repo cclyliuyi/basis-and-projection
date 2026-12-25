@@ -1,0 +1,81 @@
+.a5-grid { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+.a5-grid th, .a5-grid td { text-align: center; padding: 8px 3px; border-bottom: 1px solid #e1e7ef; overflow-wrap: anywhere; }
+.a5-grid th { background: #f4f7fc; color: #445677; font-weight: 550; font-size: 14px; }
+.a5-grid .a5-focus td { background: #e9f1ff; color: var(--ds-blue); font-weight: 600; }
+.a5-plot { background: #f5f8fc; border-radius: 10px; padding: 11px 9px 6px; }
+.a5-plot figcaption { color: #364f72; font-size: 14px; margin: 0 4px 4px; }
+.a5-plot svg { display: block; width: 100%; }
+.a5-plot text { fill: #455878; font: 13px var(--font-sans); }
+.a5-switches { display: grid; gap: 6px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.a5-switches button { border-color: #d2dcea; color: var(--ds-muted); font: 600 20px/1.4 var(--font-mono); }
+.a5-switches button.plus { color: var(--ds-blue); background: #edf3ff; border-color: #b6ccef; }
+.a5-switches button.minus { color: var(--ds-amber); background: #fff3e4; border-color: #f0d5ac; }
+.a5-sign { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; }
+.a5-sign > div { text-align: center; padding: 10px; background: #f2f5fa; border-radius: 9px; }
+.a5-sign .ds-row { gap: 4px; margin-bottom: 6px; }
+.a5-sign b { font-size: 15px; }
+.a5-card { padding: 14px 16px; background: #f4f7fc; border-radius: 10px; }
+.a5-card > * + * { margin-top: 8px; }
+.a5-card strong { color: var(--ds-blue); }
+.a5-score { font-family: var(--font-mono); font-size: 16px; overflow-wrap: anywhere; }
+.a5-note { color: var(--ds-muted); font-size: 14px; }
+.a5-notes label { display: block; }
+.a5-notes textarea { margin-top: 5px; }
+.a5-case { border-top: 1px solid var(--border); padding-top: 16px; }
+.a5-tiles { display: grid; gap: 3px; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.a5-tiles span {
+  display: grid; place-items: center; min-height: 41px; font: 600 16px/1.4 var(--font-mono);
+  border-radius: 4px; padding-block: 9px;
+}
+.a5-tiles .chosen { outline: 3px solid #c16a05; outline-offset: -2px; }
+.a5-image { display: block; width: 100%; max-width: 260px; margin: auto; image-rendering: pixelated; }
+.a5-dashboard { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.a5-dashboard figure { min-width: 0; }
+.a5-dashboard figcaption { font-size: 14px; line-height: 1.65; margin-bottom: 8px; }
+.a5-dashboard .a5-tiles span { min-height: 28px; font-size: 13px; padding-block: 6px; }
+.a5-forms .a1-entry { min-width: 0; }
+.a5-marker { display: inline-block; padding: 2px 8px; font-weight: 650; background: #eef4ff; color: var(--ds-blue); border-radius: 6px; }
+.a5-review-list { display: grid; gap: 6px; }
+.a5-review-list button { width: 100%; border-color: #d9e1ed; text-align: left; justify-content: flex-start; }
+.a5-review-list span { color: var(--ds-green); margin-left: auto; }
+@container lesson (max-width: 520px) {
+  .a5-sign { gap: 5px; }
+  .a5-sign > div { padding: 7px 5px; }
+  .a5-sign b { font-size: 13px; }
+  .a5-grid, .a5-grid th { font-size: 13px; }
+  .a5-grid td, .a5-grid th { padding: 7px 2px; }
+  .a5-card { padding: 12px; }
+  .a5-dashboard { gap: 8px; }
+  .a5-dashboard .a5-tiles { gap: 1px; }
+  .a5-dashboard .a5-tiles span { font-size: 11px; }
+}
+@container lesson (max-width: 392px) {
+  .a5-dashboard { grid-template-columns: 1fr; }
+  .a5-dashboard .a5-tiles { gap: 3px; }
+  .a5-dashboard .a5-tiles span { font-size: 14px; min-height: 36px; }
+}
+
+.a5-finder { background: #0b243f; color: #dfeefa; padding: 12px 12px 14px; border-radius: 14px; }
+.a5-finder svg { display: block; width: 100%; max-width: 445px; margin: auto; }
+.a5-finder text { text-anchor: middle; font: 600 12px var(--font-sans); }
+.a5-finder text:not([fill]) { fill: #f5fbff; }
+.a5-finder figcaption { font-size: 14px; margin: 8px 5px 0; }
+.a5-retest { margin-top: 20px; padding: 16px; background: #f4f7fc; border-radius: 10px; }
+.a5-retest .ds-stack { margin-top: 16px; }
+.a5-fieldbook { margin-block: 16px; }
+.discovery a.a5-link { color: var(--ds-blue); text-decoration: underline; text-underline-offset: 4px; }
+.a5-review-list button[aria-pressed="true"] { background: #edf3ff; border-color: #84aaf2; }
+
+.a5-custom { margin-bottom: 18px; }
+.a5-custom .ds-stage { margin-top: 16px; }
+.a5-custom > p { margin: 12px 0; }
+.a5-custom .ds-stack .ds-stack { margin-top: 0; }
+.a5-values .a1-pair { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 5px; }
+.a5-picks { display: flex; gap: 5px; flex-wrap: wrap; }
+.a5-picks button { border-color: #ccd7e7; font-size: 14px; flex: 1 0 auto; padding: 7px; }
+.a5-picks [aria-pressed=true] { background: #eaf2ff; border-color: #85adeb; color: var(--ds-blue); }
+@container lesson (max-width: 520px) {
+  .a5-values .a1-pair { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .a5-custom { padding-inline: 10px; }
+}
+

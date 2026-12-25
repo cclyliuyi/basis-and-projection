@@ -1,0 +1,179 @@
+/* 只在当前问题内切换实验步骤。 */
+.discovery { container: lesson / inline-size; }
+.discovery .ds-header { display: block; margin: -13px 0 16px; border: 0; padding: 0; }
+.ds-where {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 14px;
+  color: #086b62;
+  border-bottom: 1px solid var(--border-strong);
+  padding-bottom: 9px;
+  margin-bottom: 7px;
+}
+.ds-where a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 6px;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+.ds-where a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.ds-where strong {
+  border-left: 1px solid var(--border-strong);
+  padding-left: 16px;
+  font-weight: 550;
+  color: var(--text-secondary);
+}
+.ds-header .ds-steps { margin: 0; gap: 8px 24px; }
+.ds-shortcuts { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 8px 0; }
+.ds-shortcuts:empty { display: none; }
+.notebook-transfer { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+.ds-shortcuts button { padding-inline: 0; font-size: 13px; color: #086b62; }
+.ds-shortcuts button:hover { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.discovery .ds-reading { border-top: 1px solid var(--border); padding-top: 11px; margin-top: 14px; }
+.ds-reading button.ds-advanced { color: var(--ds-blue); font-weight: 600; text-align: left; }
+.ds-steps .done:not([aria-current]) span { background: #deefe9; color: var(--ds-green); }
+.discovery .ds-bench { min-width: 0; }
+.discovery .ds-btn:not(.primary) { border: 1px solid #b4c6e8; color: var(--ds-blue); background: white; }
+.discovery .ds-btn:not(.primary):hover { background: var(--math-signal-soft); }
+.discovery .ds-feedback .ds-link { display: flex; }
+.discovery blockquote { margin: 0; padding: 1em; background: #fff5e5; color: #693f15; border-left: 3px solid #d69846; }
+.a1-pair, .a1-four, .a1-rulers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.a1-four { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
+.discovery :is(.a1-pair, .a1-four) input[type=number] {
+  display: block;
+  margin-top: 6px;
+  padding-inline: 6px;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+.a1-four label { text-align: center; }
+.discovery .a1-pair .a1-flip { font-size: 13px; min-height: 38px; width: 100%; }
+.a1-strip {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 50px 35px;
+  gap: 7px 1px;
+  font: 600 clamp(14px, 4cqw, 18px) var(--font-mono);
+  text-align: center;
+  margin: 12px 1px 0;
+}
+.a1-strip small { grid-row: 1; font: 400 13px var(--font-mono); color: var(--ds-muted); }
+.a1-strip :is(span,b) { display: grid; place-items: center; }
+.a1-strip span { grid-row: 2; background: #e8f0ff; color: var(--ds-blue); }
+.a1-strip span:not(.in-view) { opacity: .72; }
+.a1-strip .a1-window {
+  position: absolute;
+  grid-row: 2;
+  pointer-events: none;
+  inset: -3px;
+  border: 3px solid #c06d10;
+  border-radius: 5px;
+}
+.a1-strip b { grid-row: 3; background: #fff2db; color: var(--ds-amber); }
+.a1-scores { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px; }
+.a1-scores button {
+  display: grid;
+  gap: 4px;
+  padding: 7px 0;
+  border-color: var(--border-strong);
+  font: 550 17px var(--font-mono);
+}
+.a1-scores small { font: 400 13px var(--font-mono); }
+.a1-bars > div { display: grid; grid-template-columns: 60px 1fr auto; gap: 12px; align-items: center; margin-top: 9px; font-size: 14px; }
+.a1-bars strong { font: 550 15px var(--font-mono); }
+.a1-bars .chosen { color: var(--ds-blue); font-weight: 650; }
+.a1-track { background: #e5e9ef; border-radius: 3px; overflow: hidden; }
+.a1-track > span { display: block; height: 12px; background: #91a1b8; transition: width .18s ease; }
+.a1-bars .chosen .a1-track > span { background: var(--ds-blue); }
+.a1-trials :is(button,div) {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr;
+  width: 100%;
+  padding: 7px 2px;
+  font-size: 13px;
+  gap: 3px;
+  text-align: center;
+}
+.a1-trials button { font-family: var(--font-mono); border-radius: 4px; }
+.a1-trials button:nth-child(even):not([aria-pressed=true]) { background: #f1f3f6; }
+.a1-trials div { color: var(--ds-muted); }
+.a1-probe { padding: 15px 18px; border: 1px solid #dce4ef; background: #f6f8fc; border-radius: 10px; }
+.a1-finder { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); align-items: center; gap: 16px; }
+.a1-finder svg { background: #f7f9fc; border-radius: 8px; max-width: 255px; margin-inline: auto; }
+.a1-finder .ds-line b { font-size: 18px; }
+.a1-finder .ds-small { line-height: 1.65; }
+@container lesson (max-width: 400px) {
+  .a1-finder { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .a1-finder > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px 16px; }
+  .a1-finder p { grid-column: 1 / -1; }
+  .a1-finder svg { max-width: 216px; }
+}
+.a1-flow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.a1-probe .a1-flow { padding-bottom: 14px; border-bottom: 1px solid #d8e1ed; margin-bottom: 12px; }
+.a1-flow small { font-size: 13px; color: var(--ds-muted); }
+.a1-flow strong { color: var(--ds-blue); font: bold 17px var(--font-mono); }
+.a1-dial { display: grid; align-items: center; gap: 8px; grid-template-columns: 2.2em 1fr 3.4em; font-size: 15px; }
+.a1-dial + .a1-dial { margin-top: 8px; }
+.a1-dial > div { position: relative; height: 10px; background: #e2e7ef; border-radius: 3px; }
+.a1-dial > div::after { content: ''; position: absolute; left: 50%; top: -4px; height: 18px; border-left: 1px solid #596879; }
+.a1-dial i { position: absolute; height: 100%; background: var(--ds-blue); border-radius: 2px; }
+.a1-dial b { font: bold 16px var(--font-mono); text-align: right; color: var(--ds-blue); }
+.a1-rulers button { display: grid; grid-template-columns: minmax(0, 1fr); border-color: #d6ccbc; padding: 11px; }
+.a1-rulers button > span { display: flex; gap: 4px; align-items: center; justify-content: space-between; }
+.a1-rulers small { font-size: 12px; }
+.a1-rulers b { color: var(--ds-amber); font: 600 17px var(--font-mono); }
+.a1-modulate > div { display: grid; align-items: center; gap: 9px; grid-template-columns: 6em minmax(0,1fr); font-size: 14px; }
+.a1-modulate > div + div { margin-top: 6px; }
+.a1-modulate > div:last-child { border-top: 1px solid var(--border-strong); padding-top: 8px; }
+.a1-modulate .ds-row span { font-size: 17px; min-height: 38px; }
+.a1-jobs { padding-left: 1.6em; color: var(--ds-muted); }
+.a1-jobs li { padding-block: 8px; }
+.a1-jobs [aria-current] { font-weight: 650; color: var(--ds-blue); }
+@container lesson (max-width: 790px) {
+  .ds-header .ds-steps { gap: 5px 15px; }
+}
+@container lesson (max-width: 470px) {
+  .discovery .ds-header { margin: -8px 0 10px; }
+  .discovery .ds-where { gap: 4px 9px; font-size: 13px; padding-bottom: 4px; }
+  .ds-where strong { padding-left: 9px; }
+  .ds-header .ds-steps { gap: 5px; }
+  .ds-header .ds-steps button {
+    font-size: 13px;
+    flex: 1 1 auto;
+    gap: 4px;
+    padding: 5px 2px;
+    border-radius: 7px;
+  }
+  .ds-header .ds-steps button[aria-current] { background: var(--math-signal-soft); }
+  .ds-steps span { width: 17px; height: 17px; font-size: 11px; }
+  .a1-probe, .ds-bench .ds-challenge { padding: 12px; }
+  .a1-modulate > div { grid-template-columns: 5em minmax(0,1fr); gap: 6px; font-size: 13px; }
+  .a1-rulers { gap: 8px; }
+  .a1-rulers button { padding: 9px; font-size: 14px; }
+  .a1-rulers b { font-size: 15px; }
+  .a1-four label { font-size: 13px; }
+}
+@container lesson (max-width: 415px) {
+  .ds-four-steps .ds-steps { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .ds-header:not(.ds-four-steps) .ds-steps button span { display: none; }
+  .ds-header .ds-steps .done:not([aria-current]) { color: var(--ds-green); }
+}
+@container lesson (max-width: 345px) {
+  .ds-header .ds-steps button { font-size: 12px; }
+  .a1-modulate .ds-row span { font-size: 14px; }
+  .a1-rulers button { padding: 8px 6px; }
+  .a1-rulers b { font-size: 14px; }
+  .a1-strip { grid-template-rows: auto 42px 32px; font-size: 13px; }
+  .a1-flow strong { font-size: 15px; }
+  .a1-scores { gap: 3px; }
+}

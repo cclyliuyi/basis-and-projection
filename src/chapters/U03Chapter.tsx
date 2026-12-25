@@ -1,6 +1,7 @@
 import React from 'react';
 import { U03CaseLab } from '../components/cases/Act1Cases';
 import { ChapterContextRibbon, FailureResolutionDrawer, GuidedContrastCard, KeyDetailsDeck } from '../components/StudyGuideBlocks';
+import { PredictBetCard } from '../components/PedagogyBlocks';
 import { Act1CapstoneLab } from '../components/capstones/Act1to3Capstones';
 import { ArrowLeft, ArrowRight, Compass, Layers } from 'lucide-react';
 import { ProofBox, QuestionLadder, type LadderQuestion } from '../components/ChapterBlocks';
@@ -13,17 +14,18 @@ import { BASIS_CARDS } from '../data/basisCards';
 
 interface U03ChapterProps {
   onNavigateChapter: (id: string) => void;
+  onNavigateAnchor: (chapter: string, anchor: string) => void;
   onOpenBasisCards: () => void;
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
   {
     level: 'L1',
-    question: '用大白话说：换基以后，矩阵变简单了，那它原本描述的物理系统变了吗？',
+    question: '换基以后，矩阵变简单了，它描述的物理系统变了吗？',
     hint: (
       <>
-        完全没变！就像同一座楼，你拿斜着摆放的地图去量它，需要同时记“往东南多少米、往东北多少米”；把地图转正对齐街道后，只剩“正东多少米”。
-        <strong>楼还是那座楼，变简单的是你看它的角度。</strong>
+        左 3、右 7 改记成底色 5、半差 2。两种记录都能还原同一张缩略图。
+        <strong>先换坐标做混光，再换回来，和直接混光的结果相同。</strong>
       </>
     ),
   },
@@ -74,6 +76,7 @@ const LADDER_ITEMS: LadderQuestion[] = [
 
 export const U03Chapter: React.FC<U03ChapterProps> = ({
   onNavigateChapter,
+  onNavigateAnchor,
   onOpenBasisCards,
 }) => {
   const b05 = BASIS_CARDS.find((c) => c.id === 'B05');
@@ -82,15 +85,15 @@ export const U03Chapter: React.FC<U03ChapterProps> = ({
     <article className="chapter-container">
       <header className="chapter-hero">
         <div className="hero-meta-row">
-          <span className="meta-chip blue">U03 · 第一幕 补全章</span>
+          <span className="meta-chip blue">U03 · 第一幕</span>
           <span className="meta-chip green">M1 表示 · M4 谱</span>
           <span className="meta-chip purple">Step 1 · 定空间与度量</span>
           <span className="meta-chip orange">通俗精讲 · 国标公式</span>
         </div>
         <h1 className="chapter-title">换基即换视角</h1>
         <p className="chapter-subtitle">
-          很多时候一道题难算、一个电路串台、一组方程纠缠不清，不是问题本身有多吓人，而是你<strong>选歪了坐标系</strong>。
-          这一章用“转正地图”的方式，把相似变换、特征向量和简正模彻底打通——它是通向下一幕“傅里叶变换”的最后一块跳板。
+          一张照片左半亮度为 3，右半为 7。也可以记成底色 5、半差 2，因为 5−2=3，5+2=7。经过本节的混光镜头，底色不动，半差减半。换成半边遮光，直接记左右更方便。
+          <strong>把候选方向一个个送入系统，看看每个输出还在不在原来的直线上。</strong>这一步就能把照片里的两个旋钮接到矩阵和简正模。
         </p>
       </header>
 
@@ -99,14 +102,14 @@ export const U03Chapter: React.FC<U03ChapterProps> = ({
       {/* ① 碰壁钩子 */}
       <section className="prose">
         <h2>
-          <span className="sec-num">01</span> 先动手转一转：把“斜着纠缠”的矩阵转正
+          <span className="sec-num">01</span> 旋转坐标轴，什么时候两个方向不再互相影响？
         </h2>
         <p>
-          假设一个矩阵 <MathTex tex="\boldsymbol{A}" /> 作用在二维平面上，把原本圆滚滚的单位圆压成了一只歪着的蓝椭圆。
-          现在让你站在歪斜的坐标角度去算 <MathTex tex="\boldsymbol{A}" />，右上角和左下角那两个红彤彤的非零数字，意味着两个坐标轴<strong>互相拽着对方走</strong>。
+          这里用实对称矩阵 <MathTex tex="\boldsymbol{A}" /> 做实验。单位圆经它作用后变成一个椭圆。
+          矩阵的第一列就是只送入第一个单位方向的结果。第一列的第二个数若不为 0，说明另一个读数也受影响。第二列同理。
         </p>
         <p>
-          别硬算！试试拖动滑块把坐标轴 <MathTex tex="(\boldsymbol{q}_1,\boldsymbol{q}_2)" /> 慢慢旋转，直到它们刚好贴合椭圆的长短轴，看看右边的 4 个数字会发生什么奇迹。
+          拖动滑块旋转两根坐标轴 <MathTex tex="(\boldsymbol{q}_1,\boldsymbol{q}_2)" />。试着让两个非对角位置的数同时接近零。观察此时坐标轴和椭圆的长短轴有什么关系。
         </p>
       </section>
 
@@ -115,19 +118,28 @@ export const U03Chapter: React.FC<U03ChapterProps> = ({
       {/* ② 核心推导 + 联动实验 */}
       <section className="prose">
         <h2>
-          <span className="sec-num">02</span> 为什么要找“不变方向”？这就是特征向量的真面目
+          <span className="sec-num">02</span> 把刚才的两个旋钮写成矩阵
         </h2>
         <p>
-          换一套正交坐标基（相当于把坐标系整体转个角 <MathTex tex="\theta" />，记作正交矩阵 <MathTex tex="\boldsymbol{Q}" />，满足{' '}
-          <MathTex tex="\boldsymbol{Q}^{\mathrm{T}}\boldsymbol{Q}=\boldsymbol{I}" />），同一个物理操作在新坐标系下的长相就变成了：
+          记左右亮度为 L、R，底色 m=(L+R)/2，半差 d=(R−L)/2。知道 m 和 d 就能还原左右亮度。把两张模板按列排好，得到从新坐标回到旧坐标的矩阵 T。
+        </p>
+        <MathTex display tex="\binom{L}{R}=\underbrace{\begin{pmatrix}1&-1\\1&1\end{pmatrix}}_T\binom{m}{d}" />
+        <p>
+          从新坐标出发，先用 T 拼回左右，做混光 A，再用逆矩阵读回底色和半差。按实际操作的次序从右往左读下式。
+        </p>
+        <MathTex display tex="A=\tfrac14\begin{pmatrix}3&1\\1&3\end{pmatrix},\quad T^{-1}AT=\begin{pmatrix}1&0\\0&1/2\end{pmatrix}" />
+        <p>
+          代入 (5, 2)，读回 (5, 1)。这对应左 4 右 6。两个零说明各管各的。若把 A 改成遮光操作，再沿用这组 T，两个零就会变成非零。
+        </p>
+        <p>
+          注意这两列的长度是 <MathTex tex="\sqrt{2}" />，不能直接拿转置代替逆。将每列除以 <MathTex tex="\sqrt{2}" /> 后得到单位正交基 Q，坐标也要相应地乘以 <MathTex tex="\sqrt{2}" />。这时 <MathTex tex="\boldsymbol{Q}^{\mathrm{T}}\boldsymbol{Q}=\boldsymbol{I}" />，换基公式可以简写成
         </p>
         <MathTex
           display
           tex="\boldsymbol{A}' = \boldsymbol{Q}^{\mathrm{T}}\boldsymbol{A}\boldsymbol{Q}"
         />
         <p>
-          想让 <MathTex tex="\boldsymbol{A}'" /> 变得最干净（变成只有对角线上有数的对角矩阵 <MathTex tex="\boldsymbol{\Lambda}" />），
-          等价于要求你挑的每一根新坐标轴 <MathTex tex="\boldsymbol{q}_i" />，被 <MathTex tex="\boldsymbol{A}" /> 作用后<strong>绝不歪到别的方向去，只能原地变长或变短</strong>：
+          非对角位置要全为零，等价于每根新坐标轴 <MathTex tex="\boldsymbol{q}_i" /> 经操作后都只乘上一个数。这个数可以为负，表示反向，也可以是零，表示这一方向被消去。
         </p>
         <MathTex
           display
@@ -135,11 +147,11 @@ export const U03Chapter: React.FC<U03ChapterProps> = ({
         />
         <p>
           满足这个条件的特殊方向 <MathTex tex="\boldsymbol{q}_i" /> 叫<strong>特征向量</strong>，缩放倍数 <MathTex tex="\lambda_i" /> 叫<strong>特征值</strong>。
-          选对了这组基，原本让人头大的耦合方程瞬间拆成互不干扰的单行乘法！
+          如果能找到足够多线性无关的特征向量，排成可逆的换基矩阵，就能把原来的矩阵乘法拆成逐个缩放。
         </p>
       </section>
 
-      <ProofBox title="正交变换保长度，且实对称矩阵的不同特征方向必垂直（零跳步）">
+      <ProofBox title="正交变换保长度，实对称矩阵对应不同特征值的特征向量互相垂直">
         <div className="proof-step">
           <strong>1. 正交旋转不改变长度与夹角：</strong>对任意两个向量 <MathTex tex="\boldsymbol{u}, \boldsymbol{v}" />，因为{' '}
           <MathTex tex="\boldsymbol{Q}^{\mathrm{T}}\boldsymbol{Q}=\boldsymbol{I}" />：
@@ -150,7 +162,7 @@ export const U03Chapter: React.FC<U03ChapterProps> = ({
           转个视角看世界，距离、夹角、总能量全都分毫不差！
         </div>
         <div className="proof-step">
-          <strong>2. 实对称矩阵的特征向量天然垂直：</strong>设 <MathTex tex="\boldsymbol{A}^{\mathrm{T}}=\boldsymbol{A}" />，且{' '}
+          <strong>2. 取不同特征值对应的向量。</strong> 设 <MathTex tex="\boldsymbol{A}^{\mathrm{T}}=\boldsymbol{A}" />，且{' '}
           <MathTex tex="\boldsymbol{A}\boldsymbol{q}_1=\lambda_1\boldsymbol{q}_1" />、
           <MathTex tex="\boldsymbol{A}\boldsymbol{q}_2=\lambda_2\boldsymbol{q}_2" />（<MathTex tex="\lambda_1\neq\lambda_2" />）。
           把数 <MathTex tex="\boldsymbol{q}_1^{\mathrm{T}}\boldsymbol{A}\boldsymbol{q}_2" /> 用两种方式算一遍：
@@ -175,19 +187,21 @@ export const U03Chapter: React.FC<U03ChapterProps> = ({
       {/* ③ 跨域深剖 */}
       <section className="prose">
         <h2>
-          <span className="sec-num">03</span> 跨域深剖：两辆用弹簧拴在一起的小车（或互感 LC 回路）
+          <span className="sec-num">03</span> 换成两辆用弹簧相连的小车
         </h2>
         <p>
-          如果只看数字方块，你可能觉得“换基解耦”有点抽象。现在来看一个极经典的物理与电路场景：
-          两辆小车各自靠弹簧拴在墙上，中间还连了一根橙色弹簧（换成电子信息，就是两个靠磁通互感耦合在一起的 <MathTex tex="LC" /> 谐振回路）。
+          把照片的左右亮度换成两辆相同小车的位移。两侧各有相同的弹簧连到墙，中间还有一根弹簧。一起移动时中间的弹簧不伸缩，反向移动时它被拉伸或压缩。两种运动因此具有不同频率。类似的耦合也可出现在两个互感 LC 回路中。
+        </p>
+        <PredictBetCard chapterId="U03" />
+        <p>
+          先试只拨左车，再分别试同相和反相。只拨左车的初始位移可以拆成 <MathTex tex="(1,0)=\tfrac12(1,1)+\tfrac12(1,-1)" />。当两种频率接近，两辆车的振幅会交替增强、减弱，形成拍频。
         </p>
         <p>
-          如果你只拨动左边小车 <MathTex tex="x_1" />，它的运动乱糟糟的——停下来把能量全交给右边，过会儿又抢回来（物理上叫“拍频”）。
-          <strong>但只要把坐标旋转 45° 换成“同相和” <MathTex tex="u_1" /> 与“反相差” <MathTex tex="u_2" /></strong>，两根方程瞬间解耦成两条纯正弦波！
+          实验用 <MathTex tex="u_1=(x_1+x_2)/\sqrt{2}" /> 和 <MathTex tex="u_2=(x_1-x_2)/\sqrt{2}" />。第二个方向和照片的半差符号相反，两列都做了单位化。同样的和与差把运动分开，但此处刚度矩阵除以质量后的特征值给出角频率的<strong>平方</strong>。
         </p>
       </section>
 
-      <GuidedContrastCard chapterId="U03" />
+      <GuidedContrastCard chapterId="U03" showPrediction={false} />
 
       <CoupledOscillatorLab />
 
@@ -201,7 +215,7 @@ export const U03Chapter: React.FC<U03ChapterProps> = ({
         <p>
           既然对称矩阵总能找到一套垂直好坐标轴，那非对称矩阵呢？来看最经典的反例——<strong>剪切矩阵</strong>{' '}
           <MathTex tex="\boldsymbol{S}=\begin{bmatrix}1&s\\0&1\end{bmatrix}" />（就像推一摞扑克牌，底牌不动、顶牌往右滑）。
-          它只有水平一个“不变方向”，你再怎么旋转坐标系，也凑不齐两根垂直的特征轴。
+          只要 <MathTex tex="s\ne 0" />，它就只有水平这一个特征方向，连两根线性无关的特征轴都凑不齐。把 s 调回零，矩阵变成单位阵，任一方向都可以。
         </p>
       </section>
 
@@ -212,6 +226,11 @@ export const U03Chapter: React.FC<U03ChapterProps> = ({
       <U03CaseLab />
 
       <Act1CapstoneLab />
+      <nav className="act1-return" aria-label="第一幕问题导学 · 四格实验">
+        <button type="button" className="lab-btn" onClick={() => onNavigateAnchor('U03', 'send')}>问题导学 · 四格发送端</button>
+        <button type="button" className="lab-btn" onClick={() => onNavigateAnchor('U03', 'channel')}>逐格排查误差</button>
+        <button type="button" className="lab-btn primary" onClick={() => onNavigateAnchor('U03', 'verify')}>独立验收 · 展柜照明</button>
+      </nav>
 
       {/* ⑤ 方法论沉淀与阶梯挑战 */}
       <section className="prose">
@@ -221,13 +240,11 @@ export const U03Chapter: React.FC<U03ChapterProps> = ({
       </section>
 
       <div className="insight-callout">
-        <strong>第一幕总复盘（U01–U03）：</strong>
-        我们只用三讲搭好了整本书的地基：
-        ① 把函数看成向量，正交性逼出投影公式（U01）；
-        ② 投影不仅能拆信号，还是抗噪声最优测量与最小二乘（U02）；
-        ③ 解题卡壳时先试着<strong>转动坐标系换基</strong>，把纠缠的算子拆成互不串台的独立通道（U03）。
+        <strong>把三个动作分开检验。</strong>
+        只留两个方向，可能丢掉条纹。换一套坐标，换回去应该得到同一张图。给某些误差更高的权重，则可能改变最佳近似。
+        下次有人建议“换一把尺子”，先说清想改哪一步，再拿两种输入验证。
         <br />
-        <strong>下一幕悬念：</strong>如果一个矩阵有 1000 万行，难道每次都硬算它的特征向量吗？不用！<strong>对称性会直接把答案白送给你。</strong>
+        <strong>下一步去 U04。</strong>如果把一排采样循环平移一格，哪些方向只会乘上一个数？从这里可以找到傅里叶基。
       </div>
 
       {b05 && (

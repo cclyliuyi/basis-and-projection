@@ -47,7 +47,7 @@ export const SamplingGratingLab: React.FC = () => {
     drawGridAndAxes(ctx1, r1, mx1, my1, {
       xTicks: [{ value: 0, label: '0' }, { value: 4, label: '4' }, { value: 8, label: '8' }],
       yTicks: [{ value: -1, label: '-1' }, { value: 0, label: '0' }, { value: 1, label: '1' }],
-      yLabel: isAliased ? `混叠！${f0.toFixed(2)}fs 伪装成 ${fAlias.toFixed(2)}fs` : `安全采样：f₀=${f0.toFixed(2)}fs ≤ 0.5fs`,
+      yLabel: isAliased ? `混叠 · ${f0.toFixed(2)}fs 与 ${fAlias.toFixed(2)}fs` : f0 === .5 ? '临界 · 初相可能丢失' : `带内单音 · f₀=${f0.toFixed(2)}fs`,
     });
     const ts = Array.from({ length: 240 }, (_, i) => (8 * i) / 239);
     drawCurve(ctx1, ts, ts.map((t) => Math.cos(2 * Math.PI * f0 * t)), mx1, my1, COLORS.signal, { lineWidth: 1.7, alpha: 0.65 });
@@ -162,17 +162,19 @@ export const SamplingGratingLab: React.FC = () => {
           <canvas ref={sincRef} style={{ cursor: 'crosshair' }} onMouseMove={probeSample} />
         </div>
 
-        <div className={`live-narrator-bar${isAliased || grating ? ' warn' : ''}`}>
+        <div className={`live-narrator-bar${f0 >= .5 || grating ? ' warn' : ''}`}>
           <strong>实时解说（时空同一条公式）：</strong>
           {isAliased ? (
             <>
               时间端<strong>混叠 ⚠</strong>：<code>f₀ = {f0.toFixed(2)} fₛ &gt; 0.5 fₛ</code>，
               采样点把高频真信号伪装成了 <code>{fAlias.toFixed(2)} fₛ</code> 的假低频！
             </>
+          ) : f0 === .5 ? (
+            <>时间端在临界点。余弦留下交替的 ±1，同频正弦却每次都读到 0。无法保证恢复任意初相。</>
           ) : (
             <>
-              时间端<strong>安全 ✓</strong>：<code>f₀ = {f0.toFixed(2)} fₛ ≤ 0.5 fₛ</code>，
-              采样点足以唯一还原连续波形。
+              时间端的 <code>f₀ = {f0.toFixed(2)} fₛ &lt; 0.5 fₛ</code>。
+              若已知只含这个频带内的单音，可以排除带外替身。
             </>
           )}{' '}
           {grating ? (

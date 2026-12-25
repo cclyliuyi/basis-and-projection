@@ -402,6 +402,11 @@ export function projectOntoBasis(
   };
 }
 
+/** 顺序为常数、cos x、sin x、cos 2x、sin 2x……；非零方波项下标为 2、6、10…… */
+export function squareHarmonicCount(N: number): number {
+  return Math.floor((Math.max(0, Math.round(N)) + 1) / 4);
+}
+
 /** 计算方波在前 N 项傅里叶基下的 Gibbs 过冲（相对跳变高度 2.0 的百分比） */
 export function measureGibbsOvershoot(N: number): {
   maxVal: number;
@@ -409,28 +414,10 @@ export function measureGibbsOvershoot(N: number): {
   overshootPct: number;
   peakX: number;
 } {
-  const count = Math.max(1, Math.round(N));
-  const maxHarmonic = Math.floor(count / 2); // 仅 sin(kx) 项对奇方波非零，k=1,3,5,...
-  const evalSum = (x: number) => {
-    let s = 0;
-    for (let k = 1; k <= maxHarmonic; k += 2) {
-      s += (4 / (Math.PI * k)) * Math.sin(k * x);
-    }
-    return s;
-  };
-  let maxVal = -Infinity;
-  let peakX = 0;
-  // 密集采样靠近跳变点 x=0^+ 的第一峰区间
-  const fineSteps = 1200;
-  const fineEnd = Math.min(Math.PI / 2, Math.max(0.25, (4 * Math.PI) / Math.max(count, 1)));
-  for (let i = 1; i <= fineSteps; i++) {
-    const x = (fineEnd * i) / fineSteps;
-    const v = evalSum(x);
-    if (v > maxVal) {
-      maxVal = v;
-      peakX = x;
-    }
-  }
+  const terms = squareHarmonicCount(N);
+  // m 个奇次正弦的部分和导数为 2 sin(2mx)/(π sin x)，跳变右侧的首峰可直接求出。
+  const peakX = terms ? Math.PI / (2 * terms) : 0;
+  const maxVal = squareFourierPartialSum(peakX, N);
   const overshootAmp = Math.max(0, maxVal - 1);
   return {
     maxVal,
@@ -442,7 +429,7 @@ export function measureGibbsOvershoot(N: number): {
 
 /** 评估方波在前 N 项傅里叶基下的解析部分和（用于高频快速绘制） */
 export function squareFourierPartialSum(x: number, N: number): number {
-  const maxHarmonic = Math.floor(Math.max(1, Math.round(N)) / 2);
+  const maxHarmonic = 2 * squareHarmonicCount(N) - 1;
   let s = 0;
   for (let k = 1; k <= maxHarmonic; k += 2) {
     s += (4 / (Math.PI * k)) * Math.sin(k * x);

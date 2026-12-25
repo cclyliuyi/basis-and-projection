@@ -2,6 +2,12 @@ import { jacobiEigenSymmetric } from './common';
 
 export const C_LIGHT = 299792458.0;
 
+/** 理想均匀波导，只看一个横向模式。z 以 1/k_c 为单位，取向前波的一帧实部。 */
+export function axialField(ratio: number, z: number) {
+  const b2 = ratio * ratio - 1;
+  return b2 > 0 ? Math.cos(z * Math.sqrt(b2)) : Math.exp(-z * Math.sqrt(-b2));
+}
+
 /** 一维 Dirichlet 弦/势阱的离散本征值 λ_n = (nπ/L)² */
 export function slabEigen(L: number, count: number): number[] {
   return Array.from({ length: count }, (_, i) => {

@@ -31,8 +31,8 @@ export const NonNormalFailureLab: React.FC = () => {
       xTicks: [{ value: 0, label: '0' }, { value: 11, label: '11 s' }, { value: 22, label: '22 s' }],
       yTicks: [{ value: 0, label: '0' }, { value: 1, label: '1' }, { value: Math.round(ymax), label: `${Math.round(ymax)}` }],
       yLabel: limitCycle
-        ? '加入 tanh 非线性限幅（红虚=线性暴涨，绿=被限幅器压住）'
-        : `非正规矩阵能量 ‖x(t)‖（特征值全是稳定 −0.2，却先飙到 ${nn.peakNorm.toFixed(1)}×！）`,
+        ? '红虚线为原长度，绿色为限幅显示'
+        : `状态长度 ‖x(t)‖ · 采样峰值 ${nn.peakNorm.toFixed(2)} 倍`,
     });
     drawCurve(ctx, nn.ts, nn.norms, mx, my, COLORS.error, { lineWidth: 2.0, dashed: limitCycle });
     if (limitCycle) {
@@ -45,10 +45,10 @@ export const NonNormalFailureLab: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge" style={{ background: COLORS.error }}>失效实验室</span>
-          <h4 className="lab-title">特征值全在左半平面，还是出事了？（非正规瞬态暴涨 &amp; 非线性限幅）</h4>
+          <h4 className="lab-title">特征值都为 −0.2，长度在中途能放大多少？</h4>
         </div>
         <button type="button" className={`lab-btn ${limitCycle ? 'success-active' : ''}`} onClick={() => setLimitCycle((v) => !v)}>
-          {limitCycle ? '已开启 tanh 限幅保护' : '模拟真实电路饱和限幅'}
+          {limitCycle ? '关闭 tanh 显示限幅' : '加入 tanh 显示限幅'}
         </button>
       </div>
       <div className="lab-body" ref={wrapRef}>
@@ -60,7 +60,7 @@ export const NonNormalFailureLab: React.FC = () => {
         </div>
         <div className="canvas-frame"><canvas ref={canvasRef} /></div>
         <div className="status-banner warn">
-          <strong>失效红灯：</strong>矩阵 <MathTex tex="\boldsymbol{A}=\begin{bmatrix}-0.2&amp;b\\0&amp;-0.2\end{bmatrix}" /> 两个特征值稳稳躺在左半平面，但因为特征向量近乎平行（亏损），能量会先猛飙十几倍再慢慢掉头！而在真实振荡器/AI 中，非线性饱和（<code>tanh</code> / 限幅）会把失控的指数增长压成稳态极限环。
+          矩阵 <MathTex tex="A=\begin{bmatrix}-0.2&amp;b\\0&amp;-0.2\end{bmatrix}" /> 的两个特征值相同。b 非零时只有一条独立特征方向。图上量的是状态长度，若把长度平方定义为能量，峰值约为初始能量的 <b>{(nn.peakNorm ** 2).toFixed(2)}</b> 倍。绿色曲线只对读数作 tanh 限幅，状态仍按原方程演化。
         </div>
       </div>
     </div>

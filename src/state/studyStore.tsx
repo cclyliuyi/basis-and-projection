@@ -1,54 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { isChapterId } from '../data/curriculum';
 import { BASIS_CARDS } from '../data/basisCards';
+import { emptyProgress, restoreProgress, type DiscoveryProgress } from './discoveryProgress';
 
-export type ViewMode = 'reader' | 'cards' | 'playbook' | 'graph' | 'theater' | 'ai-lab';
-
-export interface ParsedRoute {
-  mode: ViewMode;
-  chapterId: string;
-  anchorId: string | null;
-}
-
-const VALID_MODES: ViewMode[] = ['reader', 'cards', 'playbook', 'graph', 'theater', 'ai-lab'];
-const VALID_CHAPTERS = new Set([
-  'U00',
-  ...Array.from({ length: 20 }, (_, i) => `U${String(i + 1).padStart(2, '0')}`),
-]);
-
-/** 解析 GitHub Pages 友好的 URL Hash 深链接，例如 #/U07/u07-atom-radiation 或 #/ai-lab */
-export function parseHashRoute(rawHash: string): ParsedRoute {
-  const cleaned = rawHash.replace(/^#\/?/, '').trim();
-  if (!cleaned) {
-    return { mode: 'reader', chapterId: 'U00', anchorId: null };
-  }
-  const parts = cleaned.split('/').filter(Boolean);
-  const first = parts[0] ?? '';
-
-  if (first === 'mode' && parts[1] && (VALID_MODES as string[]).includes(parts[1])) {
-    return { mode: parts[1] as ViewMode, chapterId: 'U00', anchorId: null };
-  }
-  if ((VALID_MODES as string[]).includes(first) && first !== 'reader') {
-    return { mode: first as ViewMode, chapterId: 'U00', anchorId: null };
-  }
-  const upper = first.toUpperCase();
-  if (VALID_CHAPTERS.has(upper)) {
-    const anchor = parts[1] ? decodeURIComponent(parts[1]) : null;
-    return { mode: 'reader', chapterId: upper, anchorId: anchor };
-  }
-  return { mode: 'reader', chapterId: 'U00', anchorId: null };
-}
-
-/** 生成可分享、刷新不丢位置的 Hash 路由 */
-export function formatHashRoute(mode: ViewMode, chapterId: string, anchorId?: string | null): string {
-  if (mode !== 'reader') {
-    return `#/${mode}`;
-  }
-  const ch = VALID_CHAPTERS.has(chapterId.toUpperCase()) ? chapterId.toUpperCase() : 'U00';
-  if (anchorId) {
-    return `#/${ch}/${encodeURIComponent(anchorId)}`;
-  }
-  return `#/${ch}`;
-}
 
 /** 根据已访问章节判断某张基函数身份证是否已被学生亲手解锁 */
 export function isBasisCardUnlocked(unlockedIn: string, visitedChapters: string[]): boolean {
@@ -67,6 +21,7 @@ export function isBasisCardUnlocked(unlockedIn: string, visitedChapters: string[
 }
 
 export interface StudyPersistedState {
+  discovery: DiscoveryProgress;
   visitedChapters: string[];
   contrastTasksDone: Record<string, boolean[]>;
   predictBets: Record<string, number>;
@@ -85,7 +40,8 @@ export interface StudyPersistedState {
 const STORAGE_KEY = 'bp_textbook_study_v1';
 
 const DEFAULT_STATE: StudyPersistedState = {
-  visitedChapters: ['U00', 'U01'],
+  visitedChapters: [],
+  discovery: emptyProgress,
   contrastTasksDone: {},
   predictBets: {},
   clinicChoices: {},
@@ -98,8 +54,9 @@ function loadInitialState(): StudyPersistedState {
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw) as Partial<StudyPersistedState>;
     return {
+      discovery: restoreProgress(parsed.discovery),
       visitedChapters: Array.isArray(parsed.visitedChapters) && parsed.visitedChapters.length > 0
-        ? Array.from(new Set(['U00', ...parsed.visitedChapters]))
+        ? Array.from(new Set(parsed.visitedChapters))
         : DEFAULT_STATE.visitedChapters,
       contrastTasksDone: parsed.contrastTasksDone ?? {},
       predictBets: parsed.predictBets ?? {},
@@ -114,6 +71,7 @@ function loadInitialState(): StudyPersistedState {
 
 interface StudyContextValue {
   state: StudyPersistedState;
+  updateDiscovery: (change: Partial<DiscoveryProgress>) => void;
   markChapterVisited: (chapterId: string) => void;
   toggleContrastTask: (chapterId: string, idx: number) => void;
   recordPredictBet: (chapterId: string, optionIdx: number) => void;
@@ -139,9 +97,13 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [state]);
 
+  const updateDiscovery = useCallback((change: Partial<DiscoveryProgress>) => {
+    setState(prev => ({ ...prev, discovery: { ...prev.discovery, ...change } }));
+  }, []);
+
   const markChapterVisited = useCallback((chapterId: string) => {
     const up = chapterId.toUpperCase();
-    if (!VALID_CHAPTERS.has(up)) return;
+    if (!isChapterId(up)) return;
     setState((prev) => {
       if (prev.visitedChapters.includes(up)) return prev;
       return { ...prev, visitedChapters: [...prev.visitedChapters, up] };
@@ -203,6 +165,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const value = useMemo<StudyContextValue>(
     () => ({
       state,
+      updateDiscovery,
       markChapterVisited,
       toggleContrastTask,
       recordPredictBet,
@@ -215,6 +178,7 @@ export const StudyProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }),
     [
       state,
+      updateDiscovery,
       markChapterVisited,
       toggleContrastTask,
       recordPredictBet,

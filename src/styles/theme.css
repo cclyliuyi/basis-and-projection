@@ -723,6 +723,29 @@ button, select, input {
   letter-spacing: 0.03em;
 }
 
+.guide-nav-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 7px 9px;
+  margin: 1px 0 4px;
+  gap: 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #c5dcd3;
+  background: #edf5f0;
+  color: #08675d;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  text-align: left;
+}
+.guide-nav-item span { font-size: 12px; border-left: 1px solid #b3cfc6; padding-left: 8px; }
+.guide-nav-item svg:last-child { margin-left: auto; }
+.guide-nav-item:hover { border-color: #559b8c; background: #e1f0e9; }
+.guide-nav-item.active { background: #086b62; border-color: #086b62; color: #fff; }
+.guide-nav-item.active span { border-color: #ffffff70; }
+.sidebar-scroll button:focus-visible { outline: 2px solid var(--math-signal); outline-offset: 1px; }
+
 .chapter-nav-item {
   width: 100%;
   display: flex;
@@ -783,9 +806,8 @@ button, select, input {
 
 .nav-title {
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .nav-pill {
@@ -849,6 +871,41 @@ button, select, input {
   max-width: var(--lab-w);
   margin: 0 auto;
 }
+
+.advanced-banner, .act1-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 24px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.advanced-banner .lab-btn, .act1-return .lab-btn { min-height: 42px; }
+.chapter-nav-item.capstone-nav-item.active {
+  background: #e9e7ff;
+  border-style: solid;
+  border-color: #8b83eb;
+  color: #33278d;
+}
+.u20-workbench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.u20-workbench > .lab-card { width: 100%; }
+.u20-workbench .lab-body :is(select, input) { min-width: 0; max-width: 100%; }
+.case-prediction { display: grid; gap: 8px; font-weight: 600; }
+.case-prediction textarea {
+  width: 100%;
+  padding: 12px;
+  color: inherit;
+  font: 16px/1.65 var(--font-sans);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  resize: vertical;
+}
+.case-example summary { cursor: pointer; padding: 10px 0; color: var(--math-signal); font-weight: 600; }
+.main-area [id] { scroll-margin-top: 18px; }
 
 .prose {
   max-width: var(--reading-w);
@@ -1226,6 +1283,13 @@ button, select, input {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+}
+
+.lab-caption {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 9px 0 0;
 }
 
 .pipeline-step-tag {
@@ -1745,17 +1809,27 @@ input[type="range"].styled-range::-webkit-slider-thumb {
 @media (max-width: 960px) {
   .sidebar {
     transform: translateX(-100%);
+    visibility: hidden;
+    overscroll-behavior: contain;
   }
   .sidebar.open {
+    visibility: visible;
     transform: translateX(0);
     box-shadow: var(--shadow-lg);
   }
+  .sidebar-brand { padding: 12px 15px 10px; }
+  .sidebar-brand .brand-eyebrow, .sidebar-brand .brand-sub { display: none; }
+  .sidebar-modes { padding: 8px 10px; gap: 3px; }
+  .sidebar-scroll { overscroll-behavior: contain; }
+  .sidebar-scroll .chapter-nav-item, .guide-nav-item { min-height: 40px; }
   .sidebar-backdrop.open {
     display: block;
   }
   .mobile-topbar {
     display: flex;
   }
+  .main-area [id] { scroll-margin-top: 72px; }
+  .mobile-topbar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .main-area {
     margin-left: 0;
     padding: 24px 16px 72px;
@@ -1766,6 +1840,17 @@ input[type="range"].styled-range::-webkit-slider-thumb {
   .ladder-answer {
     padding-left: 16px;
   }
+}
+
+/* 横屏时工具和目录共用滚动区，避免上方工具占满整屏。 */
+@media (max-height: 590px) {
+  .sidebar { display: block; overflow-y: auto; overscroll-behavior: contain; }
+  .sidebar-brand { position: sticky; top: 0; z-index: 1; background: var(--bg-sidebar); }
+  .sidebar-brand .brand-eyebrow, .sidebar-brand .brand-sub { display: none; }
+  .sidebar-scroll { overflow: visible; }
+}
+@media (max-height: 590px) and (max-width: 960px) {
+  .sidebar-brand .sidebar-quick-actions { display: none; }
 }
 
 /* ================= 第〇章 · 序言与全书导论 ================= */
@@ -2231,6 +2316,7 @@ input[type="range"].styled-range::-webkit-slider-thumb {
 
 .search-modal-input {
   flex: 1;
+  min-width: 0;
   border: none;
   outline: none;
   font-size: 15px;
@@ -2246,6 +2332,15 @@ input[type="range"].styled-range::-webkit-slider-thumb {
   padding: 8px 16px;
   background: var(--bg-subtle);
   border-bottom: 1px solid var(--border);
+}
+
+@media (max-height: 540px), (max-width: 540px) {
+  .search-modal-panel .search-quick-tags { max-height: 92px; overflow-y: auto; }
+  .search-modal-panel .search-modal-input { font-size: 16px; }
+  .search-modal-panel .search-modal-footer { display: none; }
+}
+@media (max-height: 540px) {
+  .search-modal-panel .search-quick-tags { max-height: 45px; }
 }
 
 .search-tag-pill {

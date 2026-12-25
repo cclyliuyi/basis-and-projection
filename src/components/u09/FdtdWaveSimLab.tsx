@@ -48,11 +48,13 @@ export const FdtdWaveSimLab: React.FC = () => {
     });
   }, [S]);
 
+  const stopped = state.maxAmp > 40;
   useEffect(() => {
+    if (stopped) { setPlaying(false); return; }
     if (!playing) return;
     const t = window.setInterval(() => advance(2), 50);
     return () => window.clearInterval(t);
-  }, [playing, advance]);
+  }, [playing, advance, stopped]);
 
   const diverged = state.maxAmp > 2.2;
 
@@ -67,9 +69,7 @@ export const FdtdWaveSimLab: React.FC = () => {
     drawGridAndAxes(ctx, r, mx, my, {
       xTicks: [{ value: 0, label: '0' }, { value: 40, label: '40' }, { value: 79, label: '79' }],
       yTicks: [{ value: -1, label: '-1' }, { value: 0, label: '0' }, { value: 1, label: '1' }],
-      yLabel: diverged
-        ? `第 ${state.step} 步：波包炸成锯齿！（S=${S.toFixed(2)} > 1，特征值越出单位圆）`
-        : `第 ${state.step} 步：稳定传播中（S=${S.toFixed(2)} ≤ 1，最大幅值 ${state.maxAmp.toFixed(2)}）`,
+      yLabel: `第 ${state.step} 步 · S=${S.toFixed(2)} · 历史峰值 ${state.maxAmp.toFixed(2)}`,
     });
     const clipped = state.curr.map((v) => Math.max(-1.76, Math.min(1.76, Number.isFinite(v) ? v : 0)));
     ctx.save();
@@ -85,13 +85,13 @@ export const FdtdWaveSimLab: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge">可播放仿真</span>
-          <h4 className="lab-title">1D FDTD 波动推进实况：把 S 拉到 1.06，亲眼看锯齿爆炸！</h4>
+          <h4 className="lab-title">同一段波包，只改计算步长，为什么会冒出越来越高的锯齿？</h4>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <button type="button" className="lab-btn primary" onClick={() => setPlaying((p) => !p)}>
+          <button type="button" disabled={stopped} className="lab-btn primary" onClick={() => setPlaying((p) => !p)}>
             {playing ? <><Pause size={13} /> 暂停</> : <><Play size={13} /> 播放波包</>}
           </button>
-          <button type="button" className="lab-btn" onClick={() => advance(5)}><StepForward size={13} /> +5 步</button>
+          <button type="button" disabled={stopped} className="lab-btn" onClick={() => { setPlaying(false); advance(5); }}><StepForward size={13} /> +5 步</button>
           <button type="button" className="lab-btn" onClick={() => { setPlaying(false); setState(initWave()); }}><RotateCcw size={13} /> 重置</button>
         </div>
       </div>
@@ -100,7 +100,7 @@ export const FdtdWaveSimLab: React.FC = () => {
         <div className="lab-controls">
           <div className="seg-group">
             <button type="button" className="seg-btn" onClick={() => { setS(0.9); setState(initWave()); setPlaying(true); }}>稳定 S=0.90</button>
-            <button type="button" className="seg-btn" onClick={() => { setS(1.06); setState(initWave()); setPlaying(true); }}>爆炸 S=1.06</button>
+            <button type="button" className="seg-btn" onClick={() => { setS(1.06); setState(initWave()); setPlaying(true); }}>越界 S=1.06</button>
           </div>
           <div className="slider-control" style={{ minWidth: 240 }}>
             <div className="slider-label"><span>Courant 数 S = cΔt / Δx</span><span className="slider-value">{S.toFixed(2)}</span></div>
@@ -108,6 +108,12 @@ export const FdtdWaveSimLab: React.FC = () => {
           </div>
         </div>
         <div className="canvas-frame"><canvas ref={canvasRef} /></div>
+        <div className={`status-banner ${S > 1 ? 'warn' : 'info'}`}>
+          {S > 1 ? '步长超过这里的一维 CFL 上限。高频误差会被数值更新放大，初期可能还不显眼。' :
+            '当前满足一维 CFL 步长条件。观察波包到达固定端后的反射，比较 S = 1 和 0.90。'}
+          {stopped && ' 历史峰值已超过 40，已暂停。可重置或改步长再试。'}
+          {' '}图上仅显示 ±1.76 内的振幅。判断数值失稳前，保持同一个初态，用更小步长做对照。
+        </div>
       </div>
     </div>
   );

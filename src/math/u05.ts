@@ -24,6 +24,17 @@ export function buildCirculantMatrix(h: readonly number[], N: number): number[][
   return M;
 }
 
+/** 去前缀后本块各输入对本块输出的贡献。超出前缀的项来自上一块，要在数据流中另算。 */
+export function prefixMatrix(h: readonly number[], size: number, prefix: number) {
+  return Array.from({ length: size }, (_, n) => {
+    const row = Array<number>(size).fill(0);
+    h.forEach((weight, lag) => {
+      if (n - lag >= -prefix) row[((n - lag) % size + size) % size] += weight;
+    });
+    return row;
+  });
+}
+
 /** 计算酉 DFT 变换后的频域等效矩阵 H_freq = F H F^H（返回每个元素的模值） */
 export function dftSimilarityMag(H: readonly (readonly number[])[], cfoBins = 0): number[][] {
   const N = H.length;
@@ -124,7 +135,8 @@ export function simulateOfdmLink(
   const H = dft(hPad);
 
   // 单抽头均衡（每个子载波只除一个复数！）
-  const rxEq = rxFreq.map((y, k) => cDiv(y, { re: H[k].re + 1e-6, im: H[k].im }));
+  // 频谱零点处不能相除，用零占位，EVM 会保留该项的完整误差。
+  const rxEq = rxFreq.map((y, k) => cAbs(H[k]) < 1e-10 ? { re: 0, im: 0 } : cDiv(y, H[k]));
 
   let errSq = 0;
   let refSq = 0;

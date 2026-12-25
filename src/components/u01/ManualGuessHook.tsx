@@ -187,7 +187,7 @@ export const ManualGuessHook: React.FC = () => {
                   {coeffs[idx].toFixed(3)}
                   {solvedOnce && (
                     <span style={{ color: COLORS.proj, marginLeft: 6, fontSize: 11 }}>
-                      (最优 4/{k}π≈{OPTIMAL_SQUARE_COEFFS[idx].toFixed(3)})
+                      (最优 4/({k}π)≈{OPTIMAL_SQUARE_COEFFS[idx].toFixed(3)})
                     </span>
                   )}
                 </span>
@@ -210,9 +210,8 @@ export const ManualGuessHook: React.FC = () => {
 
         {solvedOnce && (
           <div className="status-banner ok">
-            <strong>奇妙的事实：</strong>这 4 个最优系数并不需要联合调参或搜索——只要分别把方波和每个{' '}
-            <MathTex tex="\sin(kx)" /> 单独相乘再积分，互相之间完全零干扰，一步就锁死理论下限{' '}
-            <strong>{optErr.toFixed(4)}</strong>。下面我们推导为什么。
+            <strong>核对算法。</strong>把方波和每个 <MathTex tex="\sin(kx)" /> 相乘再积分，还要除以它量自己的结果 <MathTex tex="\pi" />。
+            四个模板两两正交，可以分别算出系数。四项合成的最小误差是 <strong>{optErr.toFixed(4)}</strong>。
           </div>
         )}
       </div>

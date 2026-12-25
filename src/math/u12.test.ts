@@ -32,6 +32,20 @@ describe('U12 数值方法即选基数值核', () => {
     expect(rms(24)).toBeLessThan(rms(6));
   });
 
+  it('全局勒让德气泡基在奇偶不同或次数相隔超过四时抵消，不能由重叠断言耦合', () => {
+    const n = 14;
+    const { A, coeffs } = galerkinSolve1D('legendre', n, 1);
+    expect(A[0][0]).toBeCloseTo(1 / 3 - 1 / 30, 12);
+    expect(Math.abs(A[1][3])).toBeGreaterThan(.01);
+    expect(Math.abs(A[0][4])).toBeGreaterThan(1e-5);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      if ((i + j) % 2 || Math.abs(i - j) > 4) expect(Math.abs(A[i][j])).toBeLessThan(1e-12);
+    }
+    const xs = Array.from({ length: 41 }, (_, i) => i / 40);
+    const u = galerkinReconstruct('legendre', n, coeffs, xs);
+    expect(Math.max(...u.map((v, i) => Math.abs(v - galerkinExactSolution(xs[i]))))).toBeLessThan(1e-5);
+  });
+
   it('FDTD 魔幻步长 S=1 无色散，S<1 且 PPW 越小时色散越重', () => {
     expect(fdtd1DDispersionRatio(1.0, 5)).toBeCloseTo(1.0, 9);
     expect(Math.abs(fdtd1DDispersionRatio(0.5, 3) - 1)).toBeGreaterThan(

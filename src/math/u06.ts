@@ -1,4 +1,4 @@
-import { cAbs, dft, unitaryDft } from './common';
+import { cScale, dft, unitaryDft, type Complex } from './common';
 
 /** 奇偶正交分解：f_e(x) = (f(x)+f(-x))/2, f_o(x) = (f(x)-f(-x))/2 */
 export function evenOddDecompose(seq: readonly number[]): {
@@ -54,7 +54,60 @@ export function idct1D(X: readonly number[]): number[] {
   return out;
 }
 
-/** 对比周期延拓（DFT）与镜像偶延拓（DCT）的截断压缩能量集中度 */
+// 实信号的酉频谱。每对 k、−k 对应归一化的 cos、sin 两个实方向。
+// 直流和自共轭的格点只有一个实方向。二维时同时取两个下标的相反数。
+function pairs(rows: number, cols: number) {
+  const indices: [number, number][] = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c;
+    const j = ((rows - r) % rows) * cols + (cols - c) % cols;
+    if (i <= j) indices.push([i, j]);
+  }
+  return indices;
+}
+
+function packReal(spectrum: Complex[], rows = 1) {
+  return pairs(rows, spectrum.length / rows).flatMap(([i, j]) => {
+    const { re, im } = spectrum[i];
+    return i === j ? [re] : [Math.SQRT2 * re, -Math.SQRT2 * im];
+  });
+}
+
+function unpackReal(values: readonly number[], rows = 1) {
+  const spectrum = new Array<Complex>(values.length);
+  let next = 0;
+  for (const [i, j] of pairs(rows, values.length / rows)) {
+    if (i === j) spectrum[i] = { re: values[next++], im: 0 };
+    else {
+      const re = values[next++] / Math.SQRT2;
+      const im = -values[next++] / Math.SQRT2;
+      spectrum[i] = { re, im };
+      spectrum[j] = { re, im: -im };
+    }
+  }
+  return spectrum;
+}
+
+/** 顺序为直流、cos₁、sin₁、cos₂、sin₂、…（偶数长度以交替项收尾）。 */
+export function realFourier(signal: readonly number[]) {
+  return packReal(unitaryDft(signal));
+}
+
+export function inverseRealFourier(coords: readonly number[]) {
+  return unitaryDft(unpackReal(coords), true).map(z => z.re);
+}
+
+export function largestIndices(values: readonly number[], count: number) {
+  return values.map((_, i) => i)
+    .sort((a, b) => Math.abs(values[b]) - Math.abs(values[a])).slice(0, count);
+}
+
+function keepLargest(values: number[], count: number) {
+  const keep = new Set(largestIndices(values, count));
+  return values.map((value, i) => keep.has(i) ? value : 0);
+}
+
+/** 同样多的独立实系数，不计索引开销。 */
 export function compareDftVsDct1D(
   signal: readonly number[],
   keepK: number,
@@ -69,24 +122,15 @@ export function compareDftVsDct1D(
   const N = signal.length;
   const kCount = Math.max(1, Math.min(N, Math.round(keepK)));
 
-  // DFT：按幅值保留前 kCount 项（保持共轭对称则按前 kCount/2 低频或能量最大 K 项）
-  const Xf = unitaryDft(signal);
-  const idxsF = Array.from({ length: N }, (_, i) => i).sort((a, b) => cAbs(Xf[b]) - cAbs(Xf[a]));
-  const keptF = new Set(idxsF.slice(0, kCount));
-  const XfTrunc = Xf.map((z, i) => (keptF.has(i) ? z : { re: 0, im: 0 }));
-  const dftRec = unitaryDft(XfTrunc, true).map((z) => z.re);
-
-  // DCT：按幅值保留前 kCount 项
-  const Xc = dct1D(signal);
-  const idxsC = Array.from({ length: N }, (_, i) => i).sort((a, b) => Math.abs(Xc[b]) - Math.abs(Xc[a]));
-  const keptC = new Set(idxsC.slice(0, kCount));
-  const XcTrunc = Xc.map((v, i) => (keptC.has(i) ? v : 0));
+  const XfTrunc = keepLargest(realFourier(signal), kCount);
+  const dftRec = inverseRealFourier(XfTrunc);
+  const XcTrunc = keepLargest(dct1D(signal), kCount);
   const dctRec = idct1D(XcTrunc);
 
   const rmse = (rec: number[]) =>
     Math.sqrt(rec.reduce((s, v, i) => s + (v - signal[i]) * (v - signal[i]), 0) / N);
   const totalE = Math.max(1e-12, signal.reduce((s, v) => s + v * v, 0));
-  const eF = XfTrunc.reduce((s, z) => s + z.re * z.re + z.im * z.im, 0);
+  const eF = XfTrunc.reduce((s, v) => s + v * v, 0);
   const eC = XcTrunc.reduce((s, v) => s + v * v, 0);
 
   return {
@@ -153,23 +197,11 @@ export function compressPatch2D(
   const N = patch.length;
   const K = Math.max(1, Math.min(N * N, keepCount));
 
-  // DCT 截断
-  const C = dct2D(patch);
-  const flatC = C.flatMap((row, r) => row.map((v, c) => ({ r, c, mag: Math.abs(v) })));
-  flatC.sort((a, b) => b.mag - a.mag);
-  const keepC = new Set(flatC.slice(0, K).map((it) => `${it.r},${it.c}`));
-  const Ctrunc = C.map((row, r) => row.map((v, c) => (keepC.has(`${r},${c}`) ? v : 0)));
-  const dctRec = idct2D(Ctrunc);
-
-  // DFT 截断
-  const F = dft2D(patch);
-  const flatF = F.flatMap((row, r) => row.map((z, c) => ({ r, c, mag: cAbs(z) })));
-  flatF.sort((a, b) => b.mag - a.mag);
-  const keepF = new Set(flatF.slice(0, K).map((it) => `${it.r},${it.c}`));
-  const Ftrunc = F.map((row, r) =>
-    row.map((z, c) => (keepF.has(`${r},${c}`) ? z : { re: 0, im: 0 })),
-  );
-  const dftRec = idft2D(Ftrunc);
+  const square = <T>(flat: T[]) => patch.map((_, r) => flat.slice(r * N, (r + 1) * N));
+  const dctRec = idct2D(square(keepLargest(dct2D(patch).flat(), K)));
+  const f = packReal(dft2D(patch).flat().map(z => cScale(z, 1 / N)), N);
+  const restored = unpackReal(keepLargest(f, K), N).map(z => cScale(z, N));
+  const dftRec = idft2D(square(restored));
 
   const rmse = (rec: number[][]) => {
     let s = 0;

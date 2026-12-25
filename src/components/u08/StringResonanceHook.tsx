@@ -24,15 +24,16 @@ export const StringResonanceHook: React.FC = () => {
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      setTimePhase((t) => (t + dt * 3.8) % (Math.PI * 2));
+      setTimePhase((t) => (t + dt * k * .55) % (Math.PI * 2));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, k]);
 
   const nRatio = (k * L) / Math.PI;
-  const isResonant = Math.abs(nRatio - Math.round(nRatio)) < 0.06 && nRatio >= 0.5;
+  const isResonant = Math.abs(nRatio - Math.round(nRatio)) < 1e-9 && nRatio >= 0.5;
+  const kMax = 16;
   const eigVals = useMemo(() => slabEigen(L, 20), [L]);
 
   const handleSpecClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -41,13 +42,13 @@ export const StringResonanceHook: React.FC = () => {
     const rect = c.getBoundingClientRect();
     const plotL = 42;
     const plotR = rect.width - 16;
-    const kClick = ((e.clientX - rect.left - plotL) / Math.max(1, plotR - plotL)) * 14;
+    const kClick = ((e.clientX - rect.left - plotL) / Math.max(1, plotR - plotL)) * kMax;
     // 吸着到最近允许的本征波数 k_n
     let best = Math.PI / L;
     let bestDist = Infinity;
     for (const lam of eigVals) {
       const kn = Math.sqrt(lam);
-      if (kn > 14) break;
+      if (kn > kMax) break;
       const d = Math.abs(kn - kClick);
       if (d < bestDist) { bestDist = d; best = kn; }
     }
@@ -69,9 +70,9 @@ export const StringResonanceHook: React.FC = () => {
     drawGridAndAxes(ctx1, r1, mx1, my1, {
       xTicks: [{ value: 0, label: '左墙 0' }, { value: L, label: `右墙 ${L.toFixed(1)}` }],
       yTicks: [{ value: -1, label: '-1' }, { value: 0, label: '0' }, { value: 1, label: '1' }],
-      yLabel: isResonant ? `kL/π = ${nRatio.toFixed(2)}（驻波合拍！）` : `kL/π = ${nRatio.toFixed(2)}（撞墙不为 0，抵消）`,
+      yLabel: `kL/π = ${nRatio.toFixed(3)} · ${isResonant ? '固定端通过' : '右端不满足约束'}`,
     });
-    const osc = playing ? Math.cos(timePhase) : 1;
+    const osc = Math.cos(timePhase);
     const xs: number[] = [];
     const env: number[] = [];
     const ys: number[] = [];
@@ -92,7 +93,6 @@ export const StringResonanceHook: React.FC = () => {
     // 右图：可点击吸附的离散本征谱线
     const ctx2 = setupHiDPICanvas(c2, wHalf, h);
     const r2 = makeRect(wHalf, h, { l: 42, r: 16, t: 28, b: 26 });
-    const kMax = 14;
     const mx2 = linearScale([0, kMax], [r2.left, r2.right]);
     const my2 = linearScale([0, 1.15], [r2.bottom, r2.top]);
     if (activeToken === 'kn') {
@@ -100,15 +100,15 @@ export const StringResonanceHook: React.FC = () => {
       ctx2.fillRect(r2.left, r2.top, r2.width, r2.height);
     }
     drawGridAndAxes(ctx2, r2, mx2, my2, {
-      xTicks: [{ value: 0, label: '0' }, { value: 7, label: '7' }, { value: 14, label: '14' }],
+      xTicks: [{ value: 0, label: '0' }, { value: 8, label: '8' }, { value: 16, label: '16' }],
       yTicks: [],
-      yLabel: `点击任意橙线吸附共振 kₙ（墙距 L=${L.toFixed(1)}）`,
+      yLabel: `点击谱线选波数 kₙ · L=${L.toFixed(1)}`,
     });
     for (const lam of eigVals) {
       const kn = Math.sqrt(lam);
       if (kn > kMax) break;
       const px = mx2(kn);
-      const near = Math.abs(kn - k) < 0.16;
+      const near = Math.abs(kn - k) < 1e-9;
       ctx2.strokeStyle = near ? COLORS.proj : COLORS.basis;
       ctx2.lineWidth = near ? 3.5 : 2.3;
       ctx2.beginPath();
@@ -130,7 +130,7 @@ export const StringResonanceHook: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge">动态驻波</span>
-          <h4 className="lab-title">拨动吉他弦：点击谱线吸附泛音，拉开两堵墙看离散→连续</h4>
+          <h4 className="lab-title">试一条弦形，点谱线核对允许的驻波</h4>
         </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <button type="button" className="lab-btn primary" onClick={() => setPlaying((p) => !p)}>
@@ -153,15 +153,15 @@ export const StringResonanceHook: React.FC = () => {
             type="button"
             className="lab-btn"
             style={{ padding: '4px 10px', fontSize: 12 }}
-            onClick={() => setK(Math.min(13.5, Math.max(0.75, (2.35 * Math.PI) / L)))}
+            onClick={() => setK(2.35 * Math.PI / L)}
           >
-            非整数倍自毁
+            试 2.35 段半波
           </button>
           <button
             type="button"
             className="lab-btn"
             style={{ padding: '4px 10px', fontSize: 12 }}
-            onClick={() => setK(Math.min(13.5, Math.max(0.75, Math.PI / L)))}
+            onClick={() => setK(Math.PI / L)}
           >
             n=1 基音
           </button>
@@ -169,7 +169,7 @@ export const StringResonanceHook: React.FC = () => {
             type="button"
             className="lab-btn"
             style={{ padding: '4px 10px', fontSize: 12 }}
-            onClick={() => setK(Math.min(13.5, Math.max(0.75, (3 * Math.PI) / L)))}
+            onClick={() => setK(3 * Math.PI / L)}
           >
             n=3 泛音
           </button>
@@ -179,18 +179,22 @@ export const StringResonanceHook: React.FC = () => {
             style={{ padding: '4px 10px', fontSize: 12 }}
             onClick={() => setL(3.6)}
           >
-            拉宽墙距变连续谱
+            拉开墙距看谱线变密
           </button>
         </div>
 
         <div className="lab-controls">
           <div className="slider-control" style={{ minWidth: 210 }}>
             <div className="slider-label"><span>尝试波数 k</span><span className="slider-value">{k.toFixed(2)}</span></div>
-            <input type="range" className="styled-range" min={0.75} max={13.5} step={0.05} value={k} onChange={(e) => setK(parseFloat(e.target.value))} />
+            <input type="range" aria-label="进阶试探波数" className="styled-range" min={0.75} max={kMax} step={0.01} value={k} onChange={e => {
+              const requested = Number(e.target.value);
+              const closest = Math.round(requested * L / Math.PI) * Math.PI / L;
+              setK(Math.abs(closest - requested) <= .005 ? closest : requested);
+            }} />
           </div>
           <div className="slider-control" style={{ minWidth: 220 }}>
             <div className="slider-label"><span>把两堵墙拉开 L</span><span className="slider-value">{L.toFixed(1)}</span></div>
-            <input type="range" className="styled-range" min={0.6} max={4.0} step={0.1} value={L} onChange={(e) => setL(parseFloat(e.target.value))} />
+            <input type="range" aria-label="进阶弦长" className="styled-range" min={0.6} max={4.0} step={0.1} value={L} onChange={(e) => setL(parseFloat(e.target.value))} />
           </div>
         </div>
 
@@ -202,19 +206,16 @@ export const StringResonanceHook: React.FC = () => {
         <div className={`live-narrator-bar${isResonant ? '' : ' warn'}`}>
           {isResonant ? (
             <>
-              <strong>实时解说（驻波合拍 ✓）：</strong>当前 <code>kL/π = {nRatio.toFixed(2)}</code> 刚好贴近整数{' '}
-              <strong>n = {Math.round(nRatio)}</strong>，右墙处幅值 <code>|sin(kL)| = {Math.abs(Math.sin(k * L)).toFixed(2)}</code> ≈ 0，
-              边界锁死、波峰原地共振！
+              <strong>两端都通过。</strong>当前 <code>kL/π = {Math.round(nRatio)}</code>，右端的最大位移为零。这条形状可以单独振动。
             </>
           ) : (
             <>
-              <strong>实时解说（撞墙相消 ⚠）：</strong>当前 <code>kL/π = {nRatio.toFixed(2)}</code> 不是整数，
-              右墙处仍有 <code>|sin(kL)| = {Math.abs(Math.sin(k * L)).toFixed(2)}</code> 的失配，来回反射后自我抵消——
-              点右图任意橙线或点「<strong>n=1 基音</strong>」看瞬间合拍！
+              <strong>右端不合格。</strong>当前 <code>kL/π = {nRatio.toFixed(5)}</code>，右端最大偏离为 <code>{Math.abs(Math.sin(k * L)).toPrecision(3)}</code>。
+              即使某一帧整条曲线都为零，也不能保证这一端始终不动。点选谱线或基音再试。
             </>
           )}{' '}
           当前谱线间距 <code>Δk = π/L = {(Math.PI / L).toFixed(2)}</code>
-          {L >= 3.0 ? '（两墙已拉得很宽，离散谱线正密集成连续谱——量子盒→自由空间！）' : '（直接点击右图任意橙色竖线也可吸附共振）。'}
+          。有限长度下谱线仍然分开。图中波速固定，角频率与 k 成正比，灰虚线表示试探形状。
         </div>
       </div>
     </div>

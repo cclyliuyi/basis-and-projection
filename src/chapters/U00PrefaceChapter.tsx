@@ -9,7 +9,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { MathTex } from '../components/MathTex';
-import { CHAPTERS, META_IDEAS } from '../data/curriculum';
+import { ACT_LABS, CHAPTERS, META_IDEAS, PREFACE_TITLE } from '../data/curriculum';
+import { QUESTION_GUIDES, guideHash } from '../data/questionGuides';
 import {
   COLORS,
   drawCurve,
@@ -23,7 +24,7 @@ import { useContainerWidth } from '../viz/useContainerWidth';
 export interface U00PrefaceChapterProps {
   onNavigateChapter: (id: string) => void;
   onNavigateAnchor: (chapterId: string, anchorId: string) => void;
-  onSwitchMode: (mode: 'reader' | 'cards' | 'playbook' | 'graph' | 'theater' | 'ai-lab') => void;
+  onSwitchMode: (mode: 'cards' | 'playbook' | 'graph' | 'theater' | 'ai-lab') => void;
 }
 
 type LensMode = 'time' | 'fourier' | 'wavelet' | 'sparse';
@@ -36,7 +37,6 @@ interface ActStory {
   why: string;
   logicRole: string;
   weapons: string;
-  capstone: { chapterId: string; anchorId: string; label: string };
 }
 
 const ACT_STORIES: ActStory[] = [
@@ -45,50 +45,45 @@ const ACT_STORIES: ActStory[] = [
     shortLabel: '第一幕 · U01–U03',
     title: '坐标系、测量与视角',
     question: '怎么把函数当向量？怎么一步量出最优坐标？',
-    why: '如果还靠“试凑系数”或硬记公式，信号、通信、线性代数和量子力学永远是四堆互不相关的笔记。必须先把“函数 = 向量、内积 = 测量、正交投影 = 最优解、换基 = 换视角”这四块地基打穿。',
-    logicRole: '全书的语法层（对应 M1 表示 + M2 投影）。没有这一幕，后面所有“傅里叶、SVD、特征模、注意力点积”都会像空中楼阁；有了这一幕，后面每一讲只是在回答同一个问题：换哪套坐标系更省力？',
+    why: '四格照片只留两个数时，原始细节会丢失。用哪些方向去量、怎样从读数恢复、依据哪种误差评价结果，是三件需要分开考虑的事。',
+    logicRole: '从向量和内积出发，先验证最近的重建，再比较同一个对象在不同坐标中的形状。',
     weapons: '内积投影定理、Parseval 勾股能量守恒、Gram-Schmidt 正交化、匹配滤波器（Cauchy–Schwarz）、相似/酉换基对角化',
-    capstone: { chapterId: 'U03', anchorId: 'act1-capstone', label: '第 1 幕综合实验：图像通信链路' },
   },
   {
     id: 2,
     shortLabel: '第二幕 · U04–U07',
-    title: '对称性送来的免费好基',
-    question: '有没有不用瞎猜、系统自己送上门的好基？',
-    why: '第一幕学会了“好基很重要”，但你肯定会问：宇宙里函数无穷多，去哪找那组让矩阵瞬间变对角线的神仙基？答案令人震撼——只要系统存在某种对称性，数学就会把唯一的本征基直接塞进你手里。',
-    logicRole: '由“人工选基”升级为“对称群自动指派”（对应 M3 对称 → 解耦）。这一幕沿着四种最常见对称性逐级攀升：平移 → 循环 → 镜像 → 旋转，揭开四大经典变换其实同出一源。',
-    weapons: '平移对称 → 傅里叶与相位/幅度分离；循环对称 → DFT 与 OFDM 循环前缀；镜像对称 → 奇偶分解与 JPEG DCT；旋转对称 → Bessel 与 3D 球谐 / 氢原子轨道',
-    capstone: { chapterId: 'U07', anchorId: 'act2-capstone', label: '第 2 幕综合实验：音视频与 3D' },
+    title: '对称性怎样帮我们选基',
+    question: '四格照片右移一格，原来的左右读数去哪了？',
+    why: '左右从 8 变成 0，两端却从 0 变成 8。把两项合成指针，能不能给每一种平移找到简单的乘法规则？',
+    logicRole: '亲自检验机器的线性和平移对称，再从四种闭合的走法找到傅里叶基。换成镜面、圆膜和球面，检查还需哪些条件。',
+    weapons: '平移与复指数、DFT 与循环前缀、镜像与 DCT、圆膜与球谐。综合实验检验同预算压缩、传输故障和采样混叠。',
   },
   {
     id: 3,
     shortLabel: '第三幕 · U08–U10',
-    title: '边界、谱与无对称退路',
-    question: '被关进盒子里会怎样？对称彻底没了怎么办？',
-    why: '真实世界哪有无限大又处处完美的对称体？一旦加上墙壁边界（波导/吉他弦/原子势阱），或者遇上歪七扭八的非对称矩阵（异形天线/数据点云），第二幕的“免费午餐”就到期了——必须正面面对边界条件与无对称退路。',
-    logicRole: '从理想对称走向真实系统体检（对应 M4 谱）。先把“边界 ⇒ 离散谱”讲透，再看复平面极点位置判生死（稳定/起振/爆炸），最后给出彻底没对称时的万能退路——让算子或数据自己吐出正交基（SVD/PCA/CMA）。',
-    weapons: 'Sturm–Liouville 边值离散谱、s/z 平面极点与 Q 值、非正规伪谱与 CFL 稳定边界、EVD vs SVD 三步几何分解、PCA 主轴与 MIMO/特征模',
-    capstone: { chapterId: 'U10', anchorId: 'act3-capstone', label: '第 3 幕综合实验：声场与降噪' },
+    title: '边界、演化与选基',
+    question: '给鼓面多加一道固定圈，哪些形状还能原样振动？',
+    why: '同样的旋转对称，换一条边界就会筛掉一些形状。即使能判定每个模式最终会衰减，下一拍的总读数仍可能放大。',
+    logicRole: '从固定圈走到弦的两种端点，再用两支探头算份数、追踪翻面和增长。把输入转一圈，找到最长和最短的输出，给输入、输出各配一组尺。',
+    weapons: '边值问题、驻波、极点、非正规瞬态、奇异值分解与主成分分析。综合实验检查礼堂漏听、夜景判灯和验管报告。',
   },
   {
     id: 4,
     shortLabel: '第四幕 · U11–U15',
-    title: '离散化、自由度与天花板',
-    question: '计算机只能算有限个数，物理极限在哪里？',
-    why: '前三幕都在连续数学和完美矩阵里推导，真要落到芯片、雷达、仿真软件和音频图像上，你必须面对四个逃不开的工程问题：采多少点够用？网格怎么选基？噪声下最多能看多清？时宽与带宽能不能全都要？',
-    logicRole: '从“怎么拆开看”跨入“有限预算下的工程极限”（对应 M5 自由度 + M6 守恒与权衡）。同时引入介于“全局基”与“网格局部基”之间的变焦桥梁——小波与有限群 Walsh 码，为第五幕非线性铺路。',
-    weapons: '时空同构 Nyquist 采样与栅瓣（sinc 基）、FEM/MoM/FDTD 加权余量统一骨架、DPSS 2WT 自由度台阶与 Tikhonov 正则、海森堡/模糊函数/加窗泄漏极限、小波变焦与 CDMA',
-    capstone: { chapterId: 'U15', anchorId: 'act4-capstone', label: '第 4 幕综合实验：智驾与复原' },
+    title: '采样、复原与时频取舍',
+    question: '两支话筒能分清两种振动。多出第三种，在哪里再量一次？',
+    why: '测点全对，两点之间仍可能有不同答案。把读数放大能看清细节，也会放大误差。有些变化连一个痕迹都没留下。',
+    logicRole: '从声场布点和丢失的一拍出发，区分插值、方程和补测。用两盏灯检查复原的证据，再给短响和慢变化配不同长度的尺。',
+    weapons: '采样定理与 sinc、有限元、奇异值与正则化、DPSS、时频不确定性、Haar 小波与 Walsh 码。验车后，独立审查一份灯光记录。',
   },
   {
     id: 5,
     shortLabel: '第五幕 · U16–U20',
     title: '超越线性与方法论合流',
-    question: '线性全卡住了，AI 到底和这些基是什么关系？',
-    why: '面对同心圆流形、海量高维图像、语言长程依赖和强非线性 PDE，固定线性基彻底遇到天花板。这一幕把整本教材推向智能时代：看懂核方法、神经网络、CNN/GNN/Transformer、压缩感知与 PINN/FNO 并不是推翻前四幕，而是在“基”上完成升级合流。',
-    logicRole: '从“固定线性基”跃迁到“升维核、可学习自适应基、对称架构与稀疏先验”（对应 M7 超越线性），最终在 U20 收束成可迁移到任何陌生领域的《五步解剖协议》与同构图谱总台。',
-    weapons: '升维抛物面与 RBF 核技巧、偏差–方差权衡、MLP 岭函数与傅里叶预嵌入、CNN 卷积 vs 图谱 GNN vs 注意力动态基（RoPE）、L¹ 压缩感知 / PINN / FNO、陌生领域五步盲测',
-    capstone: { chapterId: 'U20', anchorId: 'act5-capstone', label: '第 5 幕综合实验：修复打擂台' },
+    question: '只看总和会漏掉什么？什么时候换一种打分就够，什么时候非得重新量？',
+    why: '从第四幕验灯留下的半差出发，试着让两端报警、中间安静。再去学折点、移动亮斑、读日志。面对只有三路读数的装置，亲手构造两份同样稀疏的解。',
+    logicRole: '先查可用信息，再选表示、训练和检验。审查高分修图程序后，独立为天文馆的星点仪接线，给出经得起误差检验的结论。',
+    weapons: '特征映射与核技巧、神经网络、卷积与注意力、压缩感知、物理约束、独立盲测。进阶可继续探索随机傅里叶特征、GNN、RoPE、PINN 和 FNO。',
   },
 ];
 
@@ -134,7 +129,9 @@ function buildStarterSignal() {
     haarDetail.push((noisy[2 * m] - noisy[2 * m + 1]) / Math.SQRT2);
   }
 
-  // 稀疏重建：仅留 2 个主频余弦/正弦对（k=3, 9）+ 1 处局部尖峰脉冲位置
+  const haarPeak = haarDetail.map(Math.abs).indexOf(Math.max(...haarDetail.map(Math.abs)));
+
+  // 预先指定两个频点和脉冲宽度，再从残差估计尖峰位置与幅度。
   const topPairs = [3, 9];
   const baseRecon = xs.map((_, n) => {
     let acc = 0;
@@ -165,7 +162,7 @@ function buildStarterSignal() {
   }
   const fidelityPct = Math.max(0, (1 - errSq / Math.max(1e-9, cleanSq)) * 100);
 
-  return { xs, clean, noisy, specMag, haarTs, haarDetail, sparseRecon, fidelityPct, peakT };
+  return { xs, clean, noisy, specMag, haarTs, haarDetail, haarPeak, sparseRecon, fidelityPct, peakT };
 }
 
 const STARTER_DATA = buildStarterSignal();
@@ -184,6 +181,8 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
   const width = useContainerWidth(wrapRef, 860);
 
   const actStory = ACT_STORIES.find((a) => a.id === selectedAct) ?? ACT_STORIES[0];
+  const lab = ACT_LABS.find(l => l.act === actStory.id)!;
+  const guide = QUESTION_GUIDES.find(g => g.id === actStory.id)!;
   const actChapters = useMemo(
     () => CHAPTERS.filter((c) => c.act === selectedAct),
     [selectedAct],
@@ -232,7 +231,7 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
       drawGridAndAxes(ctx2, r2, mx2, my2, {
         xTicks: [{ value: 0, label: '0' }, { value: 3, label: 'k=3' }, { value: 9, label: 'k=9' }, { value: 20, label: '20' }, { value: 32, label: '32' }],
         yTicks: [{ value: 0, label: '0' }, { value: 0.5, label: '0.5' }],
-        yLabel: '② 傅里叶基：k=3 与 k=9 一目了然，尖峰时刻却丢了！',
+        yLabel: '② 幅度谱 · 看哪些频率突出',
       });
       const bw = Math.max(3, (r2.width / 33) * 0.68);
       STARTER_DATA.specMag.forEach((m, k) => {
@@ -249,12 +248,12 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
       drawGridAndAxes(ctx2, r2, mx2, my2, {
         xTicks: [{ value: 0, label: '0' }, { value: 0.5, label: '0.5' }, { value: SPIKE_T, label: '0.68' }, { value: 1, label: '1.0' }],
         yTicks: [{ value: 0, label: '0' }, { value: maxD * 0.5, label: (maxD * 0.5).toFixed(1) }],
-        yLabel: '③ 哈尔小波细节：一针钉死 t=0.68 的突变尖峰！',
+        yLabel: '③ Haar 细节 · 相邻两点的差异',
       });
       const bw = Math.max(2.5, (r2.width / absD.length) * 0.72);
       absD.forEach((v, m) => {
         const t = STARTER_DATA.haarTs[m];
-        const isSpike = Math.abs(t - SPIKE_T) < 0.05;
+        const isSpike = m === STARTER_DATA.haarPeak;
         ctx2.fillStyle = isSpike ? COLORS.error : 'rgba(124, 58, 237, 0.5)';
         const yTop = my2(v);
         ctx2.fillRect(mx2(t) - bw / 2, yTop, bw, Math.max(1.5, r2.bottom - yTop));
@@ -265,7 +264,7 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
       drawGridAndAxes(ctx2, r2, mx2, my2, {
         xTicks: [{ value: 0, label: '0' }, { value: 0.5, label: '0.5' }, { value: SPIKE_T, label: '0.68' }, { value: 1, label: '1.0' }],
         yTicks: [{ value: -1, label: '-1' }, { value: 0, label: '0' }, { value: 1, label: '1' }, { value: 2, label: '2' }],
-        yLabel: `④ 稀疏合体（仅留 5 系数）：去噪拟合 ${STARTER_DATA.fidelityPct.toFixed(1)}%！`,
+        yLabel: `④ 重建 · 拟合度 ${STARTER_DATA.fidelityPct.toFixed(1)}%`,
       });
       drawCurve(ctx2, STARTER_DATA.xs, STARTER_DATA.clean, mx2, my2, COLORS.signal, { lineWidth: 1.8, dashed: true });
       drawCurve(ctx2, STARTER_DATA.xs, STARTER_DATA.sparseRecon, mx2, my2, COLORS.proj, { lineWidth: 2.3 });
@@ -276,53 +275,48 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
     <article className="chapter-container">
       <header className="chapter-hero">
         <div className="hero-meta-row">
-          <span className="meta-chip blue">第〇章 · 序言与导论</span>
+          <span className="meta-chip blue">U00 · 序言与导论</span>
           <span className="meta-chip purple">全书总纲</span>
           <span className="meta-chip green">五幕 20 讲 · 7 大元思想</span>
-          <span className="meta-chip orange">通俗精讲 · 国标公式</span>
         </div>
-        <h1 className="chapter-title">序言：换一把尺子，看穿所有理工科的共同骨架</h1>
+        <h1 className="chapter-title">{PREFACE_TITLE}</h1>
         <p className="chapter-subtitle">
-          你可能学过傅里叶、拉普拉斯、矩阵特征值、波导模式、匹配滤波、球谐函数、小波、PCA、SVM 和 Transformer——
-          它们在传统教材里散落在十门课里，各自背一套黑话。
-          <strong>这本数字教材只干一件事：把这些“外衣”剥掉，露出底下那具一模一样的骨架——基函数与投影。</strong>
+          两张照片的四格亮度分别为 (2, 4, 6, 8) 和 (8, 6, 4, 2)，平均都是 5。改算右两格之和减左两格之和，读数就成了 8 和 −8。
+          <strong>一把尺子能区分什么，又把哪些差异当成了零？</strong>带着这句话，来读一段有 128 个采样点的信号。
         </p>
       </header>
 
       {/* 01 核心观念 + 5 秒直觉体验 */}
       <section className="prose">
         <h2>
-          <span className="sec-num">01</span> 这本数字教材想表达什么观念？
+          <span className="sec-num">01</span> 换个问题，先做哪三个决定？
         </h2>
         <p>
-          大多数理工科教材喜欢按“学科地盘”分章：信号与系统讲卷积，电磁场讲波导模式，量子力学讲波函数，AI 课讲注意力矩阵。
-          学完之后大家普遍有个困惑：<strong>好像每门课都听懂了一点，但换个新领域，脑子还是空白一片。</strong>
-        </p>
-        <p>
-          其实，真正能让你一生受用的不是背下 50 条变换公式，而是学会三句朴素却极度锋利的观念：
+          假如这是一台机器振动一秒钟的记录。工程师要找持续振动的频率，巡检员要知道哪一刻发生冲击。
+          他们拿着同一列数，应该画同一张图吗？先选一个问题，再到实验里检查你的判断。
         </p>
       </section>
 
       <div className="preface-pillars">
         <div className="preface-pillar-card" style={{ borderTopColor: '#2563eb' }}>
           <div className="preface-pillar-tag" style={{ color: '#2563eb' }}>观念 1 · 视角</div>
-          <h4>万物皆向量，选基即选视角</h4>
+          <h4>一格代表什么？</h4>
           <p>
-            一段音频、一张照片、一道电磁场、一条股价曲线、一个词的语义，本质上都是高维空间里的点。所谓“解题难”，常常只是你站歪了坐标系。
+            照片按位置排，每格记亮度。振动按时间排，每格记振幅。把测到的量、单位和顺序说清楚，才能把记录当作向量来算。
           </p>
         </div>
         <div className="preface-pillar-card" style={{ borderTopColor: '#059669' }}>
           <div className="preface-pillar-tag" style={{ color: '#059669' }}>观念 2 · 动作</div>
-          <h4>内积即测量，投影即最优</h4>
+          <h4>希望哪种变化能被读到？</h4>
           <p>
-            从求傅里叶系数、雷达抗噪捞暗号，到最小二乘拟合、有限元解方程，底层都在重复同一个几何动作：做内积、找垂直投影、保住能量不重复记账。
+            左减右加消掉了共同亮度。测持续振动可以拿一条正弦作模板，找突变可以比较相邻两点。换模板前，先预测它会忽略什么。
           </p>
         </div>
         <div className="preface-pillar-card" style={{ borderTopColor: '#7c3aed' }}>
           <div className="preface-pillar-tag" style={{ color: '#7c3aed' }}>观念 3 · 演进</div>
-          <h4>对称性送好基，无对称也有退路</h4>
+          <h4>怎样判断重建够好？</h4>
           <p>
-            有平移/循环/镜像/旋转对称时，数学免费送你对角化基；边界逼出离散谱，无对称就用 SVD，线性卡住了就升维用核、小波与神经网络“学基”。
+            指定可用的形状后，正交投影让误差平方和最小。如果只关心是否发生过冲击，还要检查峰值和时间。可以用两份读数相同的记录考验结论。
           </p>
         </div>
       </div>
@@ -331,8 +325,8 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
       <div className="lab-card" id="u00-lens-demo" style={{ marginTop: 18 }}>
         <div className="lab-header">
           <div className="lab-title-group">
-            <span className="lab-badge" style={{ background: '#4f46e5' }}>5 秒开胃体验</span>
-            <h4 className="lab-title">同一份信号，换 4 副“基函数眼镜”看到的完全不同！</h4>
+            <span className="lab-badge" style={{ background: '#4f46e5' }}>对照实验</span>
+            <h4 className="lab-title">同一份记录，怎样找频率，又怎样找突变？</h4>
           </div>
         </div>
         <div className="lab-body" ref={wrapRef}>
@@ -361,19 +355,19 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
           <div className={`live-narrator-bar${lens === 'time' ? ' warn' : ''}`}>
             {lens === 'time' ? (
               <>
-                <strong>为什么不能只停留在原始视角？</strong>左图和右图是同一串 128 个数字：两条周期波、一个发生在 <code>t = 0.68</code> 的瞬态尖峰和随机噪声全糊在一起，肉眼既数不清频率，也甩不掉噪声。
+                <strong>先从原始记录猜。</strong>两张图画的是同一串 128 个数。里面叠加了两条周期波、一处短暂的尖峰和模拟干扰。试着估计哪一段变化最快，再切换到小波视角。
               </>
             ) : lens === 'fourier' ? (
               <>
-                <strong>换上傅里叶眼镜（第二幕 U04–U05）：</strong>两根绿柱瞬间揪出了隐藏的 <code>k = 3</code> 和 <code>k = 9</code> 周期波！但你看——它把 <code>t = 0.68</code> 的尖峰信息摊平到全场底噪里，<strong>看清了“有哪些频率”，却丢了“什么时候发生”</strong>。
+                <strong>在幅度谱里找频率。</strong>两根绿柱对应一秒内振动 3 次和 9 次的成分。这张图只画部分频点的幅度，难以读出尖峰时刻。完整傅里叶系数还保留相位，可以还原原始记录。
               </>
             ) : lens === 'wavelet' ? (
               <>
-                <strong>换上哈尔小波眼镜（第四幕 U15）：</strong>平滑的周期波和杂乱小噪声几乎全静默了，一根高耸的红柱在 <code>t = {STARTER_DATA.peakT.toFixed(2)}</code> 精准报警！这就是心电 R 波、轴承裂纹和图像边缘检测离不开小波的原因。
+                <strong>用相邻差找突变。</strong>把相邻两点相减再除以 √2，红柱标出绝对值最大的一对，中点在 <code>t ≈ {STARTER_DATA.haarTs[STARTER_DATA.haarPeak].toFixed(3)}</code> 秒。与预设峰顶 0.68 秒比较，变化最快的位置和最高点相同吗？
               </>
             ) : (
               <>
-                <strong>合体后的稀疏思维（第五幕 U19）：</strong>既然周期部分在傅里叶下极简（2 个频点 = 4 个数）、尖峰部分在局部基下极简（1 个位置），只用 <strong>5 个核心自由度</strong> 就以 <strong>{STARTER_DATA.fidelityPct.toFixed(1)}%</strong> 能量保真度还原了纯净信号并顺手滤掉了噪声！——这就是整本书从 U01 一路走到 U20 的缩影。
+                <strong>对照已知的干净信号。</strong>预先选定 3、9 两个频点，估计四个正余弦系数。再从残差估计尖峰位置（{STARTER_DATA.peakT.toFixed(3)} 秒）和幅度，脉冲宽度事先给定。这里的拟合度为 <strong>{STARTER_DATA.fidelityPct.toFixed(1)}%</strong>，按 1 减去误差平方和与干净信号平方和的比值计算。真实测量可能没有这样的参照。
               </>
             )}
           </div>
@@ -386,8 +380,7 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
           <span className="sec-num">02</span> 全书逻辑架构：五幕 20 讲为什么要这样排？
         </h2>
         <p>
-          这本书不是把 20 个知识点平铺成一张清单，而是按<strong>“碰壁 → 升级 → 再碰壁 → 再升级”</strong>的侦探路线串起来的五幕剧。
-          点击下面任意一幕，看看它为什么必须出现在这里、承接了什么、又为下一幕埋下了什么伏笔：
+          这五幕各自从前一幕没解决的问题出发。点开一幕，可以查看需要解决的问题、用到的方法和对应的综合实验。
         </p>
       </section>
 
@@ -431,7 +424,8 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
               <strong>本幕解锁的关键武器：</strong>{actStory.weapons}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12, alignItems: 'center' }}>
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' }}>直达本幕章节：</span>
+              <a className="context-jump-btn" href={guideHash(guide)}>{guide.name}问题导学 · {guide.subject}</a>
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)' }}>本幕正文</span>
               {actChapters.map((c) => (
                 <button
                   key={c.id}
@@ -447,9 +441,9 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
                 type="button"
                 className="lab-btn primary"
                 style={{ padding: '4px 11px', fontSize: 12 }}
-                onClick={() => onNavigateAnchor(actStory.capstone.chapterId, actStory.capstone.anchorId)}
+                onClick={() => onNavigateAnchor(lab.chapterId, lab.anchorId)}
               >
-                ★ {actStory.capstone.label}
+                ★ 进阶实验 · {lab.short}
               </button>
             </div>
           </div>
@@ -476,21 +470,21 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
               </tr>
               <tr>
                 <td><strong>第二幕 U04–U07</strong></td>
-                <td>有对称性时，好基从哪免费掉出来？</td>
-                <td>不再瞎猜：靠群对称自动推出本征基</td>
+                <td>平移、反射或旋转后，什么保持不变？</td>
+                <td>检验交换关系，找出独立方向或不变子空间</td>
                 <td>Fourier、DFT/OFDM、DCT、Bessel/球谐</td>
               </tr>
               <tr>
                 <td><strong>第三幕 U08–U10</strong></td>
-                <td>加了边界或没对称时怎么退路？</td>
-                <td>对称性失效后的体检与万能保底方案</td>
-                <td>波导驻波、极点/Q 值、SVD/PCA/CMA</td>
+                <td>哪种形状能振，怎样追踪，又怎样测到它？</td>
+                <td>查边界、分开短期与长期，按测量目标选基</td>
+                <td>弦和声场、极点、奇异值、PCA 与低秩逼近</td>
               </tr>
               <tr>
                 <td><strong>第四幕 U11–U15</strong></td>
-                <td>有限算力与物理噪音的极限在哪？</td>
-                <td>落地工程约束：采样、网格、正则与变焦</td>
-                <td>sinc 栅瓣、FEM/MoM、DPSS、小波/CDMA</td>
+                <td>要测多少点？丢掉的细节还能找回来吗？</td>
+                <td>构造同读数的反例，检查误差、尺度与复验结果</td>
+                <td>采样、网格、DPSS、时频下界与小波</td>
               </tr>
               <tr>
                 <td><strong>第五幕 U16–U20</strong></td>
@@ -587,24 +581,27 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
           <span className="sec-num">04</span> 怎么高效读完这本互动数字教材？
         </h2>
         <p>
-          每一讲都配备了统一的学习脚手架：<strong>承前启后导读条</strong>（点按钮随时回看或预告）、
-          <strong>3 步对照实验与 A vs B 对比表</strong>、带<strong>一键对比预设 + 实时现象解说条</strong>的核心实验室、
-          <strong>关键细节与误区卡片</strong>、<strong>失效实验</strong>与<strong>日常工程实用案例</strong>；
-          所有数学符号严格遵守国家标准 <strong>GB/T 3102.11</strong>（变量斜体，微分算子 <MathTex tex="\mathrm{d}" />、虚数单位 <MathTex tex="\mathrm{j}" />、自然底数 <MathTex tex="\mathrm{e}" /> 与矩阵转置 <MathTex tex="\mathrm{T}" /> 一律正体）。
+          想从一个现象开始，点每幕的<strong>问题导学</strong>，先猜、动手、再换题检验。
+          想查证明或按章通读，点目录里的 <strong>U 编号</strong>。正文中的上一讲和下一讲沿章节顺序翻页，星号直达该幕的进阶实验。
+          两条路线都能单独走。做过的导学实验可以在<strong>我的手记</strong>里回看。
+        </p>
+        <p>
+          正文配有对照实验、推导、误区辨析和工程案例。公式用斜体表示变量，用正体表示微分算子 <MathTex tex="\mathrm{d}" />、虚数单位 <MathTex tex="\mathrm{j}" />、自然底数 <MathTex tex="\mathrm{e}" /> 与矩阵转置 <MathTex tex="\mathrm{T}" />。
         </p>
       </section>
 
       <div className="preface-paths">
         <div className="preface-path-card">
-          <div className="preface-pillar-tag" style={{ color: '#2563eb' }}>路线 A · 本科 / 零基础通读</div>
-          <h4>按顺序打通关（推荐）</h4>
-          <p>从 U01 一路顺读到 U20，每讲先点“一键对比预设”看现象，再回头读两行证明，体验最丝滑。</p>
+          <div className="preface-pillar-tag" style={{ color: '#2563eb' }}>路线 A · 会算平均数就能开始</div>
+          <h4>从一张照片到一次独立验收</h4>
+          <p>从四格照片算投影、换基。平移一格找出傅里叶基，再从鼓面走向振动模式、稳定性和 SVD。到礼堂布置话筒，追查采样和复原的限度，动手造小波。从验灯走向核方法、神经网络和压缩感知。最后审查 AI 修图，给星点仪接线，导出自己的实验方案。</p>
           <div className="preface-path-pills">
-            {['U01', 'U02', 'U03', 'U04', 'U10', 'U20'].map((id) => (
-              <button key={id} type="button" className="context-jump-btn" onClick={() => onNavigateChapter(id)}>
-                {id}
-              </button>
+            {QUESTION_GUIDES.map(g => (
+              <a key={g.id} href={guideHash(g)} className="context-jump-btn">
+                {g.name} · {g.subject}
+              </a>
             ))}
+            <a href="#/notebook" className="context-jump-btn">我的手记</a>
           </div>
         </div>
 
@@ -640,7 +637,7 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
 
       <div className="insight-callout" style={{ marginTop: 22 }}>
         <Sparkles size={15} style={{ verticalAlign: -2, marginRight: 6, color: 'var(--math-accent)' }} />
-        <strong>准备好了吗？</strong>读这本教材最好的姿势不是“把每行公式背下来”，而是<strong>大胆拉动滑块、故意把前提弄坏、看它什么时候失效</strong>。一旦你亲手把系统弄崩溃一次，你就永远不会忘记它的边界在哪。
+        <strong>带走一个检验办法。</strong>每次看到重建结果，都先挑一个自己在意的细节。试着改变这个细节，同时保持读数不变。若能做到，下一步就是说明需要补测什么。
       </div>
 
       <footer className="chapter-footer-nav">
@@ -652,7 +649,7 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
           第〇章 · 序言与全书导论
         </span>
         <button type="button" className="lab-btn primary" onClick={() => onNavigateChapter('U01')}>
-          正式启程：U01 函数也是向量 <ArrowRight size={15} />
+          U01 · 函数也是向量 <ArrowRight size={15} />
         </button>
       </footer>
     </article>

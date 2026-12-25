@@ -32,7 +32,7 @@ export const DrawLineFailHook: React.FC = () => {
     drawGridAndAxes(ctx, r, mx, my, {
       xTicks: [{ value: -1, label: '-1' }, { value: 0, label: '0' }, { value: 1, label: '1' }],
       yTicks: [{ value: -1, label: '-1' }, { value: 1, label: '1' }],
-      yLabel: `不管怎么挪直线，最高准确率也就 ${acc.toFixed(0)}%！`,
+      yLabel: `当前直线 · 取两种标签方向里较好的一个 ${acc.toFixed(0)}%`,
     });
 
     const rad = (angleDeg * Math.PI) / 180;
@@ -57,7 +57,7 @@ export const DrawLineFailHook: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge">碰壁与直觉</span>
-          <h4 className="lab-title">试试用一根直线把红蓝同心圆分开——你怎么挪都会失败！</h4>
+          <h4 className="lab-title">试着挪动直线，哪几对点不能同时分对？</h4>
         </div>
       </div>
       <div className="lab-body" ref={wrapRef}>

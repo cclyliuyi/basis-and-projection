@@ -16,10 +16,10 @@ interface U14ChapterProps {
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
-  { level: 'L1', question: '为什么“捏扁”一个时间脉冲，它的频谱一定会反过来“变胖”？', hint: <>尖锐短脉冲必须靠大量高频余弦一起在中心叠加、在两边抵消才拼得出来——这就是不确定性下界 <MathTex tex="\Delta t\cdot\Delta\omega \ge 1/2" />。</> },
-  { level: 'L2', question: '哪种波形刚好卡在 1/2 的理论最省下界上？', hint: <><strong>高斯脉冲</strong> <MathTex tex="\mathrm{e}^{-t^2/(2\sigma^2)}" />，因为它是傅里叶变换的不动点（变换后还是高斯）。</> },
-  { level: 'L3', question: '雷达 Woodward 模糊函数总体积守恒说明了什么设计哲学？', hint: <>总模糊面积等于能量平方 <MathTex tex="E^2" />，永远消灭不了——设计波形（LFM、巴克码）只能把模糊“搬到你不关心的地方”。</> },
-  { level: 'L4', question: 'Bode–Fano 宽带匹配极限跟海森堡不确定性原理有什么共同点？', hint: <>全都是“守恒积分预算”！一个锁住时宽×带宽，一个锁住全频段反射系数对数积分——把带内做平，带外必定翘起来。</> },
+  { level: 'L1', question: '把同一个脉冲在时间上缩到一半，频率标准差怎么变？', hint: <>由傅里叶伸缩性质，频率标准差变为两倍。换一种形状，乘积也可改变，但不能小于 <MathTex tex="1/2" />（用角频率）。</> },
+  { level: 'L2', question: '哪个脉冲能取到等号？', hint: <>中心化后，取等要求导数和 t 倍原函数成固定负比例。解出来是高斯脉冲。</> },
+  { level: 'L3', question: '雷达模糊函数的积分固定，能改的是什么？', hint: <>用普通频率时，积分 <MathTex tex="\iint|\chi(\tau,\nu)|^2\,\mathrm{d}\tau\,\mathrm{d}\nu=E^2" />。能量 E 给定后，可按任务重新分配主瓣、旁瓣与耦合。</> },
+  { level: 'L4', question: '匹配极限与时频下界有什么共同点？', hint: <>都要求先写清约束和度量。一个限制特定负载与匹配网络的带宽表现，另一个给出时间、频率能量标准差的乘积下界。两者的乘积或积分不必处处取等。</> },
   { level: 'L5', question: '有没有办法合法“绕开”Chu 或 Bode–Fano 极限？', hint: <>可以换前提！加电源做有源非 Foster 电路，或采用时变开关匹配网络，就能跳出无源 LTI 铁笼，但需付出噪声、功耗与稳定性代价。</> },
 ];
 
@@ -37,8 +37,7 @@ export const U14Chapter: React.FC<U14ChapterProps> = ({ onNavigateChapter, onOpe
         </div>
         <h1 className="chapter-title">不确定性与积分约束</h1>
         <p className="chapter-subtitle">
-          工程设计从来不是“彻底消灭模糊”，而是在宇宙锁死的积分预算里腾挪搬家：
-          <strong>压扁这头，那头一定鼓起来！</strong>
+          同一个窗怎样兼顾短响与音高？<strong>先用标准差算时频下界，再区分下界、守恒等式和依赖模型的设计限制。</strong>
         </p>
       </header>
 
@@ -47,10 +46,10 @@ export const U14Chapter: React.FC<U14ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">01</span> 亲手捏一只气球：左右拖动脉冲紫点</h2>
         <p>
-          做工程久了，人人都遇到过甲方的“既要、又要”：做雷达的既要脉冲极短（看清两辆紧挨着的车），又要频谱极窄（看清车速多普勒且不占频宽）；做手机天线的既要天线塞进毫米级边框里，又要从低频到高频全频段驻波极佳。
+          若每秒振动 f 圈，频率是 f Hz，角频率就是 ω=2πf。矩形窗在特定频率可以实现零串音，远处的频谱尾巴却很长。比较它与平滑的高斯窗，看宽度的定义为什么重要。
         </p>
         <p>
-          遇到这种需求，新手会熬夜硬调参数调到怀疑人生；老手第一件事则是掏出纸笔算<strong>积分守恒天花板</strong>。就像手里捏着一只灌满水的橡皮气球：总水量被傅里叶变换的酉对称性死死焊住了，你把时间方向捏扁一分，频率方向就必定往外鼓出一分！按住下面左图的紫色手柄左右捏脉冲宽度，亲手感受这只永远捏不小的水气球：
+          左图拖动紫色手柄，先保持形状只改时长，再换形状。对同一波形做时间伸缩，频谱会按相反比例伸缩。改形状时，宽度乘积也可以变。
         </p>
       </section>
 
@@ -59,18 +58,21 @@ export const U14Chapter: React.FC<U14ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">02</span> 海森堡不确定性原理：三行分部积分就能证透！</h2>
         <p>
-          很多科普书把量子力学的“海森堡不确定性原理”渲染得像某种不可理喻的神秘玄学。
-          今天你学完了 U01 的 Parseval 能量守恒和 U02 的 Cauchy–Schwarz 不等式，会惊讶地发现：<strong>它根本不需要任何额外假设，纯粹是“一对傅里叶变换基不可能在时域和频域同时缩成一根针”的初等微积分推论！</strong>看下面短短三步：
+          这里证明傅里叶变换的时频不确定性。先将窗函数归一化，再移时、调频，把时间和频率的能量中心移到零。假设两边的能量二阶矩都有限。以下先对光滑且足够快衰减的函数推导，一般情形可用逼近得到。
         </p>
       </section>
 
       <ProofBox title="Cauchy–Schwarz + 分部积分完整证明 Δt · Δω ≥ 1/2">
         <div className="proof-step"><strong>1. 设单位能量 <MathTex tex="\|f\|_2 = 1" /> 且均值居中，</strong>由 Parseval 知 <MathTex tex="\Delta\omega = \|f'\|_2" />。</div>
         <div className="proof-step">
-          <strong>2. 写出 Cauchy–Schwarz 不等式并用分部积分：</strong>
-          <MathTex display tex="\Delta t \cdot \Delta\omega = \|t f(t)\|_2 \|f'(t)\|_2 \ge \left|\mathrm{Re}\int_{-\infty}^{\infty} t f(t) f'^*(t)\,\mathrm{d}t\right| = \frac{1}{2}\left|\int_{-\infty}^{\infty} t \frac{\mathrm{d}}{\mathrm{d}t}|f(t)|^2\,\mathrm{d}t\right| = \frac{1}{2}\int_{-\infty}^{\infty}|f(t)|^2\,\mathrm{d}t = \frac{1}{2}" />
+          <strong>2. 先算内积的实部。</strong>对复函数，<MathTex tex="(|f|^2)'=2\,\mathrm{Re}(f\overline{f'})" />。分部积分时边界项为零。
+          <MathTex display tex="2\,\mathrm{Re}\int t f\overline{f'}\,\mathrm{d}t=\int t(|f|^2)'\,\mathrm{d}t=-\int |f|^2\,\mathrm{d}t=-1." />
+          <strong>3. 比较长度。</strong>由 Cauchy–Schwarz 不等式，
+          <MathTex display tex="\Delta t\,\Delta\omega=\|tf\|_2\|f'\|_2\geq|\langle tf,f'\rangle|\geq|\mathrm{Re}\langle tf,f'\rangle|=\tfrac12." />
         </div>
-        <div className="proof-step"><strong>3. 取等条件：</strong>当且仅当 <MathTex tex="f'(t) = -c t f(t)" />，解出来正是<strong>高斯脉冲</strong> <MathTex tex="\mathrm{e}^{-ct^2/2}" />！</div>
+        <div className="proof-step">
+          <strong>4. 检查等号。</strong>两次不等式同时取等要求 <MathTex tex="f'=-ctf" />，c 为正实数。积分得 <MathTex tex="f(t)=A\mathrm{e}^{-ct^2/2}" />。移回时间和频率中心，仍是高斯包络。用 Hz 表示时 <MathTex tex="\Delta t\,\Delta f\ge 1/(4\pi)" />。
+        </div>
       </ProofBox>
 
       <CollapsibleCard title="进阶小贴士：Gabor 原子与生物视觉皮层 V1">

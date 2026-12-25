@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Plus, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { METHOD } from '../../data/throughline';
 import { META_IDEAS, type MetaIdeaId } from '../../data/curriculum';
 import { useStudyStore } from '../../state/studyStore';
 import {
   addGraphEdge,
   addGraphNode,
-  BLIND_TEST_CASES,
+  BLIND_CASE_KEYS, BLIND_TEST_CASES,
   createInitialEditableGraph,
   deserializeGraph,
   exportBlindTestMarkdown,
@@ -51,7 +52,8 @@ const DIAGNOSTIC_QUIZ = [
 ];
 
 export const IsomorphismWorkbench: React.FC<IsomorphismWorkbenchProps> = ({ onNavigateChapter }) => {
-  const { state: studyState, saveU20GraphJson, saveU20CustomBlind } = useStudyStore();
+  const { state: studyState, updateDiscovery, saveU20GraphJson, saveU20CustomBlind } = useStudyStore();
+  const { caseDrafts } = studyState.discovery;
   const [graph, setGraph] = useState<EditableGraph>(() => {
     if (studyState.u20GraphJson) {
       const parsed = deserializeGraph(studyState.u20GraphJson);
@@ -173,7 +175,7 @@ export const IsomorphismWorkbench: React.FC<IsomorphismWorkbenchProps> = ({ onNa
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <div className="u20-workbench">
       {/* 第一部分：可拖拽可编辑全书同构图谱 */}
       <div className="lab-card" id="u20-graph-lab">
         <div className="lab-header">
@@ -209,12 +211,14 @@ export const IsomorphismWorkbench: React.FC<IsomorphismWorkbenchProps> = ({ onNa
             ))}
           </div>
 
-          <div className="canvas-frame" style={{ background: '#faf9f6', overflowX: 'auto' }}>
+          <div className="canvas-frame" style={{ background: '#faf9f6', overflowX: 'auto' }}
+            role="region" tabIndex={0} aria-label="章节图谱，可以左右滚动查看或拖动节点">
             <svg
               ref={svgRef}
               viewBox="0 0 1000 560"
-              style={{ width: '100%', minWidth: 620, display: 'block', touchAction: 'none' }}
+              style={{ width: '100%', minWidth: 760, display: 'block' }}
               onPointerMove={handleSvgPointerMove}
+              onPointerCancel={() => { draggingNode.current = null; }}
               onPointerUp={() => { draggingNode.current = null; }}
               onPointerLeave={() => { draggingNode.current = null; }}
             >
@@ -236,7 +240,7 @@ export const IsomorphismWorkbench: React.FC<IsomorphismWorkbenchProps> = ({ onNa
                 return (
                   <g
                     key={node.id}
-                    style={{ cursor: 'grab' }}
+                    style={{ cursor: 'grab', touchAction: 'none' }}
                     onPointerDown={(e) => { draggingNode.current = node.id; setSelectedNodeId(node.id); e.currentTarget.setPointerCapture?.(e.pointerId); }}
                     onClick={() => setSelectedNodeId(node.id)}
                   >
@@ -317,25 +321,35 @@ export const IsomorphismWorkbench: React.FC<IsomorphismWorkbenchProps> = ({ onNa
           <div className="lab-controls">
             {BLIND_TEST_CASES.map((c) => (
               <button key={c.id} type="button" className={`lab-btn ${activeCaseId === c.id ? 'primary' : ''}`} onClick={() => setActiveCaseId(c.id)}>
-                {c.tag} · {c.id === 'lora' ? 'LoRA 微调' : c.id === 'diffusion' ? '扩散去噪' : '轴承 / EEG'}
+                {c.tag} · {c.id === 'lora' ? 'LoRA 微调' : c.id === 'diffusion' ? '扩散去噪' : '轴承振动'}
               </button>
             ))}
             <button type="button" className={`lab-btn ${activeCaseId === 'custom' ? 'success-active' : ''}`} onClick={() => setActiveCaseId('custom')}>+ 填入我自己的陌生课题</button>
           </div>
           {activeCase ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div className="status-banner info" style={{ marginTop: 0 }}><strong>盲测考题：{activeCase.title}</strong> — {activeCase.prompt}</div>
-              <div className="comparison-table-wrap" style={{ margin: 0 }}>
+              <div className="status-banner info" style={{ marginTop: 0 }}><strong>{activeCase.title}</strong>　{activeCase.prompt}</div>
+              <label className="case-prediction">
+                写下你的预测和一项能推翻它的检验
+                <textarea rows={3} maxLength={1200} placeholder="我预计……如果测到……就要修改这个判断。"
+                  value={caseDrafts[BLIND_TEST_CASES.indexOf(activeCase)]}
+                  onChange={event => updateDiscovery({
+                    caseDrafts: caseDrafts.map((v, i) => BLIND_TEST_CASES[i] === activeCase ? event.target.value : v),
+                  })} />
+              </label>
+              <details key={activeCase.id} className="case-example">
+                <summary>展开五步示范，和我的判断对照</summary>
+                <div className="comparison-table-wrap" style={{ margin: 0 }}>
                 <table className="comparison-table">
                   <tbody>
-                    <tr><th style={{ width: 170 }}>Step 1 · 定空间度量</th><td>{activeCase.steps.step1Space}</td></tr>
-                    <tr><th>Step 2 · 找对称群</th><td>{activeCase.steps.step2Symmetry}</td></tr>
-                    <tr><th>Step 3 · 查边界与谱</th><td>{activeCase.steps.step3Boundary}</td></tr>
-                    <tr><th>Step 4 · 算自由度</th><td>{activeCase.steps.step4Dof}</td></tr>
-                    <tr><th>Step 5 · 诊断换基</th><td>{activeCase.steps.step5Switch}</td></tr>
+                    {BLIND_CASE_KEYS.map((key, i) => <tr key={key}>
+                      <th style={{ width: 170 }}>{i + 1}　{METHOD[i].name}</th><td>{activeCase.steps[key]}</td>
+                    </tr>)}
                   </tbody>
                 </table>
-              </div>
+                </div>
+                <p className="hint-text">哪一步用了还没有验证的假设？试着给它安排一次对照实验。</p>
+              </details>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <span className="hint-text" style={{ marginTop: 0 }}>回看相关章节：</span>
                 {activeCase.linkedChapters.map((cid) => (
@@ -346,12 +360,9 @@ export const IsomorphismWorkbench: React.FC<IsomorphismWorkbenchProps> = ({ onNa
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <input value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontWeight: 600 }} />
-              {([
-                ['step1Space', 'Step 1 · 定空间与度量'], ['step2Symmetry', 'Step 2 · 找算子与对称群'],
-                ['step3Boundary', 'Step 3 · 查边界与谱'], ['step4Dof', 'Step 4 · 算自由度与天花板'], ['step5Switch', 'Step 5 · 失配诊断与换基'],
-              ] as const).map(([key, label]) => (
+              {BLIND_CASE_KEYS.map((key, i) => (
                 <label key={key} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
-                  <strong>{label}</strong>
+                  <strong>{i + 1}　{METHOD[i].name}　{METHOD[i].question}</strong>
                   <input value={customSteps[key]} onChange={(e) => setCustomSteps((prev) => ({ ...prev, [key]: e.target.value }))} placeholder="用一两句大白话写下你的判断…" style={{ padding: '7px 10px', borderRadius: 6, border: '1px solid var(--border)' }} />
                 </label>
               ))}

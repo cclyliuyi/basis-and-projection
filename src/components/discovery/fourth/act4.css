@@ -1,0 +1,71 @@
+/* 第四幕 · 同一列始终对应同一拍，标框指出这次检验的格子。 */
+.a4-plot svg { display: block; width: 100%; }
+.a4-plot text { font-size: 12px; fill: #465874; }
+.a4-strip, .a4-table { display: grid; gap: 4px; text-align: center; }
+.a4-strip span {
+  display: grid; align-items: center; padding: 7px 0; min-height: 39px;
+  font: 600 clamp(13px, 1.55cqi, 16px)/1.4 var(--font-mono);
+  background: #edf3ff; border-radius: 5px; min-width: 0; overflow-wrap: anywhere;
+}
+.a4-strip span.ds-green { background: #e5f4ed; }
+.a4-strip span.ds-amber { background: #fff3e3; }
+.a4-strip span.selected { box-shadow: inset 0 0 0 1.5px currentColor; }
+.a4-table {
+  grid-template-columns: 1.18fr repeat(3, minmax(0, 1fr));
+  border-block: 1px solid #d7e0ee; font-size: 15px;
+  gap: 1px; background: #e3e9f2;
+}
+.a4-table.five { grid-template-columns: 1.25fr repeat(4, minmax(0, 1fr)); }
+.a4-table span { padding: 6px 0; background: white; overflow-wrap: anywhere; }
+.a4-table span:nth-child(-n+4), .a4-table.five span:nth-child(5) { background: #f2f6fc; font-size: 14px; }
+.a4-table span.ds-blue, .a4-table span.ds-green { font-weight: 650; }
+.a4-dials { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.a4-dials button { display: grid; padding: 7px 0; gap: 1px; border-color: var(--border-strong); }
+.a4-dials small { font: 13px var(--font-mono); color: var(--ds-muted); }
+.a4-loss { display: grid; gap: 9px; font-size: 14px; color: var(--ds-muted); }
+.a4-loss > div { display: grid; grid-template-columns: 4em 1fr 4em; align-items: center; gap: 10px; }
+.a4-loss > div div { height: 10px; border-radius: 6px; overflow: hidden; background: #edf2f8; }
+.a4-loss i { background: #bb690d; height: 100%; display: block; }
+.a4-spectrum { position: relative; display: flex; align-items: end; height: 141px; background: #f3f7fb; border-bottom: 1px solid #98a9c1; }
+.a4-spectrum button, .a4-spectrum button[aria-pressed=true] {
+  position: relative; align-items: end; flex: 1; min-width: 0; height: 100%;
+  padding: 0 1px; border: none; background: transparent; border-radius: 1px;
+}
+.a4-spectrum button[aria-pressed=true] { box-shadow: none; outline: 2px solid var(--ds-blue); outline-offset: -1px; }
+.a4-spectrum button:hover, .a4-spectrum button:focus-visible { background: #dce7fa; }
+.a4-spectrum > div { width: 100%; position: absolute; height: 0; z-index: 1; border-top: 2px dashed var(--ds-amber); pointer-events: none; }
+.a4-spectrum i { width: 100%; min-height: 1px; }
+.a4-stamps { display: grid; gap: 4px; }
+.a4-stamps > div { display: grid; grid-template-columns: minmax(0, 1fr) 60px; gap: 8px; }
+.a4-stamps button { padding: 4px; border-color: #d3deed; border-radius: 6px; }
+.a4-stamps button:first-child { display: grid; grid-template-columns: 60px repeat(8, minmax(0, 1fr)); gap: 2px; font-size: 14px; }
+.a4-stamps button i { color: #6a7d97; background: #f1f5fa; font: 500 14px/2 var(--font-mono); border-radius: 3px; }
+.a4-stamps .up { color: var(--ds-blue); background: #e3eeff; }
+.a4-stamps .down { color: var(--ds-amber); background: #ffedcf; }
+.a4-stamps button:last-child[aria-pressed=true] { color: var(--ds-green); border-color: currentColor; background: #e3f4ec; }
+.a4-retest { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 15px; }
+.a4-retest > form { max-width: 640px; margin-top: 14px; }
+.a4-circle {
+  display: grid; grid-template-columns: minmax(96px, 36%) 1fr;
+  padding: 9px; gap: 12px; align-items: center; background: #f4f7fc; border-radius: 9px;
+}
+.a4-circle svg { width: 100%; max-width: 166px; justify-self: center; }
+.a4-circle figcaption, .a4-circle figcaption p { font-size: 14px; line-height: 1.65; }
+.a4-circle figcaption p { margin-block: 3px; }
+.a4-digits { grid-template-columns: repeat(auto-fit, minmax(42px, 1fr)); gap: 3px; row-gap: 10px; }
+.a4-digits > div { display: grid; gap: 2px; }
+.a4-digits > div span { font-size: clamp(12px, 1.3cqi, 13px); }
+@container lesson (max-width: 420px) {
+  .a4-strip { gap: 2px; }
+  .a4-strip span { font-size: 12px; }
+  .a4-table, .a4-table span:nth-child(-n+4), .a4-table.five span:nth-child(5) { font-size: 13px; }
+  .a4-dials { gap: 4px; }
+  .a4-stamps > div { grid-template-columns: minmax(0, 1fr) 42px; gap: 4px; }
+  .a4-stamps button { padding-inline: 2px; font-size: 13px; }
+  .a4-stamps button:first-child { grid-template-columns: 48px repeat(8, minmax(0, 1fr)); gap: 1px; font-size: 12px; }
+  .a4-stamps button i { font-size: 12px; line-height: 2.5; }
+}
+@container lesson (max-width: 348px) {
+  .a4-circle { grid-template-columns: 1fr; }
+  .a4-circle svg { width: 145px; }
+}

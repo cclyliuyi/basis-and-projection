@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { cAbs, unitaryDft } from '../../math/common';
-import { haarDwt1D, haarIdwt1D } from '../../math/u15';
+import { compareHaarFourier } from '../../math/u15';
+import { right } from '../../math/shiftDiscovery';
 import { COLORS, drawCurve, drawGridAndAxes, linearScale, makeRect, setupHiDPICanvas } from '../../viz/canvas2d';
 import { useContainerWidth } from '../../viz/useContainerWidth';
 import { LinkedToken } from '../MathTex';
@@ -22,20 +22,7 @@ export const FreehandWaveletLab: React.FC = () => {
   const cRef = useRef<HTMLCanvasElement>(null);
   const width = useContainerWidth(wrapRef, 860);
 
-  const race = useMemo(() => {
-    // 小波前 K 项
-    const wCoeffs = haarDwt1D(sig);
-    const wTop = new Set(wCoeffs.map((v, i) => ({ i, m: Math.abs(v) })).sort((a, b) => b.m - a.m).slice(0, keepK).map((x) => x.i));
-    const wRec = haarIdwt1D(wCoeffs.map((v, i) => (wTop.has(i) ? v : 0)));
-    const wRmse = Math.sqrt(wRec.reduce((s, v, i) => s + (v - sig[i]) ** 2, 0) / N);
-
-    // 傅里叶前 K 项
-    const fSpec = unitaryDft(sig);
-    const fTop = new Set(fSpec.map((z, i) => ({ i, m: cAbs(z) })).sort((a, b) => b.m - a.m).slice(0, keepK).map((x) => x.i));
-    const fRec = unitaryDft(fSpec.map((z, i) => (fTop.has(i) ? z : { re: 0, im: 0 })), true).map((z) => z.re);
-    const fRmse = Math.sqrt(fRec.reduce((s, v, i) => s + (v - sig[i]) ** 2, 0) / N);
-    return { wRec, wRmse, fRec, fRmse };
-  }, [sig, keepK]);
+  const race = useMemo(() => compareHaarFourier(sig, keepK), [sig, keepK]);
 
   const paintSig = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const c = cRef.current;
@@ -72,11 +59,12 @@ export const FreehandWaveletLab: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge">手绘 PK</span>
-          <h4 className="lab-title">同样只留 K 个系数：小波 vs 傅里叶谁把尖峰抓得准？</h4>
+          <h4 className="lab-title">同样保留 K 个实数，小波和傅里叶谁的误差更小？</h4>
         </div>
         <div className="seg-group">
           <button type="button" className="seg-btn" onClick={() => setSig([...PRESET_SPIKE])}>慢波 + 尖峰</button>
-          <button type="button" className="seg-btn" onClick={() => setSig([...PRESET_PURE_SINE])}>纯正弦（傅里叶赢！）</button>
+          <button type="button" className="seg-btn" onClick={() => setSig([...PRESET_PURE_SINE])}>纯正弦</button>
+          <button type="button" className="seg-btn" onClick={() => setSig(x => right(x, 1))}>循环右移一拍</button>
         </div>
       </div>
       <div className="lab-body" ref={wrapRef}>
@@ -88,9 +76,10 @@ export const FreehandWaveletLab: React.FC = () => {
         <div className="lab-controls">
           <div className="slider-control" style={{ minWidth: 230 }}>
             <div className="slider-label"><span>保留系数个数 K</span><span className="slider-value">{keepK} / 64</span></div>
-            <input type="range" className="styled-range" min={2} max={28} step={1} value={keepK} onChange={(e) => setKeepK(parseInt(e.target.value, 10))} />
+            <input type="range" aria-label="保留实系数个数" className="styled-range" min={1} max={64} step={1} value={keepK} onChange={(e) => setKeepK(parseInt(e.target.value, 10))} />
           </div>
         </div>
+        <p className="ds-small">两边都挑绝对值最大的 K 个实数，误差按全部 64 点的均方根计算，不计索引开销。傅里叶沿用 U06 的实正交坐标，正弦和余弦分开计数。试把纯正弦只留一项，再循环右移一拍，观察相位对这套坐标的影响。</p>
         <div className="canvas-frame">
           <canvas
             ref={cRef}

@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四格照片能告诉你什么？ · 基与投影</title>
+<style>
+:root{--paper:#faf9f6;--ink:#192336;--sub:#525e71;--line:#deded9;--soft:#f3f2ed;--blue:#2358c6;--amber:#a35509;--green:#007554;--red:#b23231;--mono:Consolas,"Cascadia Mono",monospace;--serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun",serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font-family:"Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.8;font-size:16px;font-variant-numeric:tabular-nums}
+button,input,textarea,select{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+button{background:white;line-height:1.5;border:1px solid #cdd1d6;padding:10px 15px;font-size:15px;font-weight:550;border-radius:9px;min-height:44px;transition:background-color .15s}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button[aria-pressed=true]{border-color:var(--blue);background:#edf3ff;color:var(--blue);box-shadow:inset 0 0 0 1px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2870d5;outline-offset:3px}
+button.primary{background:var(--blue);border-color:var(--blue);color:white;font-weight:600}
+button.primary:hover{background:#1645a9}
+.link{padding:6px 2px;color:var(--blue);background:transparent;border:none}
+header,nav,main,footer{width:min(1060px,93%);margin:auto}
+header,.line,.actions,.foot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 14px}
+header{padding:19px 0 15px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:650;font-size:21px;letter-spacing:.04em}
+.brand small{font-weight:450;font-size:14px;letter-spacing:.03em;color:var(--sub);border-left:1px solid #c9cbd0;padding-left:15px}
+.logo{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;height:24px;width:41px;transform:skewX(-14deg);margin-left:3px}
+.logo i{background:var(--blue)}
+.logo i:nth-child(2){opacity:.76}.logo i:nth-child(3){opacity:.51}.logo i:nth-child(4){opacity:.26}
+nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#shifts select{min-width:0;width:100%;padding:7px 2px;background:#fff5e5;color:#713705;border:1px solid #d8baa0;min-height:46px;border-radius:8px;font-size:17px;text-align:center}
+#shifts select:invalid{background:white;color:#525e71;border-color:#cdd1d6}
+#shifts{margin-top:9px}
+#double:disabled{visibility:hidden}
+#half{font-family:var(--mono);font-size:16px}
+#s5live{display:none}
+#tools4 button{gap:8px}
+#task7{margin-top:10px}
+nav button{padding:8px 0;background:none;border:0;border-top:3px solid #e1e1dc;border-radius:0;text-align:left;font-size:14px;font-weight:500;color:var(--sub)}
+nav button[aria-current=step]{color:var(--blue);border-color:var(--blue);font-weight:700}
+nav b{font-family:var(--mono);font-weight:400;margin-right:9px;font-size:13px}
+main{padding-top:30px;padding-bottom:20px}
+h1,h2,h3,p,figure{margin:0}
+h1{font:700 clamp(28px,3.4vw,42px)/1.35 var(--serif);letter-spacing:.015em;text-wrap:balance}
+h1:focus{outline:0}
+h2{font-size:20px;line-height:1.5} h3{font-size:16px}
+.lead{color:var(--sub);margin:12px 0 26px;max-width:53em;font-size:17px}
+.stage{display:grid;grid-template-columns:minmax(0,1.47fr) minmax(0,1fr);align-items:start;gap:clamp(22px,4.5vw,60px)}
+.bench{background:#fff;padding:clamp(18px,2.7vw,34px);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 8px #19233604}
+.side{padding:10px 0 3px;min-width:0}
+.stack>*+*{margin-top:17px}
+.choices{display:grid;gap:9px}
+.choices button{text-align:left;display:flex;gap:10px;align-items:center;min-height:50px;padding:12px 15px}
+.choices button:before{content:"";width:14px;height:14px;border-radius:50%;border:1.5px solid #aeb7c7;flex-shrink:0}
+.choices button[aria-pressed=true]:before{border:4px solid var(--blue);background:white;width:9px;height:9px}
+.cap{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:14px;line-height:1.55;color:var(--sub);font-weight:550;margin-bottom:9px}
+.mini{font-size:14px;color:var(--sub);font-weight:400}
+.tones,.row,.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}
+.tones,.row{border-radius:7px;overflow:hidden}
+.tones>span,.row>span,.tone{display:grid;place-items:center;min-height:53px;font:bold 21px var(--mono);color:var(--ink);position:relative}
+.tones>span+span{border-left:1px solid #ffffff4d}
+.row{gap:4px}
+.row span{background:#f1f5fc;font-size:18px;color:var(--blue);min-height:46px}
+.row.d span{background:#fff4e4;color:var(--amber)}
+.row.e span{background:#fff0ed;color:var(--red)}
+.row.g span{background:#e5f7f0;color:var(--green)}
+.pair{display:grid;grid-template-columns:1fr 22px 16%;align-items:center;gap:11px}
+.pair .tones span,.pair .tone{height:clamp(72px,9vw,112px);font-size:24px}
+.tone{border-radius:7px}
+.tone.wait{border:1.5px dashed #b7bfc9;color:#727c89;background:#f9fafb}
+.mono{font-family:var(--mono);font-weight:600;letter-spacing:.01em}
+.readout{line-height:1.45;font-size:16px;padding:13px 0 0;border-top:1px solid var(--line)}
+.big{font-size:23px;font-weight:650;font-family:var(--mono)}
+.blue{color:var(--blue)}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}
+.reply{font-size:15px;color:#344461;background:#eaf0fb;border-left:3px solid var(--blue);padding:12px 15px;border-radius:0 8px 8px 0}
+.reply.good{background:#e4f4ee;color:#104f40;border-color:var(--green)}
+.reply.try{background:#fff0df;color:#794311;border-color:var(--amber)}
+.reply:empty{display:none}
+input[type=range]{width:100%;display:block;min-height:36px;margin:0;accent-color:var(--blue)}
+label{display:block;font-size:15px}
+input[type=number],textarea{font-size:16px;padding:8px 10px;background:white;border:1px solid #b5bfcb;border-radius:7px}
+input[type=number]{width:90px;font:600 18px var(--mono);min-height:44px}
+textarea{width:100%;resize:vertical;margin-top:6px}
+details{margin-top:22px;font-size:15px;line-height:1.85}
+summary{font-weight:600;min-height:44px;padding:7px 0;color:var(--blue)}
+details>p,details>div{margin-top:9px}
+.four{gap:6px}
+.four button{padding:9px 0;color:var(--amber);background:#fff5e5;border-color:#e8cda4;font:bold 19px var(--mono)}
+.four button[aria-pressed=true]{background:#fde7c8;border-color:var(--amber);box-shadow:none}
+.actions{justify-content:flex-start;gap:7px}
+.actions button{flex:1 1 auto}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.foot{border-top:1px solid var(--line);margin-top:28px;padding:16px 0}
+.foot .right{margin-left:auto;display:flex;align-items:center;gap:18px;justify-content:flex-end;flex-wrap:wrap}
+footer{color:var(--sub);font-size:13px;padding-bottom:24px}
+#sine{width:100%;display:block;min-height:215px}
+#sine text{fill:var(--sub);font:13px var(--mono)}
+#triangle{width:100%;display:block}
+#geo{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 14px 12px}
+#geo:not([open]){border:none;background:none;padding:0}
+#geo[open] summary{border-bottom:1px solid var(--line)}
+#geoMath{font-size:15px;background:#e5f7f0;color:#104f40;padding:9px 12px;border-radius:8px;text-align:center}
+.legend{display:flex;flex-wrap:wrap;gap:7px 15px;font-size:13px}
+.legend span:before{content:"";display:inline-block;width:19px;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.legend .amber:before{border-top-style:dashed}
+.note{border-top:1px solid var(--line);padding-top:16px}
+blockquote{margin:0;padding:12px 16px;border-left:3px solid #9986c0;background:#f5f2fa;font-size:16px;line-height:1.7}
+#book{width:min(600px,92%);border:1px solid var(--line);border-radius:16px;padding:22px 26px;background:var(--paper);color:var(--ink)}
+#book::backdrop{background:#17223460}
+#record{white-space:pre-line;font-size:14px;line-height:1.9}
+[hidden]{display:none!important}
+@media(max-width:780px){
+ header,nav,main,footer{width:min(92%,600px)}header{padding:9px 0}
+ #s5live{display:flex}
+ #p5 .bench{padding-block:16px}
+ #p5 .bench>*+*{margin-top:10px}
+ #p6 .side{padding:0}
+ #p6 .bench{padding-block:16px}
+ #p6 hr{margin:12px 0}
+ .brand{font-size:18px;gap:10px}.brand small{font-size:13px;padding-left:10px}
+ nav{gap:4px}nav button{text-align:center;font-size:12px;line-height:1.3}nav b{display:block;margin:0;font-size:11px}
+ main{padding-top:19px}.stage{grid-template-columns:minmax(0,1fr);gap:20px}.bench{padding:18px}.side{padding-top:0}
+ .stack>*+*{margin-top:13px}.lead{font-size:16px;margin:9px 0 18px}.cap{font-size:13px;margin-bottom:6px}
+ .foot{gap:8px;margin-top:18px}.foot .right{gap:9px}.foot button{font-size:14px}
+ h2{font-size:18px}.tones>span{min-height:46px}.pair{gap:7px;grid-template-columns:1fr 16px 16%}
+ .pair .tones span,.pair .tone{height:66px;font-size:20px}
+}
+@media(max-width:390px){.brand small{display:none}.bench{padding:14px}nav button{font-size:11px}.mini{font-size:13px}.big{font-size:20px}.choices button{padding:9px 11px}.mono{letter-spacing:0}.row span{font-size:16px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>基与投影 <small>入门试读</small></div>
+<button id="notes" class="link">学习手记 ↗</button>
+</header>
+<nav id="nav" aria-label="本课目录"></nav>
+<main>
+<section id="p1">
+<h1 tabindex="-1">缩成一格，哪张照片更亮？</h1>
+<p class="lead">这台相机一次只拍四个像素。亮度从 0 到 10，数字越大越亮。传图时，只留四格的平均亮度。</p>
+<div class="stage">
+<div class="bench stack">
+<div>
+<div class="cap"><span>照片甲</span><span>缩略图</span></div>
+<div class="pair"><div id="a" class="tones"></div><span aria-hidden="true">→</span><span class="tone wait" id="aa">?</span></div>
+</div>
+<div>
+<div class="cap"><span>照片乙</span><span>缩略图</span></div>
+<div class="pair"><div id="b" class="tones"></div><span aria-hidden="true">→</span><span class="tone wait" id="bb">?</span></div>
+</div>
+<div class="line readout"><span class="mini" id="mean">试着先心算一下两张图的平均数。</span></div>
+</div>
+<div class="side stack">
+<h2>只看传来的那一格</h2>
+<div class="choices" id="guess"><button>甲更亮</button><button>乙更亮</button><button>两张一样亮</button></div>
+<div class="reply" id="ans1" role="status"></div>
+<details id="whyMean" hidden><summary>只准用一种灰色，为什么取平均？</summary>
+<p>拿一层灰去盖住甲图。每格偏差先平方，再相加，分数越小越好。试着把总分调到最低。</p>
+<label class="line" for="solid">灰度 <b class="big" id="solidV"></b></label>
+<input type="range" id="solid" min="0" max="10" value="4" step="1">
+<div class="tones" id="grey"></div><p id="sse1" aria-live="polite"></p>
+</details>
+</div>
+</div>
+</section>
+<!-- step2 -->
+<section id="p2" hidden>
+<h1 tabindex="-1">再传一个数，怎样记住哪边亮？</h1>
+<p class="lead">我们想比较左右两半。右边更亮时读数为正，左边更亮时为负。整张图一起变亮，读数应该不变。</p>
+<div class="stage">
+<div class="bench stack">
+<div><div class="cap"><span>照片甲</span><span id="lightLabel">原亮度</span></div><div class="tones" id="x2"></div></div>
+<div><div class="cap amber">点一下，改这一格的加减号</div>
+<div class="four" id="signs"><button>+1</button><button>+1</button><button>+1</button><button>+1</button></div></div>
+<div><div class="cap">上下相乘</div><div id="terms" class="row"></div></div>
+<div class="line readout"><span>四格相加 <b class="big blue" id="read2"></b></span><button id="light" aria-pressed="false">每格都加 1</button></div>
+</div>
+<div class="side stack">
+<h2>给四格分配加减号</h2>
+<p>同一半里的两个格子应该一视同仁。试着让你选的加减号同时通过下面两项检查。</p>
+<div class="line readout"><span>全图一起变亮 1</span><strong id="change"></strong></div>
+<div class="line readout"><span>换成左亮右暗的乙图</span><strong id="reverse"></strong></div>
+<div class="reply" id="ans2" role="status"></div>
+<details><summary>我想要一点提示</summary><p>把左边的两格先都改为 −1。每格多出来的那一个 1，会给总分带来多少变化？</p></details>
+</div>
+</div>
+</section>
+<section id="p3" hidden>
+<h1 tabindex="-1">读数是 8，要放 8 份吗？</h1>
+<p class="lead" id="lead3">从灰度 5 出发。加一份模板，左边每格减 1，右边每格加 1。怎样让误差平方和最小？</p>
+<div class="stage">
+<div class="bench stack">
+<div><div class="cap">原图</div><div class="tones" id="x3"></div></div>
+<div><div class="cap"><span class="amber">一份模板</span><button id="double" disabled>改用两倍刻度</button></div><div class="row d" id="d3"></div></div>
+<div><div class="cap"><span class="green">拼出的图</span><span id="made"></span></div><div class="tones" id="p3image"></div></div>
+<div><label for="copies" class="line">模板份数 <b class="big green" id="num"></b></label>
+<input type="range" id="copies" min="0" max="8" value="0" step=".5" aria-label="调节模板份数">
+<div class="line mini"><span>0 份</span><span id="copyMax">8 份</span></div></div>
+<div class="line readout"><span>误差平方和</span><b class="big" id="err"></b></div>
+</div>
+<div class="side stack">
+<h2 id="tryTitle">先猜一猜，再用图来验算</h2>
+<div class="actions" id="tryN"><button>8 份</button><button>4 份</button><button>2 份</button></div>
+<div class="reply" id="ans3" role="status"></div>
+<div id="rulerMath" class="stack" hidden>
+<div class="line readout"><span>原图乘模板，再相加</span><b class="big blue" id="score"></b></div>
+<div class="line readout"><span>一份模板乘自己，再相加</span><b class="big amber" id="self"></b></div>
+<div class="mini" id="half"></div>
+<div class="line readout"><span>最合适的份数</span><b class="big green" id="best"></b></div>
+<p class="mini">这个份数叫<strong>系数</strong>。用它拼出的最接近原图的结果，叫<strong>正交投影</strong>。换两倍刻度看看，什么变了？</p>
+</div>
+<details><summary>把这次计算写成通用公式</summary>
+<p>用 x 代表原图，u 代表一份非零模板，x · u 表示逐格相乘再相加。</p>
+<p><strong>份数 c = (x · u) ÷ (u · u)</strong></p>
+<p>一份模板带来 u · u 的读数。要解释掉 x · u 的读数，就要做这次除法。拼出的这一项是 c × u。</p>
+<p>这里只有两把尺子，底色和左右模板点积为 0，互不干扰，所以能各算各的。底色同理，20 ÷ 4 = 5。换成彼此有响应的模板就要一起算。</p></details>
+<details><summary>为什么用误差平方和？</summary><p>先约定一条规则，偏高和偏低都计入，偏得多的格子多罚一些。这里每格的偏差先平方，最后相加。若关心最亮的那一格，评判办法就要重新考虑。</p></details>
+</div>
+</div>
+</section>
+<section id="p4" hidden>
+<h1 tabindex="-1">没拼上的部分，还有规律吗？</h1>
+<p class="lead">用原图减去重建图，剩下的叫残差。再拿底色和左右明暗这两把尺子去量它。哪把尺子还能看到差别？</p>
+<div class="stage">
+<div class="bench stack">
+<div><div class="cap">原图</div><div class="tones" id="x4"></div></div>
+<div><div class="cap green">重建图 · 5 份底色加 2 份左右明暗</div><div class="tones" id="proj"></div></div>
+<div><div class="cap red">残差 · 原图减重建图</div><div class="row e" id="res"></div></div>
+<div><div class="cap amber">选一把尺子量残差</div><div class="row d" id="r4"></div></div>
+<div class="line readout"><span id="sum4" class="mono"></span><b class="big" id="read4"></b></div>
+<div id="recovered" hidden><div class="cap green">加回一份隔格起伏 · 重建图 + 残差</div><div class="tones" id="all4"></div></div>
+</div>
+<div class="side stack">
+<h2>逐格相乘，再看总和</h2>
+<div class="choices" id="tools4"><button>底色　全加</button><button>左右明暗　左减右加</button><button>隔格起伏　减、加、减、加</button></div>
+<div class="reply" id="ans4" role="status"></div>
+<details id="geo"><summary>拖一拖，为什么垂直就是最近？</summary>
+<p>固定底色为 5。横线上的每一个点都是一张可以拼出的图。拖动份数，让绿色的点尽量靠近蓝色的原图。</p>
+<svg id="triangle" role="img" aria-label="原图向重建直线作垂线，在两份模板处达到最短距离" xmlns="http://www.w3.org/2000/svg"></svg>
+<label for="gCopies" class="line">左右模板份数 <b class="big green" id="gValue"></b></label>
+<input type="range" id="gCopies" min="0" max="4" step=".5" value="1">
+<div class="mini" id="gPic"></div>
+<div id="geoMath" role="status"></div>
+<p class="mini" id="gWhy"></p>
+<p>两行数字逐格相乘再相加得到 0，我们说它们正交，也叫垂直。残差跟两把旧尺子都垂直，因此也跟它们能拼出的任意改动垂直。</p>
+<p>按勾股定理，新误差平方和等于 4 加上改动的平方和。即使连底色一起调，只要图真变了，误差就会增大。</p></details>
+<details><summary>这两把尺子算一组基吗？</summary>
+<p>它们可以拼出所有“左两格相同、右两格也相同”的图，而且每张图的拼法唯一。它们是这类图的一组基。任意四格图还需要更多方向。</p></details>
+</div>
+</div>
+</section>
+<!-- step5 -->
+<section id="p5" hidden>
+<h1 tabindex="-1">同一条波，为什么有两个系数？</h1>
+<p class="lead">选读 · U01 里，手调实验显示 1.273，三联图显示 2.2568。它们都在用一条正弦去拼左半 −1、右半 +1 的方波。先用四格估算，再选积分核对。</p>
+<div class="stage">
+<div class="bench stack">
+<div class="actions" id="units"><button>原刻度　sin x</button><button>单位化　sin x / √π</button></div>
+<div class="line" id="s5live"><span>当前系数</span><b class="big green" id="coefMobile"></b></div>
+<div class="legend"><span class="blue">方波</span><span class="amber">一份模板</span><span class="green">用它拼出的波</span></div>
+<svg id="sine" role="img" aria-label="方波与正弦模板、第一项重建的对照图" xmlns="http://www.w3.org/2000/svg"></svg>
+<div class="cap"><span>乘积的面积</span><span class="green" id="area"></span></div>
+<div class="actions" id="divs" aria-label="用不同数量的小格近似面积"><button>4 格</button><button>8 格</button><button>16 格</button><button>64 格</button><button>积分</button></div>
+<p class="mini" id="rects"></p>
+</div>
+<div class="side stack">
+<h2>按同样的办法算一遍</h2>
+<div class="line readout"><span>方波乘模板的面积</span><b class="big blue" id="s5"></b></div>
+<div class="line readout"><span>模板乘自己的面积</span><b class="big amber" id="self5"></b></div>
+<div class="line readout"><span>前者除以后者 · 系数</span><b class="big green" id="coef5"></b></div>
+<div class="reply" id="ans5" role="status"></div>
+<p>格数不变时，切换模板刻度。上图绿色曲线移过位置吗？</p>
+<details><summary>为什么这里开始叫“基函数”？</summary>
+<p>把四个格子编号，每个编号对应一个数，这已经是一个简单的函数。现在让位置连续变化，用 sin x 规定每个位置的值。能缩放和相加的形状依然能用来拼图。</p>
+<p>只拼正弦的倍数时，sin x 是这个一维空间的基函数。想拼出更多形状，就要再引入新的方向。</p></details>
+<details><summary>为什么一个写 b₁，另一个写 c₂？</summary>
+<p>两处都在量频率 1 的正弦。手调实验里按频率编号，三联图里从第 0 项开始，依次排常数、余弦、正弦，所以这一项的下标是 2。</p>
+<p>未单位化时，两个半波的面积合计 4，正弦平方在完整一周上的平均值为 1/2，面积是 π。除以 √π 缩短模板后，自测面积变成 1。</p>
+</details>
+</div>
+</div>
+</section>
+<section id="p6" hidden>
+<h1 tabindex="-1">现在，换你来设计测量</h1>
+<p class="lead">一条生产线连续记录了四个班次。班长想比较夜班与白班的平均产量。机器会把你选的模板和记录逐项相乘，再把结果相加。</p>
+<div class="stage">
+<div class="bench stack">
+<div><div class="cap">甲线产量 · 件</div><div class="four mini"><span>白班</span><span>夜班</span><span>白班</span><span>夜班</span></div>
+<div id="jobs" class="row"></div></div>
+<hr><h3>给每个班次选一个权重</h3>
+<p class="mini">只能用 −2 或 +2。要求夜班均值更高时读数为正，两组均值相同就读 0。</p>
+<div class="four" id="shifts"></div>
+</div>
+<form class="side stack" id="quiz">
+<h2>这一次，先自己算</h2>
+<label class="line">机器读数<input type="number" id="q1" step="any" inputmode="decimal" required></label>
+<label class="line">从均值起要加几份模板<input type="number" id="q2" step="any" inputmode="decimal" required></label>
+<label class="line">夜班平均多几件<input type="number" id="q3" step="any" inputmode="decimal" required></label>
+<div class="actions"><button class="primary" type="submit">核对我的计算</button><button class="link" id="hint6" type="button">给我一步提示</button></div>
+<div class="reply" id="ans6" role="status"></div>
+</form>
+</div>
+</section>
+<section id="p7" hidden>
+<h1 tabindex="-1">你愿意在 AI 的报告上签字吗？</h1>
+<p class="lead">乙线也有白、夜、白、夜四个班次。原始数据已丢失，只知道平均每班 6 件，夜班平均比白班多 4 件。</p>
+<div class="stage">
+<div class="bench stack">
+<blockquote>AI 报告<br>“按两类班次的均值还原，产量为 4、8、4、8 件。因此，没有一个班次达到 9 件。”</blockquote>
+<div class="choices" id="verdict">
+<button>可以签字，这四个数符合摘要</button>
+<button>先不签，可能有其他原始记录</button>
+<button>应该改成一定有班次达到 9 件</button>
+</div>
+<div id="experiment" hidden>
+<hr>
+<div class="cap">试一试 · 让两个夜班之间调换一些产量</div>
+<div class="four mini"><span>白班</span><span>夜班</span><span>白班</span><span>夜班</span></div>
+<div id="possible" class="row"></div>
+<label class="line" for="delta">从第二个夜班挪到第一个夜班 <b id="moved"></b></label>
+<input id="delta" type="range" min="0" max="4" step="1" value="0">
+<div class="line mini" id="compare"></div>
+</div>
+</div>
+<div class="side stack">
+<h2>哪些结论有数据支持？</h2>
+<div class="reply" id="ans7" role="status">先检查 AI 拼得对不对，再检查后面那句“因此”。这两步可以有不同的答案。</div>
+<div id="follow" hidden class="stack">
+<details id="task7"><summary>那可以肯定两个夜班共生产了 16 件吗？</summary><p>可以。每班平均 6 件，夜班比白班平均多 4 件，两类班次数相等，所以夜班均值一定是 8 件。两个夜班的总数确定，各自的产量仍有多种可能。</p></details>
+<h3>如果下次只问是否有班次达到 9 件，最少再传什么？</h3>
+<div class="choices" id="extra"><button>再传一次总产量</button><button>一个“有或没有”的标志</button><button>传回每个班次的完整记录</button></div>
+<div id="ansExtra" class="reply" role="status"></div>
+</div>
+<div class="note">
+<label for="own">把你会带走的判断写给明天的自己<textarea rows="3" id="own" placeholder="下次看到一个摘要，我会先……，再用……来检查。"></textarea></label>
+<p class="mini">本页是离线例题，AI 报告为教学示例。手记只在本页暂存，刷新前可下载。</p>
+</div>
+</div>
+</div>
+</section>
+<div class="foot">
+<button id="prev" class="link">← 上一步</button>
+<div class="right"><button class="link" id="jump" hidden>跳过选读</button><button id="next" class="primary"></button></div>
+</div>
+</main>
+<footer>基与投影　/　四格照片实验　·　可以从上方目录自由切换，所有运算都在本页完成。</footer>
+<dialog id="book" aria-labelledby="booktitle">
+<div class="line"><h2 id="booktitle">学习手记</h2><button class="link" id="close">关闭 ×</button></div>
+<p class="mini">只记录实际尝试。看过答案和独立做出，值得分开记。</p>
+<hr>
+<div id="record"></div>
+<hr>
+<div class="line"><button class="link" id="noteEdit">写下我的判断</button><button class="primary" id="download">下载手记</button></div>
+</dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const A=[2,4,6,8], B=[8,6,4,2], U=[1,1,1,1], D=[-1,-1,1,1], H=[-1,1,-1,1];
+const scale=(a,k)=>a.map(v=>v*k);
+const plus=(a,b)=>a.map((v,i)=>v+b[i]);
+const times=(a,b)=>a.map((v,i)=>v*b[i]);
+const sum=a=>a.reduce((acc,v)=>acc+v,0);
+const dot=(a,b)=>sum(times(a,b));
+const norm2=a=>dot(a,a);
+const fmt=v=>String(v).replace('-','−');
+const signed=v=>(v>0?'+':'')+fmt(v);
+const formula=a=>a.map((v,i)=>i===0?fmt(v):(v<0?' − ':' + ')+Math.abs(v)).join('');
+const log=new Map();
+function remember(key,value,keep=false){if(!keep||!log.has(key))log.set(key,value)}
+function reply(key,msg,kind=''){const el=$(key);el.textContent=msg;el.className='reply '+kind}
+function shade(cell,v){
+ const t=Math.max(0,Math.min(10,v));
+ cell.style.background='hsl(215 5% '+(5+9*t)+'%)';
+ cell.style.color=t>=5?'#0a1015':'#fff';
+ cell.textContent=fmt(v);
+}
+function row(id,vals,mode=''){
+ const root=$(id);
+ root.replaceChildren(...vals.map(v=>{
+   const cell=document.createElement('span');
+   if(mode==='grey')shade(cell,v);else cell.textContent=mode==='sign'?signed(v):fmt(v);
+   return cell;
+ }));
+}
+function choice(id,fn){[...$(id).children].forEach((btn,i)=>btn.addEventListener('click',()=>{mark(id,i);fn(i)}))}
+function mark(id,index){[...$(id).children].forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)))}
+const label=['一格灰','选符号','算份数','量残差','正弦波','换场景','审查 AI'];
+const next=['','设计第二个数','算一算份数','量一量残差','选读 · 回到方波','换个场景试试','审查 AI 的结论','查看学习手记'];
+let page=1;
+label.forEach((name,i)=>{
+ const button=document.createElement('button');
+ button.innerHTML='<b>0'+(i+1)+'</b>'+name;
+ button.addEventListener('click',()=>go(i+1));$('nav').append(button);
+});
+function go(i,focus=true){
+ page=i;
+ [...$('nav').children].forEach((btn,j)=>{
+   $('p'+(j+1)).hidden=j!==i-1;
+   if(i===j+1)btn.setAttribute('aria-current','step');else btn.removeAttribute('aria-current');
+ });
+ $('prev').hidden=i===1;$('jump').hidden=i!==4;
+ $('next').textContent=next[i]+(i===7?' ↗':'　→');
+ if(focus){$('p'+i).querySelector('h1').focus({preventScroll:true});window.scrollTo(0,0)}
+ if(i===5)drawSine();
+ if(i===4)drawTriangle();
+}
+$('prev').onclick=()=>go(page-1);
+$('next').onclick=()=>page===7?openBook():go(page+1);
+$('jump').onclick=()=>go(6);
+// 照片与灰度
+row('a',A,'grey');row('b',B,'grey');
+choice('guess',i=>{
+ const ans=$('guess').children[i].textContent;
+ remember('缩略图 · 第一次判断',ans,true);
+ ['aa','bb'].forEach(id=>{$(id).classList.remove('wait');shade($(id),5)});
+ $('mean').textContent='甲　(2 + 4 + 6 + 8) ÷ 4 = 5　　乙　(8 + 6 + 4 + 2) ÷ 4 = 5';
+ reply('ans1',i===2?'两张缩略图都是 5。现在只给你这个 5，还能判断原图哪边更亮吗？':'看看原图。把四个数字倒过来排，总和会变吗？两张缩略图都只能显示 5。',i===2?'good':'try');
+ $('whyMean').hidden=false;solid();
+});
+function solid(){
+ const m=Number($('solid').value), v=scale(U,m), dif=plus(A,scale(v,-1));
+ $('solidV').textContent=m;
+ row('grey',v,'grey');
+ $('sse1').textContent=times(dif,dif).join(' + ')+' = '+norm2(dif)+(m===5?'。这时总分最低。灰度离开 5 越远，误差就越大。':'。再改一格，看看总分怎样变。');
+}
+$('solid').oninput=solid;
+const weights=U.slice();
+let brighter=false;
+[...$('signs').children].forEach((btn,i)=>btn.onclick=()=>{weights[i]*=-1;measure(true)});
+$('light').onclick=()=>{brighter=!brighter;measure(true)};
+function measure(active=false){
+ const add=scale(U,Number(brighter)), x=plus(A,add), y=plus(B,add);
+ row('x2',x,'grey');
+ [...$('signs').children].forEach((btn,i)=>{
+    btn.textContent=signed(weights[i]);btn.setAttribute('aria-pressed',String(weights[i]===-1));
+    btn.setAttribute('aria-label','第 '+(i+1)+' 格取负号，当前为 '+signed(weights[i]));
+ });
+ row('terms',times(x,weights),'sign');
+ $('read2').textContent=fmt(dot(x,weights));$('lightLabel').textContent=brighter?'每格加了 1':'原亮度';
+ $('light').textContent=brighter?'还原亮度':'每格都加 1';$('light').setAttribute('aria-pressed',String(brighter));
+ const drift=sum(weights);
+ $('change').textContent=drift===0?'读数不变':'读数变化 '+signed(drift);
+ $('change').className=drift===0?'green':'amber';
+ $('reverse').textContent='读数 '+fmt(dot(y,weights));
+ let text='现在每格都在相加。把其中一些加号换成减号，让共同增加的亮度互相抵消。',kind='';
+ if(drift!==0&&active){text='每格多 1，读数就变化 '+signed(drift)+'。想一想，要有几个正号和几个负号才能抵消？';kind='try'}
+ else if(drift===0&&weights[0]!==weights[1]){text='整体亮度已被抵消。不过，把左半边的两个像素交换一下，你的读数就变了。怎样让它只关心两边的总量？';kind='try'}
+ else if(drift===0&&weights[0]===1){text='你量到了差别，只是左边亮时读数为正。把四个符号都反过来试试。';kind='try'}
+ else if(drift===0){
+   text='甲得 8，乙得 −8。这排符号就是你设计的模板。把两排数字对应相乘再相加，叫作点积。';kind='good';
+   remember('测量模板','选出了 (−1, −1, +1, +1)，区分左右且不受整体亮度影响。');
+ }
+ reply('ans2',text,kind);
+}
+measure();
+row('x3',A,'grey');
+let k=1,unlocked=false;
+choice('tryN',i=>{$('copies').value=[8,4,2][i];copies(true)});
+$('copies').oninput=()=>copies(true);
+$('double').onclick=()=>{
+ k=k===1?2:1;$('copies').max=8/k;$('copies').value=2/k;
+ $('copyMax').textContent=8/k+' 份';$('double').textContent=k===2?'换回原刻度':'改用两倍刻度';
+ $('tryN').hidden=k===2;
+ $('p3').querySelector('h1').textContent=k===2?'读数翻倍，份数也要翻倍吗？':'读数是 8，要放 8 份吗？';
+ $('lead3').textContent=k===2?'模板的刻度已经加倍，读数从 8 变成 16。现在每加一份，左边每格减 2，右边每格加 2。':'从灰度 5 出发。加一份模板，左边每格减 1，右边每格加 1。怎样让误差平方和最小？';
+ $('tryTitle').textContent=k===2?'用新的刻度再算一次':'先猜一猜，再用图来验算';
+ remember('变换刻度','比较了原模板和两倍模板。');
+ copies(false,true);
+};
+function copies(active=false,switched=false){
+ const n=Number($('copies').value), d=scale(D,k), a=5;
+ const recon=plus(scale(U,a),scale(d,n)), score=dot(A,d),self=norm2(d),best=score/self;
+ const delta=plus(A,scale(recon,-1)), error=norm2(delta);
+ if(active)remember('份数 · 首次尝试',n+' 份',true);
+ mark('tryN',[8,4,2].indexOf(n));$('num').textContent=n+' 份';
+ row('d3',d,'sign');row('p3image',recon,'grey');
+ $('made').textContent='5 份底色 + '+n+' 份模板';
+ $('err').textContent=error;$('err').className='big '+(error===4?'green':'red');
+ if(n===best){unlocked=true;remember('校准','在底色上放 2 份左右模板，拼出 (3, 3, 7, 7)，误差平方和为 4。')}
+ $('rulerMath').hidden=!unlocked;$('double').disabled=!unlocked;
+ $('half').textContent=times(d,d).join(' + ')+' = '+self;
+ $('score').textContent=score;$('self').textContent=self;$('best').textContent=score+' ÷ '+self+' = '+best;
+ let msg='一份模板让左边减 1、右边加 1，两边的差会拉开多少？',kind='';
+ if(n===best){
+   kind='good';
+   msg=switched?'切换时，已把份数调到最佳。读数和份数都变了，原来的四格重建值依然是 3、3、7、7。':
+     '左右两半平均亮度分别是 3 和 7。差是 4，从中间的 5 出发，每边只要移动 2。'+(k===1?'一份模板量自己，四个 1 加起来正好是 4。':'两倍刻度下，一份就够了。');
+ }else if(active){
+   kind='try';
+   msg=n*k===8?'试拼结果是 −3、−3、13、13，超出 0 到 10 的灰阶。想一想，读数是 '+score+'，但一份模板量自己读数是多少？':
+     n*k===4?'你找到了两边的均值差 4。可你一边减 4、另一边又加 4，差被拉成了 8。试着让两边分摊。':
+     n*k<2?'两边的明暗还没拉开到原图的程度。试着再加一点，看看总误差会不会下降。':'两边已经分得太开。往回调一小步，再看总误差。';
+ }
+ reply('ans3',msg,kind);
+}
+copies();
+const P=plus(scale(U,5),scale(D,2)),R=plus(A,scale(P,-1)), tested=new Set();
+row('x4',A,'grey');row('proj',P,'grey');row('res',R,'sign');
+function testR(i,active=true){
+ if(active)tested.add(i);
+ const u=[U,D,H][i],s=dot(R,u);
+ row('r4',u,'sign');$('sum4').textContent=active?formula(times(R,u))+' =':'先选一把尺子';$('read4').textContent=active?s:'?';
+ let detail=['原图有些格子偏高，有些偏低，刚好抵消。整体底色已经调准了。','两半各自的残差和都是 0。沿左右这个方向已经调准了。','得到了 4。这把新尺子恰好抓住了旧尺子看不到的隔格起伏。'][i];
+ if(tested.has(0)&&tested.has(1)&&!tested.has(2))detail='两把旧尺子都读到 0，可残差还在。试一试第三把，看看漏掉了什么。';
+ if(tested.size===3){
+    detail='两个 0 只说明旧模板没东西可量了。第三把读到 4，自测也是 4，再加它 1 份，恰好能拼回这张原图。';
+    remember('残差','用三把尺子得到 0、0、4。未被解释的部分还可以有规律。');
+    if(i===2){$('recovered').hidden=false;row('all4',plus(P,H),'grey');}
+ }
+ [...$('tools4').children].forEach((btn,j)=>{btn.textContent=['底色　全加','左右明暗　左减右加','隔格起伏　减、加、减、加'][j]+(tested.has(j)?'　→ '+dot(R,[U,D,H][j]):'')});
+ reply('ans4',active?detail:'先用前两把尺子各量一次，再试试第三把。',tested.size===3?'good':'');
+}
+choice('tools4',testR);testR(0,false);
+function drawTriangle(){
+ if(page!==4||!$('geo').open)return;
+ const svg=$('triangle'),width=svg.clientWidth, u=(width-52)/8, mid=width/2;
+ const value=Number($('gCopies').value), dx=(value-2)*2, end=mid+dx*u;
+ const v=34, floor=v+2*u, height=floor+42, sign=dx<0?-1:1;
+ const ink='#525e71',red='#b23231',blue='#2358c6',green='#007554';
+ function line(x1,y1,x2,y2,c,w=1){return '<line x1="'+x1+'" x2="'+x2+'" y1="'+y1+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'"/>'}
+ function dotSvg(x,y,c){return '<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+c+'"/>'}
+ function labelSvg(x,y,c,t){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="13" fill="'+c+'">'+t+'</text>'}
+ let content=line(5,floor,width-5,floor,ink,1.3)+line(mid,v,mid,floor,red,2.2);
+ if(dx!==0)content+=line(mid,v,end,floor,green,2.5)+line(mid,floor,end,floor,green,3);
+ content+=line(mid,floor-9,mid+9*sign,floor-9,red,1.2)+line(mid+9*sign,floor-9,mid+9*sign,floor,red,1.2);
+ content+=labelSvg(mid,20,blue,'原图')+dotSvg(mid,v,blue)+labelSvg(mid-16*sign,v+u+5,red,'2');
+ for(let n=0;n<=4;n++){
+   const x=mid+(n-2)*2*u;
+   content+=line(x,floor,x,floor+5,ink)+labelSvg(x,floor+24,n===2?red:ink,n+' 份');
+ }
+ content+=dotSvg(end,floor,green);
+ svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.style.height=height+'px';svg.innerHTML=content;
+ const img=plus(scale(U,5),scale(D,value)), err=norm2(plus(A,scale(img,-1)));
+ $('gValue').textContent=value+' 份';
+ $('gPic').textContent='当前重建　('+img.join(', ')+')';
+ $('geoMath').textContent='误差平方和 = 2² + '+Math.abs(dx)+'² = '+err;
+ $('gWhy').textContent='垂直距离为 2，因为四格残差的平方和是 4。'+(dx===0?'现在改动为 0，原图到重建图的距离最短。':'份数每变 1，四格都变 1，移动距离就是 √4 = 2。现在横向移动了 '+Math.abs(dx)+'。');
+}
+$('geo').ontoggle=drawTriangle;
+$('gCopies').oninput=()=>{drawTriangle();if(Number($('gCopies').value)===2)remember('几何检查','固定底色，2 份时到原图的距离最短，四格误差平方和为 4。')};
+window.addEventListener('resize',drawTriangle);
+// 连续极限
+let unit=false,count=4;
+const pi=Math.PI, sizes=[4,8,16,64,0];
+choice('units',i=>{unit=Boolean(i);remember('正弦波','试过切换模板的刻度。');drawSine()});
+choice('divs',i=>{count=sizes[i];drawSine()});
+function drawSine(){
+ if(page!==5)return;
+ mark('units',Number(unit));mark('divs',sizes.indexOf(count));
+ const t=unit?1/Math.sqrt(pi):1;
+ let numerator=4*t,denominator=pi*t*t;
+ const samples=[];
+ if(count){
+   const width=2*pi/count;numerator=0;denominator=0;
+   for(let i=0;i<count;i++){
+     const v=t*Math.sin(-pi+(i+.5)*width);
+     numerator+=Math.abs(v)*width;denominator+=v*v*width;samples.push(Math.abs(v));
+   }
+ }
+ const coef=numerator/denominator;
+ $('s5').textContent=numerator.toFixed(4);$('self5').textContent=denominator.toFixed(4);
+ $('coef5').textContent=$('coefMobile').textContent=coef.toFixed(4);$('area').textContent=count?'中点近似':'连续积分';
+ $('rects').textContent=count===4?'四个矩形的高度都约为 '+samples[0].toFixed(4)+'。每格宽 π/2，四格总面积约为 4 × '+samples[0].toFixed(4)+' × π/2 ≈ '+numerator.toFixed(4)+'。':
+   count?'每格取中点的乘积，乘上格宽 2π/'+count+'，再相加。比较不同格数，看看长方形怎样贴近曲线。':'下半幅图的绿色面积来自方波与模板逐点相乘。格子越细，矩形面积之和就越接近这个积分值。';
+ reply('ans5',count?'用 '+count+' 格估算，拼出约 '+(coef*t).toFixed(4)+' × sin x。保持格数不动，换一次刻度。':
+   unit?'单位化的模板短了。需要 4/√π ≈ 2.2568 份，乘回 sin x / √π，结果仍为 (4/π) sin x。':'按原刻度，需要 4/π ≈ 1.2732 份。结果为 (4/π) sin x。试试“单位化”。','good');
+ const svg=$('sine'),w=Math.max(180,svg.clientWidth),h=275;
+ const left=23,right=w-23,len=right-left,X=j=>left+len*j,Y=z=>78-44*z,F=z=>252-58*z;
+ const path=(fn,fy)=>Array.from({length:257},(_,i)=>(i?'L':'M')+X(i/256).toFixed(2)+' '+fy(fn((2*i/256-1)*pi)).toFixed(2)).join(' ');
+ const wave=(c,color,dash='')=>'<path d="'+path(x=>c*Math.sin(x),Y)+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-dasharray="'+dash+'"/>';
+ const titles=[0,.5,1].map((v,i)=>'<text x="'+X(v)+'" y="173" text-anchor="middle">'+['−π','0','π'][i]+'</text>').join('');
+ const volume=count?samples.map((v,i)=>'<rect x="'+X(i/count)+'" y="'+F(v)+'" width="'+len/count+'" height="'+(252-F(v))+'" fill="#caede1" stroke="#128464" stroke-width="0.65"/>').join(''):
+   '<path d="'+path(x=>Math.abs(t*Math.sin(x)),F)+'Z" fill="#caede1"/>';
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.style.height=h+'px';
+ svg.innerHTML='<path d="M'+left+' 78H'+right+'M'+X(.5)+' 4V154M'+left+' 252H'+right+'" stroke="#c5ccd6"/>'+
+   '<path d="M'+left+' 122 H'+X(.5)+'V34H'+right+'" fill="none" stroke="#2563eb" stroke-width="2.4"/>'+
+   wave(coef*t,'#008465')+wave(t,'#c47416','5 4')+titles+volume+
+   '<path d="'+path(x=>Math.abs(t*Math.sin(x)),F)+'" stroke="#008465" stroke-width="2" fill="none"/>';
+}
+window.addEventListener('resize',drawSine);
+const J=[3,9,5,7],T=scale(H,2),answers=[dot(J,T),dot(J,T)/norm2(T),dot(J,H)/2];
+row('jobs',J);
+let hintLevel=0,attempt=0,solved=false;
+const slots=J.map((_,i)=>{
+ const select=document.createElement('select');
+ select.setAttribute('aria-label','第 '+(i+1)+' 班的权重');select.required=true;
+ select.setAttribute('form','quiz');
+ select.add(new Option('选',''));select.add(new Option('−2','-2'));select.add(new Option('+2','2'));
+ $('shifts').append(select);select.onchange=()=>reply('ans6','');return select;
+});
+$('quiz').oninput=()=>reply('ans6','');
+$('quiz').onsubmit=e=>{
+ e.preventDefault();
+ const chosen=slots.map(el=>Number(el.value));
+ const v=['q1','q2','q3'].map(id=>$(id).valueAsNumber);attempt++;
+ let m='';
+ if(sum(chosen)!==0)m='如果每个班次都生产 1 件，你的模板读数会是 '+fmt(sum(chosen))+'。两组均值相同，读数应该为 0。请先检查正负号的数量。';
+ else if(chosen[0]!==chosen[2])m='你给了两个白班不同的权重。如果只交换两次白班的产量，读数应该改变吗？';
+ else if(chosen[0]===2)m='已经按班次分了组。若只有夜班产量增加，按这个模板读数会往哪个方向变？';
+ else if(v[0]!==answers[0])m='先看第一格。3 要乘 −2，第二格的 9 要乘 +2。四格的结果相加，再核对读数。';
+ else if(v[1]!==answers[1])m='读数正确。模板本身也放大过，一份量自己会得到几个 4？';
+ else if(v[2]!==answers[2])m='前两项正确。分别算两个夜班和两个白班的平均数，再相减。';
+ const prefix='模板 ('+chosen.map(signed).join(', ')+')，读数、份数、均值差依次填 '+v.join('、');
+ remember('轮班题 · 首次提交',prefix+(hintLevel?'（用过提示）':'（未用提示）'),true);
+ if(m){reply('ans6',m,'try');return}
+ if(!solved)remember('轮班题 · 复核','第 '+attempt+' 次提交核对成功。'+(hintLevel?'使用了 '+hintLevel+' 层提示。':'未主动查看提示。')+prefix+'。');
+ solved=true;
+ reply('ans6','算对了。−6 + 18 − 10 + 14 = 16，自测也是 16，只用 1 份。夜班均值 8，白班均值 4，相差 4 件。','good');
+};
+$('hint6').onclick=()=>{
+ const help=['先把两个白班圈起来，再圈夜班。希望哪一组增加时，总分也跟着增加？','模板量自己时，负数乘自己也会得到正数。用原始读数除以这个自测值。','白班是第 1、3 格，夜班是第 2、4 格。四格要依次减、加、减、加，还要计入模板的倍数 2。'];
+ hintLevel=Math.min(3,hintLevel+1);reply('ans6',help[hintLevel-1]);
+ if(hintLevel===3)$('hint6').hidden=true;
+};
+let verdict=-1;
+choice('verdict',i=>{
+ verdict=i;remember('审阅 AI · 首次判断',$('verdict').children[i].textContent,true);
+ $('experiment').hidden=false;checkClaim();
+});
+function checkClaim(){
+ const n=Number($('delta').value);
+ const candidate=[4,8+n,4,8-n];
+ row('possible',candidate);$('moved').textContent=n+' 件';
+ $('compare').textContent='均值 '+sum(candidate)/4+'　　夜班平均多 '+dot(candidate,H)/2+'　　最大值 '+Math.max(...candidate);
+ const answer=['这组数确实符合摘要。它是唯一的可能吗？','这个疑问可以用两组数据来验证。','4、8、4、8 确实可能发生，不能断定一定达到 9。'][verdict];
+ reply('ans7',n?'4、8、4、8 和 '+candidate.join('、')+' 的两项摘要完全相同，关于 9 件的回答却不同。可以接受均值重建，不能根据它断言原始峰值。':answer+' 试着挪动夜班产量，盯住平均值与最大值。',n?'good':'');
+ if(n)remember('我验证过的反例','4、8、4、8 与 '+candidate.join('、')+'。均值与夜白差相同，最大值不同。');
+ $('follow').hidden=!n;
+}
+$('delta').oninput=checkClaim;
+choice('extra',i=>{
+ const text=['总产量由均值和班次数就能算出，两组都是 24 件。这个数分不开它们。','如果源头还留有原记录，传一个标志就够了。若原记录已彻底丢失，只能说无法确定，并为下次增加记录。','完整数据够用。如果只问“有没有”，能不能用更少的信息？'][i];
+ reply('ansExtra',text,i===1?'good':'try');
+ if(i===1)remember('补测','若源头还有数据，只需补一个是否达到 9 件的标志。');
+});
+function notes(){
+ const summary=[...log].map(([k,v])=>k+'　'+v).join('\n\n');
+ return (summary||'目前还没有操作记录。')+'\n\n我的判断　'+($('own').value.trim()||'还没有写下。')+
+ '\n\n留给明天的问题　两张照片的平均亮度都是 5，右半平均比左半亮 4。你能确定它们都有像素达到 8 吗？请给出证据。';
+}
+function openBook(){
+ $('record').textContent=notes();$('book').showModal();
+}
+$('notes').onclick=openBook;$('close').onclick=()=>$('book').close();
+$('noteEdit').onclick=()=>{$('book').close();go(7);$('own').focus()};
+$('download').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob(['\ufeff基与投影 · 四格照片实验\n\n'+notes()],{type:'text/plain;charset=utf-8'}));
+ a.download='基与投影-学习手记.txt';document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+go(1,false);
+</script>
+</body>
+</html>

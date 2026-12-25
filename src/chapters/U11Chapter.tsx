@@ -15,11 +15,11 @@ interface U11ChapterProps {
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
-  { level: 'L1', question: '为什么电影里高速旋转的车轮看起来像在倒转？这跟天线“半波长间距”有什么关系？', hint: <>都是<strong>采样太稀</strong>惹的祸！时间上低于 2 倍最高频率会伪装成低频；空间上阵元间距大于半波长（扫描时更严）就会冒出空间假峰（栅瓣）。</> },
+  { level: 'L1', question: '电影里车轮倒转，跟阵列的半波长间距有什么关系？', hint: <>相位每多转一整圈读数不变。时间上可有不同的转速给出相同快照，空间上可有两个方向给出相同阵元相位。是否出现栅瓣还要看扫描角。</> },
   { level: 'L2', question: '如果采样率 fs = 100 Hz，输入一个 75 Hz 的余弦波，采样后看起来像多少 Hz？', hint: <><MathTex tex="100 - 75 = 25\;\mathrm{Hz}" />，这就是混叠折叠。</> },
   { level: 'L3', question: '为什么说“理想低通重建”其实就是把采样值当系数，往 sinc 正交基上展开？', hint: <>移位 sinc 函数族在带限空间里两两正交，且在采样点满足 <MathTex tex="\mathrm{sinc}(k-n)=\delta_{kn}" />，所以系数直接就是采样值本身！</> },
-  { level: 'L4', question: '有限元/FDTD 网格划分跟采样定理有什么关系？', hint: <>网格间距就是空间采样间隔！每波长至少摆 10～20 个点（PPW），不然空间高频波形会在网格上混叠色散。</> },
-  { level: 'L5', question: '如果信号本身不是带限的，或者采样率实在不够怎么办？', hint: <>常规做法是采样前先加“抗混叠低通滤波器”；但如果信号在某组基下<strong>高度稀疏</strong>，就能用 U19 的<strong>压缩感知</strong>打破 Nyquist 限制！</> },
+  { level: 'L4', question: '有限元和 FDTD 网格跟采样定理有什么关系？', hint: <>网格也在空间取点。即使没有空间混叠，离散方程也可能给出错误的波速。每波长多少点要按离散格式、传播距离和误差要求做收敛检查。</> },
+  { level: 'L5', question: '不带限或采样预算不够怎么办？', hint: <>先确定要保留的频带，在采样前滤去带外分量。若还有可靠的稀疏先验且测量能区分这些候选，再看 U19 的压缩感知。只有稀疏性也分不开同一串样本对应的两种单音。</> },
 ];
 
 export const U11Chapter: React.FC<U11ChapterProps> = ({ onNavigateChapter, onOpenBasisCards }) => {
@@ -36,8 +36,7 @@ export const U11Chapter: React.FC<U11ChapterProps> = ({ onNavigateChapter, onOpe
         </div>
         <h1 className="chapter-title">采样：时间与空间</h1>
         <p className="chapter-subtitle">
-          你以为采样是“狠心扔掉中间的点”？其实不是——
-          <strong>在带限信号的世界里，一排均匀离散的采样点本身就是完整的 sinc 正交基坐标，一个比特都没丢！</strong>
+          礼堂里若只有三种已知的振动形状，可以用三条独立读数解出它们的份数。若要恢复一段连续的声音，又该隔多久量一次？<strong>当频带已知、采样够密时，为什么每个读数恰好是一个移位 sinc 的份数？</strong>
         </p>
       </header>
 
@@ -50,7 +49,7 @@ export const U11Chapter: React.FC<U11ChapterProps> = ({ onNavigateChapter, onOpe
         </p>
         <p>
           直觉很容易骗你说：“每隔 <MathTex tex="T_{\mathrm{s}}" /> 秒才采一个点，中间没看的那段波形岂不是永远丢掉了？”
-          先别急着下结论！在下面的频闪仪实验里，车轮正以每秒 8 圈高速顺时针飞转。你先切到「7 FPS」和「8 FPS」，看看快照拍太慢时眼睛是怎么被骗出“倒转”假象的；再切到「20 FPS」，体会跨过某条神秘门槛后，离散快照为什么就能锁死真实运动：
+          下面的车轮每秒转 2 圈，四根相同的辐条让图案每秒重复 8 次。比较 7、8、16 和 20 FPS。相邻两帧，哪一次会恰好差半格，让顺转和倒转无法区分？
         </p>
       </section>
 
@@ -59,8 +58,7 @@ export const U11Chapter: React.FC<U11ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">02</span> 泊松求和：为什么采样点就是 sinc 基系数？</h2>
         <p>
-          为什么只要波形抖动得不算太快（最高频率不超过采样率的一半，即带限信号），离散的几个点就能<strong>一滴信息都不漏地还原出整条连续光滑曲线</strong>？
-          用我们第一幕学的“基函数与正交投影”眼光一看，窗户纸一捅就破：在带限函数组成的小天地里，<strong>平移的 <MathTex tex="\mathrm{sinc}" /> 函数族恰好是一套标准正交基，而你在每个时刻采到的电压数值 <MathTex tex="f(nT_{\mathrm{s}})" />，分毫不差就是这套正交基上的投影坐标！</strong>
+          如果信号由有限个已知的周期模板叠成，一个周期内足够多的独立读数就能确定各自的份数。现在去掉周期假设，改用<strong>整条双向、等距、无噪的样本序列</strong>。设信号有有限能量，频谱支撑在 <MathTex tex="[-2\pi B,2\pi B]" />，取 <MathTex tex="f_{\mathrm{s}}=1/T_{\mathrm{s}}>2B" />。这也避开了纯正弦恰在临界频率时的相位歧义。
         </p>
       </section>
 
@@ -70,13 +68,18 @@ export const U11Chapter: React.FC<U11ChapterProps> = ({ onNavigateChapter, onOpe
           <MathTex display tex="F_{\mathrm{s}}(\omega) = \frac{1}{T_{\mathrm{s}}}\sum_{k=-\infty}^{\infty} F(\omega - k\omega_{\mathrm{s}})" />
         </div>
         <div className="proof-step">
-          <strong>2. 互不撞车就能无损还原：</strong>只要频谱不越界 <MathTex tex="[-\omega_{\mathrm{s}}/2,\omega_{\mathrm{s}}/2]" />，用矩形窗抠出 <MathTex tex="k=0" /> 份再逆变换，正好得到：
+          <strong>2. 选出中央副本。</strong>频谱副本相隔 <MathTex tex="\omega_{\mathrm{s}}" />，互不重叠。在 <MathTex tex="|\omega|\leq\pi/T_{\mathrm{s}}" /> 内乘以 <MathTex tex="T_{\mathrm{s}}" />，区间外置零。这个滤波器的冲激响应是 <MathTex tex="\mathrm{sinc}(t/T_{\mathrm{s}})" />，其中 <MathTex tex="\mathrm{sinc}(x)=\sin(\pi x)/(\pi x)" />。每一个带权冲激都变成一份平移后的响应。
           <MathTex display tex="f(t) = \sum_{n=-\infty}^{\infty} f(nT_{\mathrm{s}})\,\mathrm{sinc}\!\left(\frac{t-nT_{\mathrm{s}}}{T_{\mathrm{s}}}\right)" />
+        </div>
+        <div className="proof-step">
+          <strong>3. 回到第一幕的一份值多少。</strong>记 <MathTex tex="s_n(t)=\mathrm{sinc}(t/T_{\mathrm{s}}-n)" />。在上述通带内，它的频谱是 <MathTex tex="T_{\mathrm{s}}\mathrm{e}^{-\mathrm{j}n\omega T_{\mathrm{s}}}" />，带外为零。通带上的整圈指数正交且完备。由 Parseval 得
+          <MathTex display tex="\langle s_n,s_m\rangle=T_{\mathrm{s}}\delta_{nm},\qquad \langle f,s_n\rangle=T_{\mathrm{s}}f(nT_{\mathrm{s}})." />
+          内积除以平方长度，份数正好是采样值。若改用单位长度的基 <MathTex tex="s_n/\sqrt{T_{\mathrm{s}}}" />，系数就要乘 <MathTex tex="\sqrt{T_{\mathrm{s}}}" />。这套基张成整个采样通带，若信号实际带宽更窄，样本还可能有冗余。屏幕只能画有限项，所以还会看到截断误差。
         </div>
       </ProofBox>
 
-      <CollapsibleCard title="进阶小贴士：为什么相控阵扫描到 ±90° 时必须 d ≤ λ/2？">
-        <p>空间频率是 <MathTex tex="u = \sin\theta" />，扫描角为 <MathTex tex="\theta_0" /> 时总偏移宽度可达 <MathTex tex="1 + |\sin\theta_0| \le 2" />。要保证不出现栅瓣，必须 <MathTex tex="d/\lambda &lt; 1/(1+|\sin\theta_0|)" />——最苛刻的端射扫描正好给出教科书铁律 <MathTex tex="d \le \lambda/2" />！</p>
+      <CollapsibleCard title="进阶小贴士 · 扫描到端射方向，半波长为什么是临界值？">
+        <p>空间坐标取 <MathTex tex="u=\sin\theta" />。两个方向的相邻阵元相位差若相差整圈，阵列无法区分。扫描到 <MathTex tex="\theta_0" /> 时，可见区间内最大偏移为 <MathTex tex="1+|\sin\theta_0|" />。连端点也要排除等高栅瓣，就取 <MathTex tex="d/\lambda &lt; 1/(1+|\sin\theta_0|)" />。正侧向扫描时上界是 1，全角扫描时最严是 ½。恰好半波长时，两端射方向的相位序列相同。</p>
       </CollapsibleCard>
 
       <section className="prose">
@@ -142,7 +145,7 @@ export const U11Chapter: React.FC<U11ChapterProps> = ({ onNavigateChapter, onOpe
       <QuestionLadder items={LADDER_ITEMS} />
 
       <footer className="chapter-footer-nav">
-        <button type="button" className="lab-btn" onClick={() => onNavigateChapter('U10')}><ArrowLeft size={15} /> 上一讲：U10 对角化算子本身</button>
+        <button type="button" className="lab-btn" onClick={() => onNavigateChapter('U10')}><ArrowLeft size={15} /> 上一讲：U10 从输入输出的两套基到最优低秩逼近</button>
         <span className="hint-text" style={{ alignSelf: 'center' }}><Compass size={14} style={{ verticalAlign: -2, marginRight: 5 }} />第四幕 · 第 11 / 20 讲</span>
         <button type="button" className="lab-btn primary" onClick={() => onNavigateChapter('U12')}>下一讲：U12 数值方法即选基 <ArrowRight size={15} /></button>
       </footer>

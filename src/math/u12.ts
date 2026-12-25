@@ -40,16 +40,29 @@ function makeBasisFn(type: GalerkinBasis, idx: number, N: number): { fn: (x: num
   return {
     fn: (x) => x * (1 - x) * legendreP(idx, 2 * x - 1),
     dfn: (x) => {
-      const eps = 1e-5;
-      const xL = Math.max(0, x - eps);
-      const xR = Math.min(1, x + eps);
-      return (xR * (1 - xR) * legendreP(idx, 2 * xR - 1) - xL * (1 - xL) * legendreP(idx, 2 * xL - 1)) / (xR - xL);
+      // (1-t²)P′ₙ(t) = n(Pₙ₋₁(t) - tPₙ(t))。乘上气泡因子后可消去分母。
+      const t = 2 * x - 1;
+      return idx === 0 ? -t : (idx * legendreP(idx - 1, t) - (idx + 2) * t * legendreP(idx, t)) / 2;
     },
   };
 }
 
 export function getGalerkinBasisFn(type: GalerkinBasis, idx: number, N: number) {
   return makeBasisFn(type, idx, N).fn;
+}
+
+// 把 Gauss–Legendre 节点和权重映到 [0,1]。m 个节点可精确积到 2m−1 次。
+function polynomialRule(m: number) {
+  const derivative = (t: number) => m * (legendreP(m - 1, t) - t * legendreP(m, t)) / (1 - t * t);
+  return Array.from({ length: m }, (_, i) => {
+    let t = Math.cos(Math.PI * (i + .75) / (m + .5));
+    for (let j = 0; j < 15; j++) {
+      const correction = legendreP(m, t) / derivative(t);
+      t -= correction;
+      if (Math.abs(correction) < 1e-15) break;
+    }
+    return { x: (1 + t) / 2, weight: 1 / ((1 - t * t) * derivative(t) ** 2) };
+  });
 }
 
 /** 求解 -u'' - k² u = f, u(0)=u(1)=0 */
@@ -88,30 +101,18 @@ export function galerkinSolve1D(type: GalerkinBasis, N: number, k = 1.0) {
       b[i] = acc;
     }
   } else {
-    // 勒让德全局气泡基：复化中点积分组装稠密刚度阵
+    // 最高次基函数为 N+1 次。额外节点用于含正弦的载荷，避免用粗网格制造假耦合。
     const basis = Array.from({ length: N }, (_, i) => makeBasisFn('legendre', i, N));
-    const segs = 120;
-    const dx = 1 / segs;
-    const vals: number[][] = Array.from({ length: N }, () => new Array<number>(segs));
-    const dvals: number[][] = Array.from({ length: N }, () => new Array<number>(segs));
-    const rhsVals = new Array<number>(segs);
-    for (let s = 0; s < segs; s++) {
-      const xm = (s + 0.5) * dx;
-      rhsVals[s] = galerkinRhs(xm);
+    for (const { x, weight } of polynomialRule(N + 12)) {
+      const vals = basis.map(phi => phi.fn(x));
+      const dvals = basis.map(phi => phi.dfn(x));
+      const rhs = galerkinRhs(x);
       for (let i = 0; i < N; i++) {
-        vals[i][s] = basis[i].fn(xm);
-        dvals[i][s] = basis[i].dfn(xm);
-      }
-    }
-    for (let i = 0; i < N; i++) {
-      let bi = 0;
-      for (let s = 0; s < segs; s++) bi += vals[i][s] * rhsVals[s] * dx;
-      b[i] = bi;
-      for (let j = i; j < N; j++) {
-        let aij = 0;
-        for (let s = 0; s < segs; s++) aij += (dvals[i][s] * dvals[j][s] - k * k * vals[i][s] * vals[j][s]) * dx;
-        A[i][j] = aij;
-        A[j][i] = aij;
+        b[i] += weight * vals[i] * rhs;
+        for (let j = i; j < N; j++) {
+          A[i][j] += weight * (dvals[i] * dvals[j] - k * k * vals[i] * vals[j]);
+          A[j][i] = A[i][j];
+        }
       }
     }
   }

@@ -17,11 +17,11 @@ interface U18ChapterProps {
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
-  { level: 'L1', question: '为什么卷积网络（CNN）比全连接网络省那么多数据？', hint: <>平移对称直接逼出权重共享——猫在左边还是右边都还是猫，不必给每个像素位置重复学一遍！</> },
-  { level: 'L2', question: '闭合环图的图拉普拉斯特征向量是什么？', hint: <>环图拉普拉斯是循环矩阵，特征向量必然退化为 DFT 复指数基，特征值为 <MathTex tex="2-2\cos(2\pi k/N)" />！</> },
-  { level: 'L3', question: '为什么 RoPE 能让注意力点积只认词距 m − n？', hint: <>正交旋转保内积：<MathTex tex="\boldsymbol{R}(m\omega)^{\mathrm{T}}\boldsymbol{R}(n\omega)=\boldsymbol{R}((n-m)\omega)" />，绝对位置完美抵消！</> },
-  { level: 'L4', question: '图拉普拉斯矩阵在电路课里还有什么马甲？', hint: <>每条边看成 1Ω 电阻时，<MathTex tex="\boldsymbol{D}-\boldsymbol{A}" /> 分毫不差就是<strong>节点导纳矩阵</strong>！</> },
-  { level: 'L5', question: '把对称性硬焊死进模型会翻车吗？', hint: <>会！遇到中心偏置、6/9 旋转语义变化、或用 GAP 丢光顺序信息时，硬不变性反而拖后腿。</> },
+  { level: 'L1', question: '卷积怎样在一个新位置重用旧测量？', hint: <>把同一个局部模板移到每个位置。平移输入时，整排响应同步平移。非周期的端点还要另查。</> },
+  { level: 'L2', question: '均匀环图的图拉普拉斯特征向量能怎样选？', hint: <>矩阵是循环的，可以选离散傅里叶基。重根对应的空间内，实值计算可能返回不同的正余弦组合。</> },
+  { level: 'L3', question: 'RoPE 的点积还保留内容吗？', hint: <>会。旋转贡献的相位只依赖相对位置，结果仍取决于两个内容向量。</> },
+  { level: 'L4', question: '怎样把图拉普拉斯矩阵对照到电路？', hint: <>把无向边权理解为电导，节点电压乘图拉普拉斯矩阵就给出各点净注入电流。</> },
+  { level: 'L5', question: '输出应该跟着移动，还是保持不变？', hint: <>定位任务需要保留位置。只检测有无时可以对全局汇总。先看委托人要用结果做什么。</> },
 ];
 
 export const U18Chapter: React.FC<U18ChapterProps> = ({ onNavigateChapter, onOpenBasisCards, onOpenAiLab }) => {
@@ -38,8 +38,8 @@ export const U18Chapter: React.FC<U18ChapterProps> = ({ onNavigateChapter, onOpe
         </div>
         <h1 className="chapter-title">对称性决定架构</h1>
         <p className="chapter-subtitle">
-          最高明的架构师从来不让 AI 苦哈哈重学物理常识——
-          <strong>平移对称焊成 CNN，图拓扑对称焊成 GNN，相对位移对称焊成 RoPE！</strong>
+          同一束灯光移了一格，问“哪里亮”和“有没有亮”需要不同的回答。
+          <strong>先规定答案应该怎样变，再决定哪些参数可以共用。</strong>
         </p>
       </header>
 
@@ -48,37 +48,43 @@ export const U18Chapter: React.FC<U18ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">01</span> 左右拖动脉冲：CNN vs 全连接的平移等变实测</h2>
         <p>
-          上一讲我们看到全连接网络（MLP）虽然能自己学基函数，但它笨在“毫无常识”：你在照片左上角教了它一万遍怎么认猫耳朵，把同一只猫往右平移 10 个像素，全连接层连在那块新像素上的权重全是陌生的随机数，居然又要从头再学一遍！
+          把四扇环窗的探头展开。每个位置都要找到中心比邻居亮多少。若给每个位置单独一套参数，恰好只在第二格见过亮斑，其他格还缺少约束。共用一把尺就能把第二格的计算搬到第三格。
         </p>
         <p>
-          回想你在 U04 亲手证明过的那条铁律：<strong>任何与平移算子对易（输入平移，输出自动跟着平移，即“平移等变”）的线性操作，数学上除了“卷积”之外别无他选！</strong>
-          所以卷积神经网络（CNN）根本不是哪位工程师拍脑袋碰巧凑出来的技巧，而是<strong>平移对称群唯一钦定的网络结构</strong>；而后面的池化层（Pooling）则是把“跟着移（等变）”收束成“不管移到哪输出都一样（不变）”。在下面左右拖动输入脉冲，亲眼对比卷积核权重共享与普通随机全连接层的天壤之别：
+          U04 的推导给出了具体条件。在周期网格上，若一个线性映射与每次循环移位交换，矩阵每行必须是上一行的移位，因此可以写成循环卷积。
+          逐点取正部也保持这种等变性，却已经是非线性的。全局最大值会抹去位置。局部池化、步长和边界填充还可能破坏逐格平移等变，需要单独检查图像边缘的处理规则。
         </p>
       </section>
 
       <ShiftEquivarianceHook />
 
       <section className="prose">
-        <h2><span className="sec-num">02</span> 两条极短证明：卷积权重共享 &amp; RoPE 相对位移不变</h2>
+        <h2><span className="sec-num">02</span> 同一把尺、随内容改变的权重与相对位置</h2>
         <p>
-          一旦拿稳了“先问对称性，架构自己浮现”这把尚方宝剑，现代 AI 的三大主力架构——<strong>CNN、图神经网络（GNN）与 Transformer（自注意力 + RoPE）</strong>——瞬间串成了同一条“基函数四代进化链”：
+          把“参数何时确定”和“对谁求和”分开问，就能对照四类表示。
         </p>
         <ul>
-          <li><strong>第一代（固定解析基，U04–U07/U15）：</strong>傅里叶、DCT、球谐、小波——靠已知几何对称性直接写出解析基，零训练成本，但扛不住高维复杂语义；</li>
-          <li><strong>第二代（数据统计基，U10）：</strong>SVD / PCA——没对称性时从数据协方差里榨出正交主轴，但被锁死在线性空间；</li>
-          <li><strong>第三代（训练期学死、推理期固定的基，U17 &amp; CNN/GNN）：</strong>CNN 把平移对称焊成共享卷积核，GNN 用图拉普拉斯矩阵的本征向量当“图傅里叶基”（闭合环图直接退化回 U05 的 DFT 基，电路里就是节点导纳矩阵！）；</li>
-          <li><strong>第四代（推理期随上下文动态生成的基，Self-Attention）：</strong><MathTex tex="\mathrm{softmax}(\boldsymbol{Q}\boldsymbol{K}^{\mathrm{T}}/\sqrt{d})\boldsymbol{V}" /> 每读入一句话，都临时拿 <MathTex tex="\boldsymbol{Q}" /> 和 <MathTex tex="\boldsymbol{K}" /> 做一轮<strong>软匹配滤波内积</strong>（回收 U02！），动态组合出一套专属于当前上下文的字典基 <MathTex tex="\boldsymbol{V}" />！</li>
+          <li><strong>已知形状。</strong>傅里叶、DCT、球谐和小波都给出明确的分析与合成规则。先核对域、边界和尺度。</li>
+          <li><strong>数据中的主轴。</strong>用 SVD 或 PCA 找到样本变化集中的方向。换一批样本，保留的方向还好用吗？</li>
+          <li><strong>训练出的模板。</strong>卷积核可以在训练中学习，在每个位置共用。图上的邻域由连边指定。两种情形都要先定义什么算相邻。</li>
+          <li><strong>随输入改变的组合。</strong>点积注意力先由查询 Q 和键 K 计算匹配分数，再对值 V 加权。常见的一种形式为
+            <MathTex display tex="\mathrm{softmax}(QK^\top/\sqrt d)V" />
+            这里的 d 是键向量长度，softmax 沿每行进行。例如给匹配项 ln 2 分、其余 0 分，取指数后就是 2 票和 1 票，再除以总票数。权重和为 1 只说明做了加权平均，无法推出这些值彼此正交或投影算子满足幂等。</li>
         </ul>
         <p>
-          但第四代自注意力有个天生怪癖：如果你不加位置编码，它对输入词的顺序是<strong>严格置换等变</strong>的——在它眼里，「人咬狗」和「狗咬人」只是同一袋没顺序的弹珠！为了打破这种过度对称、同时保住“只关心两个词相隔多远（相对位移 <MathTex tex="m-n" />）”的平移对称，苏剑林等人把 U04 的复指数旋转 <MathTex tex="\mathrm{e}^{\mathrm{j}m\omega}" /> 搬进了注意力，造出了今天大模型标配的 <strong>RoPE 旋转位置编码</strong>：
+          若没有位置项、顺序掩码或其他顺序线索，把输入的各行一起换序，标准自注意力的输出各行也跟着换序。这叫置换等变。若保留一个固定查询，只交换成对的键和值，汇总结果甚至完全不动。要读出最后一次，还得引入顺序。旋转位置编码（RoPE）提供一种相对位置线索。
         </p>
       </section>
 
-      <ProofBox title="平移等变 ⇒ 卷积权重共享 &amp; RoPE 相对位移不变性证明">
-        <div className="proof-step"><strong>1. 平移等变必然推出卷积：</strong><MathTex tex="W_{i,j}=W_{i-s,j-s}" /> 取 <MathTex tex="s=j" /> 得 <MathTex tex="W_{i,j}=W_{i-j,0}\equiv h[i-j]" />——除卷积外别无选择！</div>
+      <ProofBox title="周期线性层的权重共享与旋转位置编码">
+        <div className="proof-step"><strong>1. 卷积从哪里来？</strong>设 T 是循环右移，W 是线性层。把只在第 j 格为 1 的输入右移 s 格。由 <MathTex tex="WT^s=T^sW" />，第 j+s 列恰好是第 j 列右移 s 格。把下标按周期取余，就有
+          <MathTex display tex="W_{i,j}=W_{i-s,j-s}=W_{i-j,0}\equiv h[i-j]" />
+          因而 <MathTex tex="(Wx)_i=\sum_j h[i-j]x_j" />。反过来，循环卷积也确实与移位交换。
+        </div>
         <div className="proof-step">
-          <strong>2. RoPE 内积只认相对位移：</strong>
+          <strong>2. 点积中的绝对角度如何消去？</strong>同一二维平面上，正交旋转的转置就是反向旋转。先转 −mω 再转 nω，合起来只剩下 (n−m)ω。
           <MathTex display tex="\langle \boldsymbol{R}(m\omega)\boldsymbol{q},\, \boldsymbol{R}(n\omega)\boldsymbol{k} \rangle = \boldsymbol{q}^{\mathrm{T}}\boldsymbol{R}\!\bigl((n-m)\omega\bigr)\boldsymbol{k}" />
+          <p>固定 q、k 时，两个位置一起挪动不会改变上式。换一个词使 q 或 k 改变，点积仍可能改变。能表示相对次序也不保证模型一定会选出末条。</p>
         </div>
       </ProofBox>
 
@@ -89,7 +95,7 @@ export const U18Chapter: React.FC<U18ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">03</span> 跨域深剖：自己连边/删边体验图傅里叶谱基</h2>
         <p>
-          在下面第一个实验台里，先把图拓扑设成「闭合环图」，看它的图拉普拉斯本征向量是不是分毫不差就是 U05 的正余弦 DFT 波！再亲手点击节点删掉一条边或加一条捷径，看“图傅里叶基”怎么顺着拓扑形状自动重排；接着在第二个实验台里直观对比<strong>固定局部卷积核（CNN）</strong>与<strong>依赖上下文动态重连权重的自注意力（Attention）</strong>：
+          先选闭合环图，把常数向量代入图拉普拉斯 L=D−A。每个点都减去邻居的贡献，结果为零。再检查正余弦对。若特征值重复，重点比较它们张成的空间。删一条边后，哪些相邻关系和低频模式改变了？
         </p>
       </section>
 
@@ -102,7 +108,7 @@ export const U18Chapter: React.FC<U18ChapterProps> = ({ onNavigateChapter, onOpe
       <div className="prose">
         <div className="comparison-table-wrap">
           <table className="comparison-table">
-            <thead><tr><th>对称群 / 结构</th><th>物理/信号老熟人</th><th>AI 架构转世</th></tr></thead>
+            <thead><tr><th>结构</th><th>测量与表示</th><th>架构中的应用</th></tr></thead>
             <tbody>
               <tr><td><strong>平移群 ℝ</strong></td><td>LTI 卷积 &amp; 傅里叶（U04）</td><td>CNN 卷积网络</td></tr>
               <tr><td><strong>循环群 ℤₙ / 图</strong></td><td>DFT（U05）/ 导纳矩阵</td><td>图神经网络 GNN</td></tr>
@@ -117,8 +123,8 @@ export const U18Chapter: React.FC<U18ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">04</span> 旋转群 RoPE &amp; 过度对称失效实验室</h2>
         <p>
-          最后必须留一份清醒的工程权衡：<strong>把对称性“焊死”进架构里，永远是好事吗？</strong>
-          不一定！真实世界充满了<strong>“对称性破缺”</strong>：手写数字 <code>6</code> 旋转 180° 就变成了 <code>9</code>（如果强行用严格旋转不变网络，它这辈子都分不清 6 和 9！）；证件照里人脸总在正中央（中心偏置）；时间序列如果最后接一个全局平均池化（GAP），先后顺序当场灰飞烟灭。数据稀缺时，内置对称架构是救命稻草；数据与算力极其充裕时，软归纳偏置（如 ViT / Transformer + 数据增强）反而拥有更高的表达上限。在下面亲手测一测 RoPE 的相对位移不变性与 GAP 的顺序丢失陷阱：
+          如果任务是报告展厅出口处的亮度，出口位置是固定的。把所有位置的亮度汇成一个最大值，连“亮斑是否在出口”也回答不了。
+          再想一想，若一套字形中的 6 和 9 旋转半圈后完全相同，强制旋转不变会使哪两个答案冲突？
         </p>
       </section>
 

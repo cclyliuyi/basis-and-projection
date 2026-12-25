@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
-import { aliasFrequency } from '../../math/u11';
+import { wheelReading } from '../../math/u11';
 import { COLORS, setupHiDPICanvas } from '../../viz/canvas2d';
 import { useContainerWidth } from '../../viz/useContainerWidth';
 
 const TRUE_RPS = 2.0; // 每秒 2 圈，4 根辐条 → 等效辐条频率 8 Hz
 
 export const WagonWheelHook: React.FC = () => {
-  const [strobeFps, setStrobeFps] = useState<number>(7.0);
+  const [strobeFps, setStrobeFps] = useState<number>(8);
+  const [marked, setMarked] = useState(false);
   const [playing, setPlaying] = useState<boolean>(true);
   const [time, setTime] = useState<number>(0);
 
@@ -30,11 +31,7 @@ export const WagonWheelHook: React.FC = () => {
     return () => cancelAnimationFrame(raf);
   }, [playing]);
 
-  // 辐条对称性 4 倍 → 有效频率 8 Hz
-  const spokeFreq = TRUE_RPS * 4;
-  const rem = ((spokeFreq % strobeFps) + strobeFps) % strobeFps;
-  const signedAlias = rem <= strobeFps / 2 ? rem : rem - strobeFps;
-  const aliasMag = aliasFrequency(spokeFreq, strobeFps);
+  const { rate, ambiguous, apparent, safe } = wheelReading(TRUE_RPS, strobeFps, marked);
 
   useEffect(() => {
     const drawWheel = (canvas: HTMLCanvasElement, angle: number, title: string, color: string) => {
@@ -53,8 +50,8 @@ export const WagonWheelHook: React.FC = () => {
 
       for (let i = 0; i < 4; i++) {
         const a = angle + (i * Math.PI) / 2;
-        ctx.strokeStyle = i === 0 ? COLORS.accent : color;
-        ctx.lineWidth = i === 0 ? 4.5 : 3;
+        ctx.strokeStyle = marked && i === 0 ? COLORS.accent : color;
+        ctx.lineWidth = marked && i === 0 ? 5 : 3;
         ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a)); ctx.stroke();
       }
       ctx.fillStyle = COLORS.textDark;
@@ -62,21 +59,17 @@ export const WagonWheelHook: React.FC = () => {
     };
 
     if (cContRef.current) {
-      drawWheel(cContRef.current, time * TRUE_RPS * 2 * Math.PI, '真实车轮（顺时针 8 辐条/秒）', COLORS.signal);
+      drawWheel(cContRef.current, time * TRUE_RPS * 2 * Math.PI, '真实车轮 · 顺时针每秒 2 圈', COLORS.signal);
     }
     if (cStrobeRef.current) {
       // 离散频闪采样角度
       const frameIdx = Math.floor(time * strobeFps);
       const strobeAngle = (frameIdx / strobeFps) * TRUE_RPS * 2 * Math.PI;
-      const label =
-        Math.abs(signedAlias) < 0.25
-          ? '频闪画面：看着像完全静止！'
-          : signedAlias < 0
-            ? `频闪画面：看着像倒转！(${signedAlias.toFixed(1)} 格/秒)`
-            : `频闪画面：慢速顺转 (${signedAlias.toFixed(1)} 格/秒)`;
-      drawWheel(cStrobeRef.current, strobeAngle, label, signedAlias < -0.25 ? COLORS.error : COLORS.proj);
+      const label = ambiguous ? '每拍半格 · 顺逆方向都符合' : !apparent ? '图案静止'
+        : `表观${apparent < 0 ? '逆转' : '顺转'} · ${Math.abs(apparent).toFixed(1)} ${marked ? '圈' : '格'}/秒`;
+      drawWheel(cStrobeRef.current, strobeAngle, label, apparent < 0 ? COLORS.error : COLORS.proj);
     }
-  }, [time, strobeFps, signedAlias, width]);
+  }, [time, strobeFps, marked, ambiguous, apparent, width]);
 
   return (
     <div className="lab-card" id="u11-wheel">
@@ -92,9 +85,10 @@ export const WagonWheelHook: React.FC = () => {
       <div className="lab-body" ref={wrapRef}>
         <div className="lab-controls">
           <div className="seg-group">
-            <button type="button" className="seg-btn" onClick={() => setStrobeFps(7)}>7 FPS（倒转！）</button>
-            <button type="button" className="seg-btn" onClick={() => setStrobeFps(8)}>8 FPS（冻住！）</button>
-            <button type="button" className="seg-btn" onClick={() => setStrobeFps(20)}>20 FPS（正常 ≥ 2×8）</button>
+            {[7, 8, 9, 16, 20].map(f => <button type="button" key={f} className={`seg-btn ${strobeFps === f ? 'active' : ''}`} onClick={() => setStrobeFps(f)}>{f} FPS</button>)}
+            <button type="button" className={`seg-btn ${marked ? 'active' : ''}`} aria-pressed={marked} onClick={() => setMarked(!marked)}>
+              {marked ? '去掉辐条标记' : '只标记一根辐条'}
+            </button>
           </div>
           <div className="slider-control" style={{ minWidth: 220 }}>
             <div className="slider-label"><span>相机帧率 fₛ</span><span className="slider-value">{strobeFps.toFixed(1)} FPS</span></div>
@@ -105,8 +99,13 @@ export const WagonWheelHook: React.FC = () => {
           <div className="canvas-frame"><canvas ref={cContRef} /></div>
           <div className="canvas-frame"><canvas ref={cStrobeRef} /></div>
         </div>
-        <div className={`status-banner ${strobeFps >= 16 ? 'ok' : 'warn'}`}>
-          表观混叠频率 = <strong>{aliasMag.toFixed(1)} Hz</strong>。当帧率低于辐条频率 2 倍（16 FPS）时，相机每拍一张，车轮已经转过半格以上——眼睛自然脑补它“倒着走”了！
+        <div className={`status-banner ${safe ? 'ok' : 'warn'}`}>
+          图案每秒重复 <strong>{rate} 次</strong>。{marked ? '固定标记要转一整圈才会回来。比较同样的 8 FPS，看标记如何解开原来的歧义。' :
+            '四根辐条完全相同，转过四分之一圈算一格。'}
+          {ambiguous ? '相邻帧恰差半格，顺逆方向无法判定。'
+            : safe ? '在已知转速范围内，每帧移动不到半个重复间隔，方向可辨。'
+            : apparent === 0 ? '每帧正好走完整格，图案看起来静止。试着标记一根辐条。'
+            : `若按最短距离看，像是每秒${apparent > 0 ? '顺转' : '逆转'} ${Math.abs(apparent).toFixed(1)} 格。试试 7 和 9 FPS。`}
         </div>
       </div>
     </div>

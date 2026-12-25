@@ -175,15 +175,15 @@ export const U03CaseLab: React.FC = () => {
   const activeImg = compareTarget === 'rgb' ? cmp.rgbSub : cmp.ycbcrSub;
   const activeLabel =
     compareTarget === 'rgb'
-      ? `RGB 暴力减半（${cmp.rgbPsnr.toFixed(1)} dB）`
-      : `YCbCr 4:2:0（${cmp.ycbcrPsnr.toFixed(1)} dB ✓）`;
+      ? `RGB 块均值（${cmp.rgbPsnr.toFixed(1)} dB）`
+      : `YCbCr 4:2:0（${cmp.ycbcrPsnr.toFixed(1)} dB）`;
 
   return (
     <div className="lab-card case-card" id="u03-case">
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge case-badge">每日实用 · 视频图像</span>
-          <h4 className="lab-title">刷短视频不卡顿的秘密：换到 YCbCr 基把颜色砍掉 75% 却几乎看不出糊！</h4>
+          <h4 className="lab-title">分别保留亮度和色差，哪些纹理会变模糊？</h4>
         </div>
         <div className="seg-group">
           <button type="button" className={`seg-btn ${scene === 'stripeBoard' ? 'active' : ''}`} onClick={() => setScene('stripeBoard')}>条纹测试卡</button>
@@ -192,18 +192,18 @@ export const U03CaseLab: React.FC = () => {
       </div>
       <div className="lab-body">
         <p className="hint-text" style={{ marginTop: 0, marginBottom: 10 }}>
-          人眼对明暗细节（亮度 <MathTex tex="Y" />）极度敏感，对颜色变化（色度 <MathTex tex="C_{\mathrm{b}}, C_{\mathrm{r}}" />）却很迟钝。H.264/HEVC/JPEG 先做 <strong>3×3 换基去相关</strong>：保留全分辨率 <MathTex tex="Y" />，把 <MathTex tex="C_{\mathrm{b}}, C_{\mathrm{r}}" /> 面积砍成 1/4（数据量直接省掉一半！）。
+          把红、绿、蓝换成一个亮度分量 <MathTex tex="Y" /> 和两个色差分量 <MathTex tex="C_{\mathrm{b}}, C_{\mathrm{r}}" />。只换记法仍有 12 个数。4:2:0 在每个 2 × 2 块里留下 4 个亮度值和两个平均色差，共 6 个数。观察明暗边缘和颜色边缘，哪些受影响更大？
         </p>
         <div className="lab-controls" style={{ marginBottom: 10 }}>
           <div className="seg-group">
             <button type="button" className={`seg-btn ${compareTarget === 'rgb' ? 'active' : ''}`} onClick={() => setCompareTarget('rgb')}>
-              对比：RGB 暴力减半（{cmp.rgbPsnr.toFixed(1)} dB）
+              RGB 块均值 · 3 个数（{cmp.rgbPsnr.toFixed(1)} dB）
             </button>
             <button type="button" className={`seg-btn ${compareTarget === 'ycbcr' ? 'active' : ''}`} onClick={() => setCompareTarget('ycbcr')}>
-              对比：YCbCr 4:2:0（{cmp.ycbcrPsnr.toFixed(1)} dB）
+              YCbCr 4:2:0 · 6 个数（{cmp.ycbcrPsnr.toFixed(1)} dB）
             </button>
           </div>
-          <span className="hint-text" style={{ margin: 0 }}>同样省掉 50% 数据量，净赚 <strong>+{(cmp.ycbcrPsnr - cmp.rgbPsnr).toFixed(1)} dB</strong>！</span>
+          <span className="hint-text" style={{ margin: 0 }}>这里的 RGB 把四个像素平均成一种颜色，只存 3 个数。两边的预算不同。下面的第一幕进阶实验可以把两边都固定为 6 个数。</span>
         </div>
         <ImageCompareCurtain
           before={cmp.orig}
@@ -212,7 +212,7 @@ export const U03CaseLab: React.FC = () => {
           afterLabel={activeLabel}
           height={252}
           diffGain={5}
-          caption="提示：切到「×5 误差图」或拖动卷帘到细条纹与建筑窗格上，RGB 误差大片亮黄，YCbCr 4:2:0 几乎一片深蓝！"
+          caption="试着把卷帘移到细条纹和建筑窗格上，再看误差图。哪些颜色虽然不同，亮度却接近？"
         />
         <div className="grid-3" style={{ marginTop: 12 }}>
           <div className="canvas-frame" style={{ padding: 6 }}><canvas ref={cYRef} /></div>

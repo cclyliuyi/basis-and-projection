@@ -50,7 +50,7 @@ export const ChapterContextRibbon: React.FC<RibbonProps> = ({ chapterId, onNavig
 };
 
 /** 带着问题拉滑块：3 步对照实验导览 + 核心概念 A vs B 对比研究表 */
-export const GuidedContrastCard: React.FC<{ chapterId: string }> = ({ chapterId }) => {
+export const GuidedContrastCard: React.FC<{ chapterId: string; showPrediction?: boolean }> = ({ chapterId, showPrediction = true }) => {
   const guide = CHAPTER_GUIDES[chapterId];
   const { state: studyState, toggleContrastTask } = useStudyStore();
   const [tab, setTab] = useState<'tasks' | 'compare'>('tasks');
@@ -67,7 +67,7 @@ export const GuidedContrastCard: React.FC<{ chapterId: string }> = ({ chapterId 
 
   return (
     <>
-      <PredictBetCard chapterId={chapterId} />
+      {showPrediction && <PredictBetCard chapterId={chapterId} />}
       <div className="guided-contrast-card">
       <div className="guided-contrast-head">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

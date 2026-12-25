@@ -13,8 +13,8 @@ interface U12ChapterProps {
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
-  { level: 'L1', question: 'MoM、FEM、FDTD 看起来像三门互不相关的课，为什么说骨架是同一个？', hint: <>全都在干一件事：用一组试探基函数凑近似解，把方程残差向一组检验基函数做正交投影（加权余量法）！区别仅仅在于选了哪套基。</> },
-  { level: 'L2', question: '为什么 FEM 的刚度矩阵是极度稀疏的，而 MoM 通常是稠密满阵？', hint: <>FEM 的帽函数只在相邻两格里非零，不挨着的两个函数重叠面积为 0；MoM 往往通过全局 Green 函数耦合，任何两个基函数都“隔空互相看得见”。</> },
+  { level: 'L1', question: '比较 MoM、FEM、FDTD 时，可以先问什么？', hint: <>先问用哪些数表示场，再问用什么条件确定这些数。积分方程、弱式和网格差分的耦合与边界处理各不相同。</> },
+  { level: 'L2', question: '同样用局部基，为什么也可能出现稠密矩阵？', hint: <>弦的局部微分算子只让相邻的帽函数耦合。若改成带全局格林函数的积分算子，远处的基也可能通过积分核相互作用。</> },
   { level: 'L3', question: '什么叫 Galerkin 法的能量范数最优性（Céa 引理直觉）？', hint: <>当算子自伴正定、且检验基和试探基选成同一套时，投影误差在算子能量内积意义下跟整个子空间正交——勾股定理保证它是全局最优近似！</> },
   { level: 'L4', question: '机器学习里的线性回归，跟加权余量法有什么亲戚关系？', hint: <>完全同构！特征函数 <MathTex tex="\phi_j(\boldsymbol{x})" /> 就是试探基，让残差与所有特征正交直接导出正规方程 <MathTex tex="\boldsymbol{\Phi}^{\mathrm{T}}\boldsymbol{\Phi}\boldsymbol{w}=\boldsymbol{\Phi}^{\mathrm{T}}\boldsymbol{y}" />！</> },
   { level: 'L5', question: '遇到尖锐金属拐角（场强奇异）或电大尺寸目标，网格法为什么吃力？', hint: <>奇异尖端处光滑多项式逼近极慢，需局部加密或嵌入奇异基；电大尺寸目标网格数随频率立方暴涨，需切换到射线渐近基或 FMM 加速。</> },
@@ -32,8 +32,7 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
         </div>
         <h1 className="chapter-title">数值方法即选基</h1>
         <p className="chapter-subtitle">
-          很多人把计算电磁学里的 MoM、FEM、FDTD 背得晕头转向。今天一次性揭开底牌：
-          <strong>它们根本不是三门不同的武功——只是同一套“加权余量法”，换了三副不同的基函数眼镜！</strong>
+          在弦上选几个节点，每个节点放一个三角形的“帽子”函数。它在自己的节点取 1，在别的节点取 0。每加一顶帽子就多一个未知数。要算出它的高度，还得多写一条独立条件。<strong>从这两步看有限元、矩量法和网格差分各自怎样离散问题。</strong>
         </p>
       </header>
 
@@ -42,10 +41,10 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
       <section className="prose">
         <h2><span className="sec-num">01</span> 先手动摁扁方程残差，感受“投影”省多少力</h2>
         <p>
-          很多工科同学一听“计算电磁学”“有限元（FEM）”“矩量法（MoM）”“时域有限差分（FDTD）”头就大了三圈：每一门都厚得像砖头，软件操作完全不同，像是几个互不通话的帮派。
+          把这些三角形加起来只能拼出折线。换一组正弦做基，在一个有解析解的例子上，我们可以直接看到近似形状和方程误差。
         </p>
         <p>
-          其实把它们的外衣一扒，底下的动作跟你在 U01 拿 4 个正弦波拼方波<strong>一模一样</strong>！微分方程 <MathTex tex="\mathcal{L}u = f" /> 无非是想找一条未知曲线 <MathTex tex="u(x)" />；因为计算机没法捏出任意连续曲线，我们就挑有限块已知的“试探积木” <MathTex tex="u_h=\sum c_j\varphi_j" /> 去凑。凑不准留下的差额 <MathTex tex="R = \mathcal{L}u_h - f" /> 就叫<strong>残差</strong>。先试着手动拖下面 3 个滑块想把右侧红线（方程残差）全部摁成 0，再点一下「一键 Galerkin 投影」看正交投影怎么一招制敌：
+          先用 <MathTex tex="u_h=\sum c_j\varphi_j" /> 近似 <MathTex tex="u" />。代回方程 <MathTex tex="\mathcal{L}u=f" />，得到残差 <MathTex tex="R=\mathcal{L}u_h-f" />。拖动三个系数，再点「一键 Galerkin 投影」。本例的真解恰好在这组基里。换成不包含真解的基，红线还会处处变成零吗？
         </p>
       </section>
 
@@ -54,8 +53,7 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
       <section className="prose">
         <h2><span className="sec-num">02</span> 加权余量法：把 PDE 翻译成矩阵方程</h2>
         <p>
-          既然手里只有 <MathTex tex="N" /> 个未知系数 <MathTex tex="c_1,\dots,c_N" />，我们不可能命令残差 <MathTex tex="R(x)" /> 在无穷多个点上全等于 0。
-          退而求其次的最聪明办法是什么？回想 U02 的最小二乘投影：<strong>挑 <MathTex tex="N" /> 个“裁判函数”（检验基 <MathTex tex="w_i" />），命令残差跟每一位裁判做内积都严格等于 0！</strong>就这么一句话，吓人的偏微分方程当场变成计算机最拿手的 <MathTex tex="\boldsymbol{A}\boldsymbol{c}=\boldsymbol{b}" />：
+          有 <MathTex tex="N" /> 个未知系数，通常很难让误差处处为零。用 <MathTex tex="N" /> 个检验函数 <MathTex tex="w_i" />，要求每次检测到的残差为零。只要这些条件对未知数相互独立，就能解出一组系数。
         </p>
       </section>
 
@@ -66,7 +64,15 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
         <div className="proof-step">
           <strong>2. 强迫残差与检验基 <MathTex tex="w_i" /> 垂直：</strong><MathTex tex="\langle R, w_i\rangle = 0" /> 直接变成线性方程组 <MathTex tex="\boldsymbol{A}\boldsymbol{c}=\boldsymbol{b}" />：
           <MathTex display tex="A_{ij} = \langle \mathcal{L}\varphi_j, w_i\rangle,\qquad b_i = \langle f, w_i\rangle" />
-          若选 <MathTex tex="w_i=\varphi_i" /> 就是 <strong>Galerkin 法</strong>；若选 <MathTex tex="w_i=\delta(x-x_i)" /> 就是<strong>配点法（U19 的 PINN 正是它！）</strong>。
+          若选 <MathTex tex="w_i=\varphi_i" /> 就得到 Galerkin 法。若残差在点上有意义，取点值检验就是配点法。U19 里的 PINN 常在一组配点上惩罚残差，通常允许有误差。
+        </div>
+        <div className="proof-step">
+          <strong>3. 帽子有折角，怎样处理二阶导数？</strong>先把方程乘检验函数并分部积分。对两端为零的弦，<MathTex tex="-u''=32" /> 给出 <MathTex tex="a(u,v)=\int u'v'=\int 32v" />。每顶帽子的斜率分段为常数，只有相邻帽子的斜坡会重叠，所以矩阵只在主对角线和紧邻的两条线上有非零项。
+        </div>
+        <div className="proof-step">
+          <strong>4. 哪个意义下最优？</strong>若双线性型 a 对称正定，取 <MathTex tex="\|v\|_a^2=a(v,v)" />。精确解和离散解对所有试探空间中的 v 满足同一弱式，相减得到 <MathTex tex="a(u-u_h,v)=0" />。任取同一空间里的 w，用 v = uₕ − w 作检验，勾股分解给出
+          <MathTex display tex="\|u-w\|_a^2=\|u-u_h\|_a^2+\|u_h-w\|_a^2." />
+          因此 uₕ 在能量范数下最好。这是对称强制情形的最佳逼近结论。对一般连续且强制的双线性型，Céa 引理给出带常数的上界。若算子不再正定，就要另查稳定性。
         </div>
       </ProofBox>
 
@@ -77,10 +83,10 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
       </CollapsibleCard>
 
       <section className="prose">
-        <h2><span className="sec-num">03</span> 跨域深剖：悬停格子看清稀疏 vs 稠密的成因</h2>
+        <h2><span className="sec-num">03</span> 两个形状有重叠，方程里就一定有这一项吗？</h2>
         <p>
-          那商业软件 ANSYS HFSS（有限元 FEM）和 FEKO（矩量法 MoM）到底差在哪？<strong>就差在它们挑了不同脾气的积木！</strong>
-          FEM 挑的是“只管自家一亩三分地”的局部三角形小帐篷（帽函数），不挨着的两顶帐篷压根不碰面，算出来的内积 99.9% 全是 0，矩阵干干净净只有中间一条细对角带；而全局基或积分核耦合让每两块积木都隔空拉手，矩阵瞬间填满。把鼠标悬停在下方左侧矩阵的任意格子上，右边立刻亮出那两块积木究竟有没有重叠：
+          刚才那根弦只看斜率。这里给方程多加一项，解 <MathTex tex="-u''-u=\sin(\pi x)+0.5\sin(5\pi x)" />，两端仍固定为零。先看两顶相隔很远的帽子，再换成覆盖整根弦的正弦和多项式。
+          <strong>选一对有重叠的形状，猜它们的矩阵元会不会为零。</strong>阴影只表示两者都有数值。实际计算还包括斜率相乘、减去函数乘积、再对整根弦积分。
         </p>
       </section>
 
@@ -94,8 +100,8 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
             <thead><tr><th>方法</th><th>试探基 / 检验基</th><th>矩阵长相与强项</th></tr></thead>
             <tbody>
               <tr><td><strong>有限元 FEM</strong></td><td>局部帽函数（Galerkin）</td><td>三对角/带状稀疏阵，贴合复杂几何</td></tr>
-              <tr><td><strong>矩量法 MoM</strong></td><td>全局 Green 耦合基</td><td>稠密满阵，但只需离散物体表面</td></tr>
-              <tr><td><strong>谱方法</strong></td><td>全局正弦/勒让德基</td><td>光滑问题指数收敛，近乎对角</td></tr>
+              <tr><td><strong>矩量法 MoM</strong></td><td>用基展开未知量，再用检验函数取矩</td><td>带全局核的表面积分方程通常产生稠密矩阵</td></tr>
+              <tr><td><strong>谱方法</strong></td><td>全局正弦或多项式</td><td>匹配算子时可能出现对角阵或带状阵</td></tr>
               <tr><td><strong>PINN（U19）</strong></td><td>神经网络 + 内部配点</td><td>无网格，但谱偏差难啃高频</td></tr>
             </tbody>
           </table>
@@ -107,7 +113,7 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效实验室：粗网格波包赛跑与数值色散</h2>
         <p>
-          既然局部网格基这么好用，把网格划粗一点省点内存行不行？千万小心！结合上一讲 U11 的空间采样眼光来看：网格太粗（每波长不足 10 个点）时，高频成分和低频成分在离散网格上跑得不再一样快——本来干脆利落的一个脉冲波包，跑着跑着身后就会拖出一条长长的虚假小尾巴，这叫<strong>数值色散</strong>。点下面播放键，看粗网格是怎么把干净波包跑散架的：
+          网格够不够，要看相位能差多少。即使每个波长的点数足以区分不同的波，差分公式也可能让它们以错误的速度前进，产生<strong>数值色散</strong>。比较粗细两档的波包，再结合传播距离检查累计误差。
         </p>
       </section>
 
@@ -120,8 +126,7 @@ export const U12Chapter: React.FC<U12ChapterProps> = ({ onNavigateChapter }) => 
       <section className="prose"><h2><span className="sec-num">05</span> 带走的方法论</h2></section>
 
       <div className="insight-callout">
-        <strong>《五步解剖协议》Step 4 · 数值算法本质也是选基：</strong>
-        看到任何求解器，问两句话就透亮：<strong>它把解拆成什么基？它用哪组检验基把残差按下去？</strong>这直接决定了矩阵是稀疏还是稠密、收敛快还是慢。
+        <strong>读求解器时，先查三件事。</strong>它拿哪些数表示解？用什么规律确定这些数？网格加密后，真正关心的物理量变了多少？矩阵是否稠密还取决于算子本身的作用范围。
       </div>
 
       <div className="prose"><h3>五级问题阶梯（点击展开大白话自测）</h3></div>

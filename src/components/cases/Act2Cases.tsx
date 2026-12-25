@@ -17,6 +17,19 @@ const BAND_LABELS = ['60 Hz 低鼓', '250 Hz 贝斯', '1 kHz 人声', '4 kHz 明
 
 /** U04：5 段音频图形均衡器 EQ（带真实 Web Audio A/B 对比试听与频谱柱状图） */
 export const U04CaseLab: React.FC = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div id="u04-case">
+      {open ? <EqualizerLab /> : <div className="lab-card case-card">
+        <h4 className="lab-title">进阶案例 · 均衡器怎样改变各频段的增益？</h4>
+        <p className="hint-text">先想想把某一段的乘数调低时，其他频段会怎样。打开实验后可对照原谱和处理后的频谱。</p>
+        <button type="button" className="lab-btn" onClick={() => setOpen(true)}>展开均衡器实验</button>
+      </div>}
+    </div>
+  );
+};
+
+const EqualizerLab: React.FC = () => {
   const [gains, setGains] = useState<number[]>([8, 4, -2, 0, 2]);
   const [preset, setPreset] = useState<AudioPreset>('custom');
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -68,7 +81,7 @@ export const U04CaseLab: React.FC = () => {
   };
 
   return (
-    <div className="lab-card case-card" id="u04-case">
+    <div className="lab-card case-card">
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge case-badge">每日实用 · 音乐播放</span>

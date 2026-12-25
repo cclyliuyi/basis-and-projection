@@ -15,11 +15,31 @@ import {
 import { COLORS, drawCurve, drawGridAndAxes, linearScale, makeRect, setupHiDPICanvas } from '../../viz/canvas2d';
 import { AudioABPlayer, drawRgbImageToCanvas, ImageCompareCurtain } from '../../viz/MediaCompare';
 import { useContainerWidth } from '../../viz/useContainerWidth';
+import { ColorTransport } from './ColorTransport';
 
 /**
  * 第一幕综合大实验（U01 + U02 + U03）：端到端彩色图像通信链路
  */
 export const Act1CapstoneLab: React.FC = () => {
+  const [original, setOriginal] = useState(false);
+  return (
+    <div className="lab-card capstone-card" id="act1-capstone">
+      <div className="lab-header">
+        <div className="lab-title-group">
+          <span className="lab-badge capstone-badge">第一幕进阶实验 · U01 + U02 + U03</span>
+          <h4 className="lab-title">从四格到彩色照片，沿途丢了什么？</h4>
+        </div>
+        <div className="seg-group" role="group" aria-label="通信实验版本">
+          <button type="button" className={`seg-btn ${!original ? 'active' : ''}`} aria-pressed={!original} onClick={() => setOriginal(false)}>逐符号传输</button>
+          <button type="button" className={`seg-btn ${original ? 'active' : ''}`} aria-pressed={original} onClick={() => setOriginal(true)}>原版概念演示</button>
+        </div>
+      </div>
+      {original ? <OriginalLinkDemo /> : <ColorTransport />}
+    </div>
+  );
+};
+
+const OriginalLinkDemo: React.FC = () => {
   const [useYcbcr, setUseYcbcr] = useState<boolean>(true);
   const [snrDb, setSnrDb] = useState<number>(18);
   const [matchedFilterOn, setMatchedFilterOn] = useState<boolean>(true);
@@ -54,19 +74,14 @@ export const Act1CapstoneLab: React.FC = () => {
   }, [sim]);
 
   return (
-    <div className="lab-card capstone-card" id="act1-capstone">
-      <div className="lab-header">
-        <div className="lab-title-group">
-          <span className="lab-badge capstone-badge">第一幕综合实验 · U01+U02+U03</span>
-          <h4 className="lab-title">把一张彩色照片完整发过噪声信道：换基压缩 → I/Q 调制 → 匹配滤波同步</h4>
-        </div>
-      </div>
+    <div className="ct-original">
       <div className="lab-body">
+        <p className="hint-text">原版用 120 个随机符号示意星座，另外模拟照片上的噪点和行偏移。每四个像素，RGB 留 3 个数，YCbCr 留 6 个。若要对比相同预算或核对实际接收的每一位，请切到“逐符号传输”。</p>
         <div className="pipeline-strip">
           <div className="pipeline-step-card">
             <span className="pipeline-step-tag">第 1 站 · U03 换基即换视角</span>
             <div className="seg-group">
-              <button type="button" className={`seg-btn ${!useYcbcr ? 'active' : ''}`} onClick={() => setUseYcbcr(false)}>RGB 减半</button>
+              <button type="button" className={`seg-btn ${!useYcbcr ? 'active' : ''}`} onClick={() => setUseYcbcr(false)}>RGB 块均值</button>
               <button type="button" className={`seg-btn ${useYcbcr ? 'active' : ''}`} onClick={() => setUseYcbcr(true)}>YCbCr 4:2:0</button>
             </div>
             <span className="hint-text" style={{ margin: 0 }}>压缩保真：{sim.stage1Psnr.toFixed(1)} dB</span>
@@ -81,9 +96,9 @@ export const Act1CapstoneLab: React.FC = () => {
           <div className="pipeline-step-card">
             <span className="pipeline-step-tag">第 3 站 · U02 匹配滤波同步</span>
             <button type="button" className={`lab-btn ${matchedFilterOn ? 'success-active' : 'danger-active'}`} onClick={() => setMatchedFilterOn((v) => !v)}>
-              {matchedFilterOn ? '匹配滤波同步：ON ✓ (+14.9 dB)' : '匹配滤波同步：OFF（失同步！）'}
+              {matchedFilterOn ? '同步已开' : '模拟失同步'}
             </button>
-            <span className="hint-text" style={{ margin: 0 }}>关掉立刻丢 9 dB 增益并引发横移错位！</span>
+            <span className="hint-text" style={{ margin: 0 }}>本演示假设关闭同步时，等效信噪比下降 9 dB，并产生逐行横移。</span>
           </div>
         </div>
 
@@ -95,14 +110,14 @@ export const Act1CapstoneLab: React.FC = () => {
             afterLabel={`接收端重建 (${sim.finalPsnr.toFixed(1)} dB)`}
             height={236}
             diffGain={4}
-            caption="依次切换第 1/2/3 站，亲眼看三讲知识点如何合起来保护同一张照片！"
+            caption="分别切换三站的条件，观察示意图。"
           />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="canvas-frame"><canvas ref={constRef} /></div>
             <div className={`status-banner ${sim.finalPsnr >= 23 ? 'ok' : 'warn'}`} style={{ margin: 0 }}>
               <strong>链路总成绩：PSNR {sim.finalPsnr.toFixed(1)} dB · 误符号率 {sim.berPct.toFixed(1)}%</strong>
               <div style={{ marginTop: 4, fontSize: 13 }}>
-                先换基去相关（U03）→ 再靠正交 I/Q 稳住抗噪距离（U01）→ 最后用匹配滤波锁定时间帧头（U02）。缺了任意一环，照片都会立刻长满彩噪或错位重影！
+                星座的误符号率按随机点统计，图像 PSNR 由模拟退化后的像素计算。这里的失同步代价是预设值。
               </div>
             </div>
           </div>
@@ -153,13 +168,13 @@ export const Act2CapstoneLab: React.FC = () => {
 
   // 音频变声工坊状态
   const [audioPreset, setAudioPreset] = useState<AudioPreset>('lowpass');
-  const audio = useMemo(() => synthesizeMusicalAudio([0, 0, 0, 0, 0], audioPreset), [audioPreset]);
+  const audio = useMemo(() => tab === 'audio' ? synthesizeMusicalAudio([0, 0, 0, 0, 0], audioPreset) : null, [tab, audioPreset]);
   const specRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const width = useContainerWidth(wrapRef, 860);
 
   useEffect(() => {
-    if (tab !== 'audio' || !specRef.current) return;
+    if (!audio || !specRef.current) return;
     const c = specRef.current;
     const h = 175;
     const ctx = setupHiDPICanvas(c, width, h);
@@ -192,7 +207,7 @@ export const Act2CapstoneLab: React.FC = () => {
     <div className="lab-card capstone-card" id="act2-capstone">
       <div className="lab-header">
         <div className="lab-title-group">
-          <span className="lab-badge capstone-badge">第二幕综合实验 · U04+U05+U06+U07</span>
+          <span className="lab-badge capstone-badge">第二幕进阶实验 · U04–U07</span>
           <h4 className="lab-title">对称性多媒体工坊：短视频 GOP 压缩 · FFT 音频变声 · 3D 天空球谐</h4>
         </div>
         <div className="seg-group">
@@ -240,7 +255,7 @@ export const Act2CapstoneLab: React.FC = () => {
           </>
         )}
 
-        {tab === 'audio' && (
+        {tab === 'audio' && audio && (
           <>
             <div className="lab-controls">
               <div className="seg-group">
@@ -324,7 +339,7 @@ export const Act3CapstoneLab: React.FC = () => {
     ctx.fillStyle = COLORS.textDark;
     ctx.font = 'bold 11px "Inter", "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`房间声学驻波 (${mx}, ${my}) 模（亮=低音驻波节点）`, w / 2, 16);
+    ctx.fillText(`声压平方 (${mx}, ${my}) · 橙色强，蓝色弱`, w / 2, 16);
     drawRgbImageToCanvas(ctx, modeImg, ox, 24, size, size, true);
     ctx.strokeStyle = '#cbd5e1';
     ctx.strokeRect(ox, 24, size, size);
@@ -340,9 +355,9 @@ export const Act3CapstoneLab: React.FC = () => {
     const mx1 = linearScale([0, 119], [r.left, r.right]);
     const my1 = linearScale([-3.2, 3.2], [r.bottom, r.top]);
     drawGridAndAxes(ctx, r, mx1, my1, {
-      xTicks: [{ value: 0, label: '0' }, { value: 119, label: 't' }],
+      xTicks: [{ value: 0, label: '0' }, { value: 119, label: '119' }],
       yTicks: [{ value: 0, label: '0' }],
-      yLabel: howl.howling ? `|z|=${howl.poleRadius.toFixed(2)} ≥ 1（发散啸叫）` : `|z|=${howl.poleRadius.toFixed(2)} < 1（稳定收敛）`,
+      yLabel: `|z|=${howl.poleRadius.toFixed(3)} · ${howl.behavior}`,
     });
     ctx.save(); ctx.beginPath(); ctx.rect(r.left, r.top, r.width, r.height); ctx.clip();
     drawCurve(ctx, howl.ys.map((_, i) => i), howl.ys, mx1, my1, howl.howling ? COLORS.error : COLORS.proj, { lineWidth: 2 });
@@ -353,8 +368,8 @@ export const Act3CapstoneLab: React.FC = () => {
     <div className="lab-card capstone-card" id="act3-capstone">
       <div className="lab-header">
         <div className="lab-title-group">
-          <span className="lab-badge capstone-badge">第三幕综合实验 · U08+U09+U10</span>
-          <h4 className="lab-title">当场馆声场、回路啸叫与夜景照片同时出现：看「谱与奇异值」如何三路拆解</h4>
+          <span className="lab-badge capstone-badge">第三幕进阶实验 · U08–U10</span>
+          <h4 className="lab-title">从礼堂到夜景，分别用什么证据检验三种判断？</h4>
         </div>
       </div>
       <div className="lab-body">
@@ -371,11 +386,12 @@ export const Act3CapstoneLab: React.FC = () => {
                 <input type="range" className="styled-range" min={1} max={5} step={1} value={my} onChange={(e) => setMy(parseInt(e.target.value, 10))} />
               </div>
             </div>
-            <div className="canvas-frame"><canvas ref={modeCanvasRef} /></div>
+            <div className="canvas-frame"><canvas ref={modeCanvasRef} aria-label="矩形硬壁房间的声压振幅平方" /></div>
+            <p className="lab-caption">墙上声压的法向斜率为零。找出蓝色节点线，再改一个阶数。哪些位置会漏听？颜色给出振幅平方，无法读出正负。</p>
           </div>
 
           <div className="pipeline-step-card">
-            <span className="pipeline-step-tag">② U09 极点决定生死（可听对比）</span>
+            <span className="pipeline-step-tag">② U09 反馈与极点半径</span>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <div className="slider-control" style={{ flex: 1, minWidth: 110 }}>
                 <div className="slider-label"><span>回路增益</span><span className="slider-value">{gain.toFixed(2)}</span></div>
@@ -389,17 +405,18 @@ export const Act3CapstoneLab: React.FC = () => {
               sampleRate={ktvAudio.sampleRate}
               before={ktvAudio.before}
               after={ktvAudio.after}
-              beforeLabel="听失稳啸叫"
-              afterLabel="听陷波稳定"
-              summary="安全限幅试听"
+              beforeLabel="听原回路"
+              afterLabel="听削弱后"
+              summary="低音量试听频率变化，数值看下图。"
             />
-            <div className="canvas-frame"><canvas ref={poleRef} /></div>
+            <div className="canvas-frame"><canvas ref={poleRef} aria-label={`半径 ${howl.poleRadius.toFixed(3)}，包络${howl.behavior}`} /></div>
+            <p className="lab-caption">半径 {howl.poleRadius.toFixed(3)}，当前{howl.behavior}。让增益正好等于 1，再开关陷波。此模型在该频率上把增益乘 0.72，图中仅显示 ±3.2 以内的部分。</p>
           </div>
         </div>
 
         <div className="pipeline-step-card">
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-            <span className="pipeline-step-tag">③ U10 无对称性退路：SVD 低秩去噪（36×36 彩色夜景图）</span>
+            <span className="pipeline-step-tag">③ U10 SVD 低秩重建 · 36×36 彩色夜景</span>
             <div className="slider-control" style={{ minWidth: 220 }}>
               <div className="slider-label"><span>保留主奇异值秩 K</span><span className="slider-value">{rankK} / 36</span></div>
               <input type="range" className="styled-range" min={1} max={36} step={1} value={rankK} onChange={(e) => setRankK(parseInt(e.target.value, 10))} />
@@ -412,7 +429,7 @@ export const Act3CapstoneLab: React.FC = () => {
             afterLabel={`SVD 秩 ${rankK} (${svdRes.denoisedPsnr.toFixed(1)} dB)`}
             height={224}
             diffGain={4}
-            caption="有物理边界用本征模（U08），有反馈回路盯极点半径（U09），没有对称性的数据矩阵就靠 SVD 把信号奇异值与噪声地板劈开（U10）！"
+            caption="对三个颜色通道分别保留前 K 层，比较相对加噪前原图的 PSNR，越高表示全图均方误差越小。再挑一盏灯单独检查。整幅图的指标能代替这盏灯的验收吗？"
           />
         </div>
       </div>

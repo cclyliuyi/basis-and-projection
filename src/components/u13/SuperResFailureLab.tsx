@@ -51,7 +51,7 @@ export const SuperResFailureLab: React.FC = () => {
     drawGridAndAxes(ctx, r, mx, my, {
       xTicks: [{ value: 0, label: '0' }, { value: 14, label: '14' }, { value: 27, label: '27' }],
       yTicks: [{ value: 0, label: '0' }, { value: 1, label: '1' }],
-      yLabel: `${method === 'tsvd' ? `截断 SVD (K=${truncK})` : `Tikhonov 正则 (λ=${lambda.toFixed(3)})`} · RMS 误差 = ${rec.rms.toFixed(3)}`,
+      yLabel: `${method === 'tsvd' ? `截断 SVD (K=${truncK})` : `Tikhonov 正则 (α=${lambda.toFixed(3)})`} · RMS 误差 = ${rec.rms.toFixed(3)}`,
     });
     const xs = X_TRUE.map((_, i) => i);
     drawCurve(ctx, xs, X_TRUE, mx, my, COLORS.signal, { lineWidth: 2, dashed: true });
@@ -87,7 +87,7 @@ export const SuperResFailureLab: React.FC = () => {
             style={{ padding: '4px 10px', fontSize: 12 }}
             onClick={() => { setMethod('tikhonov'); setLambda(0.078); setNoiseAmp(0.014); }}
           >
-            最佳阻尼清晰复原 ✓
+            试一档中等阻尼
           </button>
           <button
             type="button"
@@ -106,7 +106,7 @@ export const SuperResFailureLab: React.FC = () => {
             </div>
           ) : (
             <div className="slider-control" style={{ minWidth: 210 }}>
-              <div className="slider-label"><span>正则系数 λ</span><span className="slider-value">{lambda.toFixed(3)}</span></div>
+              <div className="slider-label"><span>阻尼 α（惩罚系数为 α²）</span><span className="slider-value">{lambda.toFixed(3)}</span></div>
               <input type="range" className="styled-range" min={0.002} max={0.35} step={0.004} value={lambda} onChange={(e) => setLambda(parseFloat(e.target.value))} />
             </div>
           )}
@@ -124,29 +124,15 @@ export const SuperResFailureLab: React.FC = () => {
             <div className={`live-narrator-bar${rec.rms >= 0.35 ? ' warn' : ''}`}>
               {method === 'tsvd' ? (
                 <>
-                  <strong>实时解说（TSVD 硬截断）：</strong>保留前 <strong>K = {truncK}</strong> 个奇异方向，
-                  最末奇异值仅 <code>σ_{truncK} = {minSigma.toExponential(2)}</code>，直接求逆会把噪声放大{' '}
-                  <strong>{amp >= 1000 ? amp.toExponential(1) : amp.toFixed(1)}×</strong>！
-                  {rec.rms >= 0.35
-                    ? ` 当前 RMS 误差飙到 ${rec.rms.toFixed(3)}——这就是“盲目超分辨爆炸”，快点上方「最佳阻尼清晰复原」救场！`
-                    : ` 当前噪声控制良好，RMS 误差 = ${rec.rms.toFixed(3)}（把 K 拉到 24 以上即可亲眼看炸屏）。`}
-                </>
-              ) : lambda > 0.22 ? (
-                <>
-                  <strong>实时解说（过度阻尼发糊）：</strong><code>λ = {lambda.toFixed(3)}</code> 把噪声压得很死，
-                  但连有用的高频边缘分量也一起压扁了（偏差变大），方脉冲被抹成矮馒头，RMS ={' '}
-                  <code>{rec.rms.toFixed(3)}</code>。
-                </>
-              ) : lambda < 0.025 && noiseAmp > 0 ? (
-                <>
-                  <strong>实时解说（阻尼不足 ⚠）：</strong><code>λ = {lambda.toFixed(3)}</code> 太小，
-                  挡不住小奇异值对测量噪声（<code>{noiseAmp.toFixed(3)}</code>）的放大，RMS 误差升至{' '}
-                  <code>{rec.rms.toFixed(3)}</code>。
+                  <strong>硬截断保留 {truncK} 个方向。</strong>最后一个奇异值为 <code>{minSigma.toExponential(2)}</code>，
+                  对应方向的读数误差经求逆放大约 <strong>{amp >= 1000 ? amp.toExponential(1) : amp.toFixed(1)} 倍</strong>。
+                  当前均方根误差为 {rec.rms.toFixed(3)}。固定噪声，试试少留一项或多留一项。
                 </>
               ) : (
                 <>
-                  <strong>实时解说（阻尼甜蜜点 ✓）：</strong>Tikhonov 用软滤波因子 σ/(σ²+λ²) 平滑压住噪声，
-                  既不炸屏也不发糊，当前 RMS 误差仅 <strong>{rec.rms.toFixed(3)}</strong>——反问题的核心就是在“清晰度”与“稳健性”之间折中！
+                  <strong>平滑阻尼。</strong>各方向的复原倍率为 σ/(σ²+α²)。当前 α = {lambda.toFixed(3)}，
+                  对应惩罚系数 λ = {Number((lambda * lambda).toPrecision(3))}，均方根误差为 <strong>{rec.rms.toFixed(3)}</strong>。
+                  {noiseAmp === 0 ? '这里没有额外噪声，注意阻尼本身会压低反差。' : '试着同时观察边缘钝化和背景波动。哪种误差对你的任务影响更大？'}
                 </>
               )}
             </div>

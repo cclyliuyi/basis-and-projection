@@ -254,9 +254,9 @@ export const NnBasisLab: React.FC = () => {
               <code>{trainHidden ? '联合训练隐层' : '锁死隐层（固定随机基）'}</code> · 第 <strong>{model.step}</strong> 步，
               训练 MSE = <strong>{stats.mseIn.toFixed(4)}</strong>，高频残差 = <strong>{hiRes.toFixed(3)}</strong>。
               {inputMode === 'fourier' && stats.mseIn < 0.03
-                ? ' 傅里叶预嵌入直接给网络喂了高频“砖块”，频谱偏置被一举击破，高频细节快速压平！'
+                ? ' 附加频率是预先指定的。检查残差柱有没有下降，再换一个目标复验。'
                 : !trainHidden
-                  ? ' 锁死隐层后基函数不会自己挪位置，只能靠调整输出层权重硬凑，拟合能力明显受限！'
+                  ? ' 固定隐层后，形状不会改变。记录误差，再试试一起调隐层。'
                   : ' 试着分别点「普通 MLP 训 60 步」和「开傅里叶预嵌入训 60 步」，一眼对比右图红柱（高频残差）谁先掉下去！'}
             </div>
           );

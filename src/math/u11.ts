@@ -5,6 +5,16 @@ export function aliasFrequency(f0: number, fs: number): number {
   return rem <= safeFs / 2 ? rem : safeFs - rem;
 }
 
+/** 每秒跨过的相同辐条间隔。对应最短位移，正负半步在临界处给同一条记录。 */
+export function wheelReading(rps: number, fps: number, marked: boolean) {
+  const repeat = marked ? 1 : 4;
+  const rate = repeat * rps;
+  const rem = ((rate % fps) + fps) % fps;
+  const ambiguous = Math.abs(rem - fps / 2) < 1e-9;
+  const apparent = rem > fps / 2 ? rem - fps : rem;
+  return { rate, ambiguous, apparent, safe: fps > 2 * Math.abs(rate) };
+}
+
 /** 标准归一化 sinc(u) = sin(πu)/(πu) */
 export function sinc(u: number): number {
   if (Math.abs(u) < 1e-10) return 1;

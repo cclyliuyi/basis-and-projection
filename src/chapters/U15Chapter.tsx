@@ -15,6 +15,7 @@ import { LiveVoiceWaveletFftLab } from '../viz/UserMediaInputs';
 interface U15ChapterProps {
   onNavigateChapter: (id: string) => void;
   onOpenBasisCards: () => void;
+  onNavigateAnchor: (id: string, anchor: string) => void;
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
@@ -22,10 +23,10 @@ const LADDER_ITEMS: LadderQuestion[] = [
   { level: 'L2', question: '把相邻采样值 [5, 1] 做一次 Haar 平均与细节分解，得到什么？', hint: <>平均系数 <MathTex tex="(5+1)/\sqrt{2}" />，细节系数 <MathTex tex="(5-1)/\sqrt{2}" />。平缓区细节直接为 0——极度稀疏！</> },
   { level: 'L3', question: '为什么 Walsh–Hadamard 矩阵 H₂ⁿ 一定两两正交？', hint: <>分块归纳法：<MathTex tex="\boldsymbol{H}_{2m}\boldsymbol{H}_{2m}^{\mathrm{T}} = 2m\boldsymbol{I}_{2m}" />，非对角块正负抵消归零！</> },
   { level: 'L4', question: 'Walsh–Hadamard 矩阵在量子计算里叫什么名字？', hint: <>大名鼎鼎的 <strong>Hadamard 门</strong>——最小有限群 <MathTex tex="\mathbb{Z}_2" /> 上的傅里叶变换！</> },
-  { level: 'L5', question: '小波和 Walsh 正交码各自最怕什么情况？', hint: <>小波缺平移不变性和斜向方向性；Walsh 码极怕非同步多径延迟（错 1 个码片正交性破灭）。</> },
+  { level: 'L5', question: '把记录或码挪一格，哪些读数会变？', hint: <>逐层配对的 Haar 会改变系数分布。Walsh 码错位后要重新投影，有的只变号，有的会串到别人那一行。</> },
 ];
 
-export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpenBasisCards }) => {
+export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpenBasisCards, onNavigateAnchor }) => {
   const b15 = BASIS_CARDS.find((c) => c.id === 'B15');
 
   return (
@@ -39,8 +40,7 @@ export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpe
         </div>
         <h1 className="chapter-title">局部与多尺度基：小波、Gabor 与有限群正交基</h1>
         <p className="chapter-subtitle">
-          傅里叶太“全局”（一刀切），有限元帽函数又太“死板”（固定小网格）。
-          <strong>小波学会了像相机一样自动变焦，而有限群上的 Walsh–Hadamard 矩阵只靠 ±1 加减法就撑起了整个 CDMA 多用户通信！</strong>
+          把相邻两拍的数相加、相减，分别除以 2，就得到均值和半差。逐层配对能分出不同尺度的细节。<strong>为什么写成标准正交的 Haar 小波时，要改成除以 √2？再把正负模板铺满整段，看看 Walsh 码如何分离同步用户。</strong>
         </p>
       </header>
 
@@ -49,11 +49,10 @@ export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">01</span> 点击任意时频砖块：亲眼看固定窗 vs 变焦小波原子</h2>
         <p>
-          走完上一讲的不确定性原理，我们已经认清现实：在“时间—频率”这张二维地图上，任何一个基函数原子占的地盘面积至少是 <MathTex tex="1/2" />，谁也没法缩成一个零面积的几何点。
+          U14 用能量标准差给同一个连续窗的时频宽度乘积设了下界。下面的砖块是分析范围的示意图。时频分布往往有尾部，并没有硬边框。
         </p>
         <p>
-          虽然砖块<strong>面积</strong>不能缩小，但砖块的<strong>长宽比</strong>完全由你说了算！传统的短时傅里叶变换（STFT）有点一根筋，全场不管高低频统统铺一模一样宽的方砖——结果看低频慢波嫌窗太短（频率糊），抓高频毛刺又嫌窗太长（时刻糊）。
-          <strong>小波变换（Wavelet）</strong>干了一件极其聪明的事：<strong>低频把砖块横向拉长（慢快门看准音高），高频把砖块横向捏窄（快快门钉死冲击发生的毫秒时刻）</strong>！点击下面左右两张相平面里的任意一块砖，看看对应的时域波形原子是怎么自动变焦的：
+          短时傅里叶变换（STFT）移动同一扇窗，在窗内切换频率。小波改变一个局部模板的位置与长短。下面各点一块高频和低频的砖，比较波形持续了多久、包含几次起伏。把整段看作八拍，哪一块像全段半差，哪一块像最后两拍的半差？
         </p>
       </section>
 
@@ -62,25 +61,28 @@ export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">02</span> 多分辨正交分解与 ±1 归纳正交</h2>
         <p>
-          很多人以为小波公式一定长得张牙舞爪。其实最经典的<strong>哈尔（Haar）多分辨小波</strong>，每一步只干小学二年级的两件事：把相邻两个采样点求个<strong>平均</strong>（留作粗轮廓 <MathTex tex="V_j" />），再求个<strong>差值</strong>（留作突变细节 <MathTex tex="W_j" />）。
-          更有意思的是，如果把这套“只用 <MathTex tex="+1" /> 和 <MathTex tex="-1" /> 拼正交基”的思路推到极致，就会在有限群 <MathTex tex="\mathbb{Z}_2^n" /> 上长出无需任何浮点乘法的 <strong>Walsh–Hadamard 正交矩阵</strong>——它既是 3G/CDMA 手机扩频码的底座，也是量子计算机里每一段量子算法开场必敲的 <strong>Hadamard 叠加门</strong>！
+          对 (8, 0) 用 (1, 1)、(1, −1) 投影，每个内积都是 8，除以模板的长度平方 2，两个份数都是 4。这两把尺的长度都是 √2。先把尺归一化，再做内积，两个系数就都变成 <MathTex tex="4\sqrt{2}" />。平方和恰好是 64。另一条路是让所有正负模板都覆盖全段，按二进制分组构造 Walsh–Hadamard 矩阵。
         </p>
       </section>
 
       <ProofBox title="多分辨分析正交直和 &amp; Walsh–Hadamard 归纳正交证明">
         <div className="proof-step">
           <strong>1. Haar 多分辨分解（<MathTex tex="V_j \oplus W_j = V_{j+1}" />）：</strong>
-          相邻两点旋转为粗平均 <MathTex tex="a_i=(x_{2i}+x_{2i+1})/\sqrt{2}" /> 与细差值 <MathTex tex="d_i=(x_{2i}-x_{2i+1})/\sqrt{2}" />，能量严格守恒：<MathTex tex="a_i^2+d_i^2=x_{2i}^2+x_{2i+1}^2" />。
+          在每一对上改用单位长度的模板，得到 <MathTex tex="a_i=(x_{2i}+x_{2i+1})/\sqrt{2}" /> 与 <MathTex tex="d_i=(x_{2i}-x_{2i+1})/\sqrt{2}" />。两行垂直，逆变换是同一个加减步骤。对实数输入，<MathTex tex="a_i^2+d_i^2=x_{2i}^2+x_{2i+1}^2" />。
+          不同对的支撑互不重叠，同一对的均值与细节垂直。每类各有原维数的一半，合起来张成整个细层。只对均值重复，得到嵌套的正交分解。
         </div>
         <div className="proof-step">
-          <strong>2. Hadamard 矩阵归纳正交：</strong>设 <MathTex tex="\boldsymbol{H}_m\boldsymbol{H}_m^{\mathrm{T}} = m\boldsymbol{I}_m" />：
+          <strong>2. Hadamard 矩阵归纳正交。</strong>从 <MathTex tex="H_1=[1]" /> 出发，下一阶按块写成
+          <MathTex display tex="H_{2m}=\begin{bmatrix}H_m &amp; H_m\\ H_m &amp; -H_m\end{bmatrix}." />
+          若 <MathTex tex="H_m H_m^{\mathrm{T}}=m I_m" />，两块交叉项正负抵消，得到
           <MathTex display tex="\boldsymbol{H}_{2m}\boldsymbol{H}_{2m}^{\mathrm{T}} = \begin{bmatrix}2\boldsymbol{H}_m\boldsymbol{H}_m^{\mathrm{T}} &amp; \boldsymbol{0} \\ \boldsymbol{0} &amp; 2\boldsymbol{H}_m\boldsymbol{H}_m^{\mathrm{T}}\end{bmatrix} = 2m\,\boldsymbol{I}_{2m}" />
+          因此每行长度为 <MathTex tex="\sqrt{2m}" />，整体除以这个数才得到正交归一矩阵。同步接收时，可用相关读数除以码长找回每一路的份数。
         </div>
       </ProofBox>
 
       <CollapsibleCard title="进阶小贴士：从 Haar 小波到 JPEG2000 的光滑小波">
         <p>
-          Haar 是最朴素的分段常数小波（像台阶），零过冲抓住突变但表达平滑曲线偏粗。把母小波换成光滑紧支的 Daubechies / 双正交 9/7 小波，就能同时优雅照顾平滑渐变与锐利边缘——这就是 JPEG2000 告别马赛克方块效应的原因！
+          Haar 用一段段常数表示信号。边缘恰好对齐时少量项就很有效，错开后同一个边缘可能需要多层细节。换用支撑更长、更光滑的小波，往往能以更少系数近似平滑段。JPEG2000 的双正交小波也是这种多尺度思路的应用。
         </p>
       </CollapsibleCard>
 
@@ -111,10 +113,10 @@ export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpe
       <KeyDetailsDeck chapterId="U15" />
 
       <section className="prose">
-        <h2><span className="sec-num">04</span> 跨域与失效实验室：CDMA 多用户码与多径串扰</h2>
+        <h2><span className="sec-num">04</span> 跨域与失效实验室 · 码片错位后的投影</h2>
         <p>
-          既然 Walsh 正交码只靠加减法就能让多个用户共享同一频段、内积完美归零，为什么后来 4G/5G 又忍痛从 CDMA 转向了 U05 讲的 OFDM？
-          秘密就在下面的失效滑块里：Walsh 码的正交性特别“娇气”，它要求所有信号<strong>严丝合缝在同一微秒对齐到达</strong>。一旦城市高楼反射出晚到 1 个码片的多径回波，移位后的 <MathTex tex="\pm 1" /> 序列正交性当场破功，隔壁用户的声音立刻串进你的听筒！亲手打开多径滑块听听这场事故：
+          每个用户用一行正负号代表自己。发送 +1 就用原行，发送 −1 就把整行反号。接收端只能看到四行之和。同步时，拿自己的行做内积再除以 4，其他用户恰好抵消。
+          下方把一行循环右移，接收端的尺保持原位。先猜会有几个人读错，再分别试用户 2 和用户 1。这里假设同一行反复发送，只考察错位这一个因素。
         </p>
       </section>
 
@@ -141,8 +143,9 @@ export const U15Chapter: React.FC<U15ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose"><h2><span className="sec-num">05</span> 第四幕总复盘与选型身份证</h2></section>
 
       <div className="insight-callout">
-        <strong>第四幕总复盘（U11–U15）：</strong>
-        采样是 <MathTex tex="\mathrm{sinc}" /> 正交基展开（U11）；MoM/FEM/FDTD 都是加权余量法选基（U12）；自由度是 DPSS 谱台阶宽度（U13）；积分守恒律锁死物理天花板（U14）；多尺度小波与有限群 ±1 基补齐了最后一块拼图（U15）。
+        <strong>从两支话筒到一份验收报告。</strong>
+        先判断测量能否分开候选，再看网格和假设。用奇异值估算误差能放大多少，给短响和慢变化选不同长度的尺。最后换一条没用过的记录，复验自己最在意的结论。
+        <div><button type="button" className="lab-btn primary" onClick={() => onNavigateAnchor('U15', 'radar')}>第四幕问题导学 · 智能车与验灯 <ArrowRight size={15} /></button></div>
       </div>
 
       {b15 && (

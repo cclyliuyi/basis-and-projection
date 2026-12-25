@@ -1,6 +1,7 @@
 import React from 'react';
 import { U02CaseLab } from '../components/cases/Act1Cases';
 import { ChapterContextRibbon, FailureResolutionDrawer, GuidedContrastCard, KeyDetailsDeck } from '../components/StudyGuideBlocks';
+import { PredictBetCard } from '../components/PedagogyBlocks';
 import { ArrowLeft, ArrowRight, Compass } from 'lucide-react';
 import { CollapsibleCard, ProofBox, QuestionLadder, type LadderQuestion } from '../components/ChapterBlocks';
 import { MathTex } from '../components/MathTex';
@@ -20,7 +21,7 @@ const LADDER_ITEMS: LadderQuestion[] = [
     question: '用一句话说清楚：匹配滤波器和普通的低通/带通滤波器到底哪里不一样？',
     hint: (
       <>
-        普通滤波器盯着“频段”（只放某段频率过去）；匹配滤波器盯着“<strong>长相</strong>”——它专门拿已知暗号的翻转模板去跟信号一路做内积，谁长得最像暗号，就让谁的输出冲得最高。
+        低通和带通滤波器主要按频段选择成分。匹配滤波器利用一个已知波形，在每个候选位置做相关。输出的峰能提示位置，还要另设判据决定证据是否够强。
       </>
     ),
   },
@@ -40,7 +41,7 @@ const LADDER_ITEMS: LadderQuestion[] = [
     hint: (
       <>
         白噪声在各个方向上一样吵，所以输出噪声功率只跟模板长度平方 <MathTex tex="\|h\|^2" /> 成正比；而有用信号功率是 <MathTex tex="|\langle s,h\rangle|^2" />。
-        信噪比正比于 <MathTex tex="|\langle s,h\rangle|^2 / \|h\|^2" />，Cauchy–Schwarz 不等式直接封顶了它 ≤ <MathTex tex="\|s\|^2" />，只有当模板和信号同方向（成比例）时才能摸到天花板。
+        对非零模板，Cauchy–Schwarz 不等式给出 <MathTex tex="|\langle s,h\rangle|^2 / \|h\|^2 \le \|s\|^2" />。已知非零信号 s 时，取任意非零倍的 s 都能达到上界。
       </>
     ),
   },
@@ -58,7 +59,7 @@ const LADDER_ITEMS: LadderQuestion[] = [
     question: '什么时候不能再盲目相信匹配滤波器？',
     hint: (
       <>
-        至少三种情况：① 噪声不是白噪声而是带缓慢漂移的有色噪声——得先做“预白化”换个公平的尺子；② 信号发生频偏/相位漂移导致模板对不上；③ 模型本身是非线性的（残差不再垂直于固定平面），必须上迭代优化。
+        先看噪声在各方向上的强度。强度不一时可按协方差加权。再检查信号形状、频率和相位是否吻合。最后，若标记可能根本不存在，还需用无标记样本校准判定阈值。
       </>
     ),
   },
@@ -76,8 +77,8 @@ export const U02Chapter: React.FC<U02ChapterProps> = ({ onNavigateChapter }) => 
         </div>
         <h1 className="chapter-title">投影即测量</h1>
         <p className="chapter-subtitle">
-          上一讲我们发现“做内积”可以读出函数坐标。这一讲把同样的动作反过来用——
-          <strong>在吵闹菜市场里听暗号、在散点里画最听话的直线，底层的最优解竟然都是同一个投影动作。</strong>
+          照片甲是 (2, 4, 6, 8)，丙是 (4, 2, 8, 6)。算右两格之和减左两格之和，两张都得 8。改用模板 (−1, 1, −1, 1) 逐格乘加，甲得 4，丙得 −4。
+          <strong>选哪把尺子，要看想分清什么，也要看哪些读数可靠。</strong>这节把四格乘加推广到一整条含噪波形，推导选尺的条件。
         </p>
       </header>
 
@@ -86,11 +87,11 @@ export const U02Chapter: React.FC<U02ChapterProps> = ({ onNavigateChapter }) => 
       {/* ① 碰壁钩子 */}
       <section className="prose">
         <h2>
-          <span className="sec-num">01</span> 先动手试试：满屏雪花噪声里，暗号藏在哪？
+          <span className="sec-num">01</span> 把纸带换成波形，标记还找得到吗？
         </h2>
         <p>
-          想象你站在一个吵得震耳欲聋的菜市场里，朋友隔着人群用固定节奏敲了一段摩尔斯暗号。
-          只靠肉眼扫下面这张满屏抖动的波形图，信号早就被噪声盖得严严实实——但如果你手里拿着暗号剧本，从头到尾一路对照着“做内积”，奇迹马上发生。
+          先把模板放在你认为最像的位置，再让程序扫过全部起点。每次仍然只做对应相乘、相加。
+          在无标记纸带上也会找到一个最高读数。这里先假定标记存在，只问它在哪里。
         </p>
       </section>
 
@@ -99,24 +100,24 @@ export const U02Chapter: React.FC<U02ChapterProps> = ({ onNavigateChapter }) => 
       {/* ② 核心推导 + 联动实验 */}
       <section className="prose">
         <h2>
-          <span className="sec-num">02</span> 为什么“照着原样做内积”是最抗噪声的办法？
+          <span className="sec-num">02</span> 白噪声里，哪种线性测量的输出信噪比最大？
         </h2>
         <p>
-          上一讲我们已经知道：把两段信号<strong>对应点相乘再加起来</strong>，就是内积 <MathTex tex="\langle r, h\rangle" />。
+          四格纸带的读数是 <MathTex tex="-r_1+r_2-r_3+r_4" />。若想知道有几份，还要除以模板量自己得到的 4。现在只找峰的位置，各个窗口用同一个分母，比较读数就够了。
           假设收到的信号是“真暗号 + 随机噪声”，即 <MathTex tex="r(t) = s(t) + n(t)" />。
-          我们拿一块模板 <MathTex tex="h(t)" /> 去做内积：
+          在某个候选位置，用非零模板 <MathTex tex="h" /> 测量 r。把四项求和换成积分，这个读数依然可以拆成两部分。
         </p>
         <MathTex
           display
           tex="y = \langle r, h \rangle = \underbrace{\langle s, h \rangle}_{\text{真信号得分}} + \underbrace{\langle n, h \rangle}_{\text{噪声乱入}}"
         />
         <p>
-          用大白话说，挑模板的目标非常朴素：<strong>让“真信号得分”尽量高，同时别把“噪声乱入”也一起放大</strong>。
-          至于白噪声有个特别省心的脾气——它往哪个方向都一样乱、功率谱平坦。所以不管你把模板 <MathTex tex="h" /> 拧向哪个方向，只要模板总长度 <MathTex tex="\|h\|" /> 一样，放进来的噪声平均功率就一样大！
+          <strong>把模板乘以 10，信号和噪声的读数也一起乘以 10。</strong>所以不能只比读数大小。我们比较信号读数的模平方与噪声读数的平均模平方之比。
+          若噪声是零均值白噪声，等长的模板会得到相同的平均噪声功率。
         </p>
       </section>
 
-      <ProofBox title="为什么匹配滤波器是最优的？（Cauchy–Schwarz 零跳步证明）">
+      <ProofBox title="从四格乘加到匹配滤波 · 用 Cauchy–Schwarz 找上界">
         <div className="proof-step">
           <strong>1. 写出输出信噪比：</strong>设白噪声方差强度为 <MathTex tex="\sigma^2" />，模板能量为{' '}
           <MathTex tex="\|h\|^2 = \int_0^T |h(t)|^2\,\mathrm{d}t" />。输出信号功率是{' '}
@@ -128,20 +129,20 @@ export const U02Chapter: React.FC<U02ChapterProps> = ({ onNavigateChapter }) => 
           />
         </div>
         <div className="proof-step">
-          <strong>2. 祭出几何里最经典的不等式：</strong>两个向量夹角的余弦绝对值永远不超过 1，翻译成内积就是 Cauchy–Schwarz 不等式：
+          <strong>2. 用模板长度限制读数。</strong> 对任意两个向量都可用 Cauchy–Schwarz 不等式。这里把它用在信号和模板上。
           <MathTex
             display
             tex="|\langle s, h \rangle| \le \|s\|\,\|h\| \;\Longrightarrow\; \mathrm{SNR}_{\mathrm{out}} \le \frac{\|s\|^2}{\sigma^2}"
           />
         </div>
         <div className="proof-step">
-          <strong>3. 问什么时候正好摸到天花板？</strong>夹角为 0° 的时候！也就是模板 <MathTex tex="h" /> 和真暗号 <MathTex tex="s" /> <strong>指向完全相同的方向</strong>（<MathTex tex="h = \alpha s" />，<MathTex tex="\alpha" /> 为任意非零常数）。
+          <strong>3. 什么时候取等号？</strong> 假设信号非零。只要 <MathTex tex="h=\alpha s" /> 且 <MathTex tex="\alpha\ne 0" />，就能达到上界。实信号整体反号也可以，因为比较的是功率。若还想靠正负分辨甲和丙，必须事先约定符号方向。
         </div>
         <div className="proof-step">
-          <strong>4. 为什么课本里偏偏多了一个“翻转共轭”？</strong>因为硬件做滤波用的是<strong>卷积</strong>{' '}
-          <MathTex tex="y(t)=\int_0^t r(\tau)h(t-\tau)\,\mathrm{d}\tau" />。要想在 <MathTex tex="t=T" /> 那一刻正好算出内积{' '}
-          <MathTex tex="\int_0^T r(\tau)s^*(\tau)\,\mathrm{d}\tau" />，就必须让 <MathTex tex="h(T-\tau) = s^*(\tau)" />，换元即得{' '}
-          <MathTex tex="h(t) = s^*(T-t)" />。
+          <strong>4. 为什么还要翻转共轭？</strong> 上面的 h 是内积模板。另记卷积滤波器的冲激响应为 g。当
+          <MathTex tex="y(t)=\int_0^t r(\tau)g(t-\tau)\,\mathrm{d}\tau" /> 时，想在 <MathTex tex="t=T" /> 得到读数
+          <MathTex tex="\int_0^T r(\tau)s^*(\tau)\,\mathrm{d}\tau" />，就让 <MathTex tex="g(T-\tau) = s^*(\tau)" />。换元可得
+          <MathTex tex="g(t)=s^*(T-t)" />。滑动做相关和卷积实现，用的是同一次测量。
         </div>
       </ProofBox>
 
@@ -172,11 +173,11 @@ export const U02Chapter: React.FC<U02ChapterProps> = ({ onNavigateChapter }) => 
           tex="\boldsymbol{e} \perp V \;\Longleftrightarrow\; \begin{cases} \langle \boldsymbol{e}, \boldsymbol{1}\rangle = \sum r_i = 0 \\ \langle \boldsymbol{e}, \boldsymbol{t}\rangle = \sum r_i t_i = 0 \end{cases}"
         />
         <p>
-          另外，投影算子 <MathTex tex="\boldsymbol{P}" /> 还有个极好验证的身份证特性：<strong><MathTex tex="\boldsymbol{P}^2 = \boldsymbol{P}" /></strong>——已经落在桌面上的影子，你再往桌面上投一次，它纹丝不动！
+          检验你的结果时，先拿残差分别量两列，应该都读到 0。再把已经拟合好的结果投一次，应该保持原样，即 <MathTex tex="\boldsymbol{P}^2 = \boldsymbol{P}" />。第二项单独成立，也可能只是斜投影。
         </p>
       </section>
 
-      <GuidedContrastCard chapterId="U02" />
+      <GuidedContrastCard chapterId="U02" showPrediction={false} />
 
       <SubspaceProjection3D />
 
@@ -222,13 +223,19 @@ export const U02Chapter: React.FC<U02ChapterProps> = ({ onNavigateChapter }) => 
 
       {/* ④ 失效实验室 */}
       <section className="prose">
+        <PredictBetCard chapterId="U02" />
         <h2>
-          <span className="sec-num">04</span> 什么时候会失手？白噪声假设与同步失配
+          <span className="sec-num">04</span> 一格误差更大，怎样修正读数？
         </h2>
         <p>
-          记住：没有一条最优定理是无条件成立的。匹配滤波器敢吹“全宇宙最强”，全靠两个前提撑腰：
-          <strong>① 噪声是各向均匀的白噪声；② 你手里的模板和发射波形分毫不差。</strong>
-          在下面的实验台里，我们分别把这两个前提砸碎，看看会发生什么——以及怎么通过<strong>“换一把公平的尺子（预白化）”</strong>起死回生。
+          回看校准片。已知底色为 5，扣掉它后的四个读数记作 r，条纹模板记作 s。前三格噪声方差是 1，第四格是 9。若它们独立，协方差矩阵是 <MathTex tex="R=\operatorname{diag}(1,1,1,9)" />。
+        </p>
+        <p>
+          把数据和模板的第 4 格都除以 3，让它的噪声方差也变成 1。相乘时两边各除一次，第四项的权重恰好是 1/9。用同一规则量模板自己，分母就是 3 + 1/9。
+        </p>
+        <MathTex display tex="\hat a=\frac{s^\mathrm{T}R^{-1}r}{s^\mathrm{T}R^{-1}s}" />
+        <p>
+          若噪声彼此相关，只调一格的权重就不够了。对正定协方差矩阵 R，给数据和模板都施加 <MathTex tex="R^{-1/2}" /> 再做普通投影，等效于上面的加权投影。这就是预白化。下面分别试试相关噪声和模板失配。
         </p>
       </section>
 
@@ -246,10 +253,10 @@ export const U02Chapter: React.FC<U02ChapterProps> = ({ onNavigateChapter }) => 
       </section>
 
       <div className="insight-callout">
-        <strong>《五步解剖协议》Step 1 深化 · 换一把公平的尺子：</strong>
-        遇到“有噪声的检测/估计”问题，先别急着上复杂神经网络。先问两句：
-        ① 我的噪声是不是各个方向一样吵？如果不是（有色噪声），先做<strong>白化变换</strong>等于换了一个加权内积度量；
-        ② 我的误差是不是垂直于模型空间？检查 <MathTex tex="\boldsymbol{P}^2=\boldsymbol{P}" /> 和正交性原理，往往比硬求导快十倍。
+        <strong>把选尺方法带走。</strong>
+        两种情况相减，哪部分差异值得量？什么变化不应影响读数？拿已知答案的样本校准份数，用无标记样本检查误报。
+        如果读数可靠性不同，先想清楚如何加权。最后，<strong>用同一种度量重新测量残差</strong>，检查模型保留的各个方向是否都读到零。
+        下一讲，试试当评分和允许的图都不变时，只换一组坐标能省掉哪些运算。
       </div>
 
       <div className="prose">

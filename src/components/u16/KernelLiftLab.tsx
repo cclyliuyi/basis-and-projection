@@ -33,10 +33,10 @@ export const KernelLiftLab: React.FC = () => {
   const grid = useMemo(() => evaluateBoundaryGrid(model, 42, 1.65), [model]);
   const accuracy = useMemo(() => (pts.filter((p) => (model.predict(p.x, p.y) >= 0 ? 1 : -1) === p.label).length / pts.length) * 100, [pts, model]);
 
-  const linearSepOk = useMemo(() => {
-    if (lift < 0.15) return false;
-    return lifted.every((p) => (p.z < zCut ? 1 : -1) === p.label);
-  }, [lifted, lift, zCut]);
+  // 蓝点必须严格低于切面，红点允许恰好落在切面上。加点后两类高度可能交错。
+  const blueMax = Math.max(...lifted.filter(p => p.label === 1).map(p => p.z));
+  const redMin = Math.min(...lifted.filter(p => p.label === -1).map(p => p.z));
+  const linearSepOk = lift * blueMax < zCut && zCut <= lift * redMin;
 
   const addSamplePoint = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const c = boundCanvasRef.current;
@@ -79,7 +79,7 @@ export const KernelLiftLab: React.FC = () => {
         ctx1.stroke();
       }
     }
-    if (lift > 0.15) {
+    if (lift > 0) {
       const s = 1.45;
       const corners = [proj(-s, -s, zCut), proj(s, -s, zCut), proj(s, s, zCut), proj(-s, s, zCut)];
       ctx1.fillStyle = activeToken === 'plane' ? 'rgba(5,150,105,0.28)' : 'rgba(5,150,105,0.15)';
@@ -93,7 +93,7 @@ export const KernelLiftLab: React.FC = () => {
       ctx1.strokeStyle = '#fff'; ctx1.lineWidth = 1.2; ctx1.stroke();
     }
     ctx1.fillStyle = COLORS.text; ctx1.font = '11px "Inter", "PingFang SC", sans-serif';
-    ctx1.fillText('拖拽旋转 3D · 绿平面横切分开内/外圈', 10, 18);
+    ctx1.fillText(lift === 0 ? '平面投影 · 拖拽旋转' : '拖拽旋转 · 绿色平面是当前门槛', 10, 18);
 
     // 2. 点击可加点的 RBF 核边界热力图
     const w2 = c2.parentElement?.clientWidth || 340, h2 = 270;
@@ -140,21 +140,21 @@ export const KernelLiftLab: React.FC = () => {
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 10 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>一键对比预设：</span>
           <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setLift(0); setZCut(0.72); setGamma(1.8); }}>
-            拍扁 2D 无法直切 ⚠
+            回到 2D
           </button>
           <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setLift(1); setZCut(0.72); setGamma(1.8); }}>
-            3D 抛物面完美横切 ✓
+            在 3D 抛物面上试切
           </button>
           <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setLift(1); setZCut(0.72); setGamma(5.5); }}>
-            RBF 过拟合孤岛 γ=5.5 ⚠
+            较窄的核 γ=5.5
           </button>
           <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setLift(1); setZCut(0.72); setGamma(0.3); }}>
-            RBF 欠拟合过宽 γ=0.3
+            较宽的核 γ=0.3
           </button>
         </div>
 
         <div className="formula-bar">
-          <LinkedToken id="plane" activeId={activeToken} onActiveChange={setActiveToken} tone="proj" tex="z = x_1^2 + x_2^2" title="左图抬升后的绿色切割平面" />
+          <LinkedToken id="plane" activeId={activeToken} onActiveChange={setActiveToken} tone="proj" tex="z = s(x_1^2 + x_2^2)" title="s 是当前抬升比例，绿色平面的高度为 z₀" />
           <span style={{ color: 'var(--text-muted)' }}>·</span>
           <LinkedToken id="ker" activeId={activeToken} onActiveChange={setActiveToken} tone="accent" tex="k(\boldsymbol{x}_i,\boldsymbol{x})=\mathrm{e}^{-\gamma\|\boldsymbol{x}_i-\boldsymbol{x}\|^2}" title="右图 RBF 核岭回归决策场" />
         </div>
@@ -169,7 +169,7 @@ export const KernelLiftLab: React.FC = () => {
             <input type="range" className="styled-range" min={0.2} max={1.4} step={0.02} value={zCut} onChange={(e) => setZCut(Number(e.target.value))} />
           </div>
           <div className="slider-control" style={{ minWidth: 155 }}>
-            <div className="slider-label"><span>RBF 带宽 γ</span><span className="slider-value">{gamma.toFixed(1)}</span></div>
+            <div className="slider-label"><span>核参数 γ（越大越窄）</span><span className="slider-value">{gamma.toFixed(1)}</span></div>
             <input type="range" className="styled-range" min={0.2} max={6.0} step={0.1} value={gamma} onChange={(e) => setGamma(Number(e.target.value))} />
           </div>
           <div className="seg-group">
@@ -199,24 +199,26 @@ export const KernelLiftLab: React.FC = () => {
         </div>
 
         <div className="metrics-row">
-          <div className="metric-card"><div className="metric-label">3D 平面可分</div><div className={`metric-val ${linearSepOk ? 'green' : 'red'}`}>{linearSepOk ? '100% 可切分' : '需调整 z₀/抬升'}</div></div>
+          <div className="metric-card"><div className="metric-label">当前高度与切面</div><div className={`metric-val ${linearSepOk ? 'green' : 'red'}`}>{linearSepOk ? '训练点全对' : '仍有错分'}</div></div>
           <div className="metric-card"><div className="metric-label">RBF 训练准确率</div><div className="metric-val blue">{accuracy.toFixed(0)}%</div></div>
           <div className="metric-card"><div className="metric-label">当前样本总数</div><div className="metric-val">{pts.length} 点</div></div>
         </div>
 
         <div className={`live-narrator-bar${!linearSepOk || gamma >= 4.5 || gamma <= 0.45 ? ' warn' : ''}`}>
-          <strong>实时解说（升维平切 &amp; 核带宽）：</strong>
-          {lift < 0.15
-            ? '当前被拍扁在 2D 平面上，蓝内圈与红外圈没有任何一条直线能切开！点「3D 抛物面完美横切」多加高度轴 z = x₁² + x₂²。'
-            : linearSepOk
-              ? `太棒了！在 3D 抛物面上，绿色水平切刀 z₀ = ${zCut.toFixed(2)} 把内圈与外圈 100% 干净切开！`
-              : `当前抬升 ${Math.round(lift * 100)}% 或切刀高度 z₀ = ${zCut.toFixed(2)} 尚未完全切开两组点，微调 z₀ 试试！`}{' '}
-          右侧 RBF 带宽 <code>γ = {gamma.toFixed(1)}</code>（训练准确率 <strong>{accuracy.toFixed(0)}%</strong>）：
+          <strong>比较两种判断。</strong>
+          {lift === 0
+            ? '所有点都在同一高度。试试增加抬升比例 s，用到圆心的距离给它们排序。'
+            : blueMax >= redMin
+              ? '至少有一个蓝点到圆心的距离不小于最近的红点。即使再抬高，单靠低处判蓝、高处判红也分不开。'
+              : linearSepOk
+                ? `最上面的蓝点低于 ${zCut.toFixed(2)}，最下面的红点不低于它。当前切面分对了所有训练点。`
+                : '试着让切面高过最高的蓝点，同时不超过最低的红点。若切面调不到那里，再改抬升比例。'}{' '}
+          右图 <code>γ = {gamma.toFixed(1)}</code>，训练准确率 <strong>{accuracy.toFixed(0)}%</strong>。
           {gamma >= 4.5
-            ? ' 高斯鼓包太窄，每个样本孤立成小岛，空白处容易泛化翻车（过拟合）！'
+            ? '单个样本的影响范围变小，看看边界在样本之间如何变化。空白处能否判对还需要新样本检验。'
             : gamma <= 0.45
-              ? ' 高斯核太宽，弯曲边界拉不开同心圆（欠拟合）！'
-              : ' 核宽度刚好把内圈包成光滑蓝岛，点右图空白处可动态种新样本看边界实时拐弯。'}
+              ? '每个样本影响更远的地方，检查内圈和外圈之间是否还有分界。'
+              : '先猜一个空白处会被判成哪一类，记下它的底色。随后点击加点会重新训练模型。'}
         </div>
       </div>
     </div>

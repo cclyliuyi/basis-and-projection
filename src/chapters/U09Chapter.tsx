@@ -14,11 +14,11 @@ interface U09ChapterProps {
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
-  { level: 'L1', question: '为什么说无源“谐振腔”和有源“振荡器”数学上是同一个东西？', hint: <>因为两者都由一对共轭复极点决定！谐振腔有一点损耗，极点蹲在虚轴左边一点点（衰减）；振荡器靠放大电路补回损耗，极点刚好推到虚轴上（等幅起振）。</> },
-  { level: 'L2', question: '极点从 p = −0.5 + 5j 挪到 p = −0.05 + 5j，品质因数 Q 变大了大约几倍？', hint: <><MathTex tex="Q = |p|/(2|\sigma|)" />。实部缩小 10 倍，所以 <strong>Q 暴涨约 10 倍</strong>——衰减慢 10 倍，选频峰也尖锐 10 倍！</> },
-  { level: 'L3', question: '为什么不需要任何对称性，只看本征值落在复平面哪里就能断定系统生死？', hint: <>线性系统解是 <MathTex tex="\boldsymbol{x}(t)=\sum_i c_i \mathrm{e}^{\lambda_i t}\boldsymbol{v}_i" />，长度按 <MathTex tex="\mathrm{e}^{\mathrm{Re}(\lambda_i)t}" /> 缩放：只要有一个 <MathTex tex="\mathrm{Re}(\lambda_i)&gt;0" />，这一项迟早指数爆炸！</> },
-  { level: 'L4', question: '电磁仿真的 FDTD 步长限制（CFL 条件）和深度学习 RNN 的梯度爆炸有什么共同点？', hint: <>都是“一步乘一个矩阵”的离散迭代 <MathTex tex="\boldsymbol{x}_{n+1}=\boldsymbol{G}\boldsymbol{x}_n" />。只要 <MathTex tex="\boldsymbol{G}" /> 有一个特征值跑到<strong>单位圆外</strong>，反复相乘就会指数爆炸！</> },
-  { level: 'L5', question: '特征值全部在左半平面，就绝对不会出问题吗？', hint: <>不绝对！<strong>非正规矩阵</strong>（特征向量近乎平行）半路上能量可能先暴涨几十倍（瞬态增长 / 伪谱效应）。</> },
+  { level: 'L1', question: '同样每秒振五次，为什么一个声音消失，一个声音增强？', hint: <>时间指数 <MathTex tex="s=\sigma+i\omega" /> 中，转速由 ω 决定，包络由 σ 决定。相同的转速可以配不同的增长率。</> },
+  { level: 'L2', question: '极点从 −0.5 + 5j 挪到 −0.05 + 5j，品质因数 Q 怎样变？', hint: <>对这里的稳定二阶模型 <MathTex tex="Q=|s|/(2|\sigma|)" />，代入两组值分别约为 5.02 与 50.00。衰减时间常数从 2 秒增至 20 秒。</> },
+  { level: 'L3', question: '发现正实部特征值，能断定每个初态都发散吗？', hint: <>可以找到增长的初态。若初态在稳定子空间里，增长的分量为零，轨迹仍可能衰减。探头也可能看不见增长的方向。</> },
+  { level: 'L4', question: '重复同一个推进矩阵与逐步更换矩阵有什么区别？', hint: <>固定 G 可以研究 <MathTex tex="G^n" />。每步不同就要研究有顺序的乘积。分别看各矩阵的特征值通常不够。</> },
+  { level: 'L5', question: '特征值全部在左半平面，状态长度会单调下降吗？', hint: <>非正规系统可能先放大再衰减。要检查给定时间内最强的增长，可计算 <MathTex tex="e^{At}" /> 的最大奇异值。</> },
 ];
 
 export const U09Chapter: React.FC<U09ChapterProps> = ({ onNavigateChapter }) => {
@@ -31,56 +31,67 @@ export const U09Chapter: React.FC<U09ChapterProps> = ({ onNavigateChapter }) => 
           <span className="meta-chip purple">Step 3 · 查边界与谱</span>
           <span className="meta-chip orange">通俗精讲 · 国标公式</span>
         </div>
-        <h1 className="chapter-title">没有对称性时：本征值的位置</h1>
+        <h1 className="chapter-title">振幅、极点与稳定性</h1>
         <p className="chapter-subtitle">
-          找不到对称性、算不出漂亮解析基时怎么办？没关系——
-          <strong>直接看特征值（极点）落在复平面哪里，一个系统的全部性格（稳、震、爆）全写在地图坐标上。</strong>
+          确定一种空间形状以后，它每秒转多少圈，大小又乘多少？在有限维线性定常系统中，
+          <strong>特征值能判定所有初态最终会不会归零。某段时间内最多能放大多少，还要看方向。</strong>
         </p>
       </header>
 
       <ChapterContextRibbon chapterId="U09" onNavigateChapter={onNavigateChapter} />
 
       <section className="prose">
-        <h2><span className="sec-num">01</span> 动手拖一颗极点：切换 s 平面与 z 平面单位圆</h2>
+        <h2><span className="sec-num">01</span> 同一对极点的两种画法</h2>
         <p>
-          在第二幕里，我们享受够了对称性白送的漂亮解析基；到了上一讲，没了平移对称还有封闭边界帮我们锁住正弦驻波。
-          你肯定会问：<strong>如果一个现实电路、机械结构或神经网络，既歪七扭八毫无对称性，又带着损耗甚至外部放大电源，我们还能看透它吗？</strong>
+          把模式的振幅看作指针的长度，把相位看作指针的角度。若自由运动的时间因子是 <MathTex tex="e^{(\sigma+i\omega)t}" />，实部 σ 表示增长率，虚部 ω 表示角频率。实系数方程的非实特征值成共轭对，所以实坐标里可以看到正弦振动。
         </p>
         <p>
-          完全可以！这时候我们退一步，不再强求特征向量长得像正弦波那么标致，而是紧盯每个本征模式的<strong>特征值（工程上常叫“极点”）落在复平面地图的哪个坐标上</strong>。
-          按住下面复平面里的小叉叉往右拖，同时盯紧右上角的时域冲激响应和下面的频域共振峰——越贴近虚轴（或离散 <MathTex tex="z" /> 平面的单位圆），品质因数 <MathTex tex="Q" /> 越高、选频峰越尖锐；一旦跨过那条生死线，系统当场自激爆炸！
+          下面选择传递函数 <MathTex tex="H(s)=1/((s-\sigma)^2+\omega^2)" />。它的两个极点都出现在冲激响应里。先在左半平面保持频率不变，拖近虚轴，比较衰减时间和共振峰。切到 z 平面，检查这两个点离单位圆多远。
+          一般系统中，输入激发不到、输出测不到的状态可能不在传递函数的极点里。
         </p>
       </section>
 
       <PoleDragHook />
 
       <section className="prose">
-        <h2><span className="sec-num">02</span> 为什么“左边稳、右边爆，圆内稳、圆外爆”是铁律？</h2>
+        <h2><span className="sec-num">02</span> 为什么连续时间看实部，离散时间看模长？</h2>
         <p>
-          很多同学在《信号与系统》里考前死记硬背：“拉普拉斯变换极点在左半平面稳定，Z 变换极点在单位圆内稳定”，考完试两天就混了。
-          其实只要写出一行本征展开，这两条铁律根本不用背——因为<strong>连续微分是加法变指数 <MathTex tex="\mathrm{e}^{\lambda t}" />，离散迭代是一步乘一次 <MathTex tex="z^n" /></strong>：
+          这里的判据讨论撤去外部输入后，是否每个初始状态都最终回到零。先看一条特征方向，再推广到整个状态空间。
         </p>
       </section>
 
       <ProofBox title="复平面稳定性判据与离散单位圆映射">
         <div className="proof-step">
-          <strong>1. 连续时间系统：</strong><MathTex tex="\dot{\boldsymbol{x}}=\boldsymbol{A}\boldsymbol{x}" /> 的解是 <MathTex tex="\sum_i c_i\,\mathrm{e}^{\lambda_i t}\,\boldsymbol{v}_i" />，幅值按 <MathTex tex="\mathrm{e}^{\mathrm{Re}(\lambda_i)t}" /> 缩放：<MathTex tex="\mathrm{Re}(\lambda_i) &lt; 0" /> 必然衰减。
+          <strong>1. 沿一条方向求解。</strong>若 <MathTex tex="Av=\lambda v" />，把 <MathTex tex="x(t)=a(t)v" /> 代入 <MathTex tex="\dot x=Ax" />，得到 <MathTex tex="\dot a=\lambda a" />。初态能按特征向量展开时，各项分别演化。
+          <MathTex display tex="x(t)=\sum_i c_i\,e^{\lambda_i t}v_i,\quad |e^{\lambda_i t}|=e^{\operatorname{Re}(\lambda_i)t}." />
         </div>
         <div className="proof-step">
-          <strong>2. 离散时间迭代映射：</strong>按步长 <MathTex tex="\Delta t" /> 采样得到 <MathTex tex="z = \mathrm{e}^{\lambda\Delta t}" />，于是 <MathTex tex="|z| = \mathrm{e}^{\mathrm{Re}(\lambda)\Delta t}" />：
-          <MathTex display tex="\mathrm{Re}(\lambda) &lt; 0 \;\Longleftrightarrow\; |z| &lt; 1\text{（单位圆内稳定）}" />
+          <strong>2. 精确采样。</strong>每隔 <MathTex tex="\Delta t>0" /> 观察一次，同一模式每步乘 <MathTex tex="z=e^{\lambda\Delta t}" />。
+          <MathTex display tex="\operatorname{Re}\lambda<0\iff |z|=e^{\operatorname{Re}\lambda\,\Delta t}<1." />
+          若直接给出离散更新矩阵 G，就看 G 自己的特征值，数值近似构造的 G 不一定等于精确的矩阵指数。
+        </div>
+        <div className="proof-step">
+          <strong>3. 特征方向不够时。</strong>Jordan 块 <MathTex tex="\lambda I+N" /> 中，某次幂 <MathTex tex="N^m=0" />。展开可得
+          <MathTex display tex="e^{(\lambda I+N)t}=e^{\lambda t}\sum_{j=0}^{m-1}\frac{t^j N^j}{j!}." />
+          负实部的指数最终压过任意固定次数的多项式。离散情形对 Jordan 块作二项展开，模长小于 1 的块也都趋零。反过来，取一条不衰减的特征方向就能否定“所有初态归零”。
+        </div>
+        <div className="proof-step">
+          <strong>4. 正好在边界上。</strong>单个旋转模式可以等幅，但边界上的非平凡 Jordan 块会产生多项式增长。例如每步执行 <MathTex tex="(x,y)\mapsto(x+y,y)" />，从 (0, 1) 出发，n 步后成为 (n, 1)。两个特征值都是 1。
         </div>
       </ProofBox>
 
-      <CollapsibleCard title="进阶小贴士：RNN 反向传播为什么动不动梯度爆炸/消失？">
+      <CollapsibleCard title="RNN 反向传播中，为什么会出现梯度爆炸或消失？">
         <p>
-          循环神经网络展开 <MathTex tex="T" /> 个时间步后，梯度要连乘 <MathTex tex="T" /> 次雅可比矩阵 <MathTex tex="\boldsymbol{J}_t" />。若其谱半径持续大于 1 就指数爆炸，持续小于 1 就指数归零——这催生了 LSTM/GRU 的加性门控和梯度裁剪，本质都在把本征值拉回单位圆附近。
+          循环神经网络的反向传播涉及一串雅可比矩阵的乘积。若各步最大奇异值一致小于某个小于 1 的常数，梯度就会衰减。瞬间存在放大方向，仍要看下一步能否继续沿这个方向放大。门控改变传播路径，梯度裁剪限制更新前的幅度。
         </p>
       </CollapsibleCard>
 
       <section className="prose">
-        <h2><span className="sec-num">03</span> 跨域深剖：亲手播放 FDTD 波包过线爆炸！</h2>
-        <p>点一下「爆炸 S=1.06」再播放，看看超过 CFL 临界线的那 0.06 是怎么把平滑波包炸成高频锯齿的。</p>
+        <h2><span className="sec-num">03</span> 模拟出来的振动越来越大，哪里出了问题？</h2>
+        <p>在下面的一维 FDTD 实验里，先点「稳定 S=0.90」，再点「越界 S=1.06」。两次从同一个波包出发。若只改时间步长，锯齿的增长就消失了，能把它归因于弦本身吗？</p>
+        <p>把一根弦切成等距的点，每个点根据左右邻居的高度差更新，和 U08 两珠实验一样。这里用下一式近似运动。位置编号为 j，时间步为 n，<MathTex tex="S=c\Delta t/\Delta x" />。</p>
+        <MathTex display tex="u_j^{n+1}=2u_j^n-u_j^{n-1}+S^2(u_{j-1}^n-2u_j^n+u_{j+1}^n)" />
+        <p>试入单个空间波 <MathTex tex="u_j^n=z^n e^{ij\theta}" />，相邻点移一格分别乘 <MathTex tex="e^{\pm i\theta}" />，于是 <MathTex tex="z+z^{-1}=2-4S^2\sin^2(\theta/2)" />。当 S 超过 1，足够接近逐点翻面的高频会让右边小于 −2，两个互为倒数的实根中就有一个模大于 1。这个步长约束是此一维格式的 CFL 条件。</p>
       </section>
 
       <GuidedContrastCard chapterId="U09" />
@@ -92,9 +103,9 @@ export const U09Chapter: React.FC<U09ChapterProps> = ({ onNavigateChapter }) => 
           <table className="comparison-table">
             <thead><tr><th>领域</th><th>稳定性地图</th><th>越界后果</th></tr></thead>
             <tbody>
-              <tr><td><strong>RLC 谐振腔 / 振荡器</strong></td><td>s 平面虚轴</td><td>右半平面指数起振（需限幅成极限环）</td></tr>
-              <tr><td><strong>电磁 FDTD 仿真</strong></td><td>z 平面单位圆（S ≤ 1）</td><td>高频网格锯齿爆炸成 NaN</td></tr>
-              <tr><td><strong>深度学习 RNN</strong></td><td>雅可比谱半径相对 1</td><td>梯度爆炸或长程记忆消失</td></tr>
+              <tr><td><strong>RLC 谐振回路</strong></td><td>s 平面的虚轴</td><td>进入右半平面后，小扰动可能增长</td></tr>
+              <tr><td><strong>此处的一维 FDTD</strong></td><td>离散推进矩阵的单位圆</td><td>步长过大时，网格尺度的误差放大</td></tr>
+              <tr><td><strong>循环神经网络</strong></td><td>雅可比乘积的奇异值</td><td>部分方向的梯度放大或消失</td></tr>
             </tbody>
           </table>
         </div>
@@ -103,13 +114,12 @@ export const U09Chapter: React.FC<U09ChapterProps> = ({ onNavigateChapter }) => 
       <KeyDetailsDeck chapterId="U09" />
 
       <section className="prose">
-        <h2><span className="sec-num">04</span> 失效实验室：非正规瞬态暴涨与非线性限幅</h2>
+        <h2><span className="sec-num">04</span> 非正规瞬态与非线性限幅</h2>
         <p>
-          学到这里，最容易产生两个危险的盲区：第一，“既然右半平面会指数爆炸，为什么手机里的射频本振电路没有炸成烟花？”——因为晶体管电压升到电源轨就会饱和变钝（非线性限幅把无限发散摁成了稳定的<strong>极限环</strong>）。
+          小振幅时的线性增长不能外推到任意振幅。有些振荡器借助非线性反馈形成稳定的周期轨道，也就是极限环。仅仅把仪表显示的数值限制在某个范围内，无法证明系统出现了极限环。
         </p>
         <p>
-          第二，也是无数资深工程师翻过车的暗礁：<strong>“所有极点都在左半平面，系统能量就一定乖乖往下掉吗？”</strong>
-          错！如果矩阵本身拧巴（非正规矩阵，两个特征向量几乎挤成平行线），起初一正一负抵消得很安静的两个巨大模式，一旦衰减速度稍有快慢没对齐，半路上就会突然露出一截高达几十倍的<strong>瞬态能量洪峰（伪谱效应）</strong>，先把芯片烧穿再慢慢归零！在下面亲手拉开非正规剪切角看看这惊险一幕：
+          反过来，<strong>所有特征值实部都为负，长度也可能暂时变大。</strong>下面把“乙送给甲”换成连续时间。取相同的衰减率，初态仍为 (0, 1)。解是 <MathTex tex="e^{-0.2t}(bt,1)" />。先把 b 调到零，再调大，检查 t 这一因子如何改变峰值。
         </p>
       </section>
 
@@ -122,8 +132,8 @@ export const U09Chapter: React.FC<U09ChapterProps> = ({ onNavigateChapter }) => 
       <div className="lab-card capstone-card" id="u09-hippo-mamba">
         <div className="lab-header">
           <div className="lab-title-group">
-            <span className="lab-badge capstone-badge">AI 时代王炸回响 · Mamba / HiPPO</span>
-            <h4 className="lab-title">信号与系统在大模型时代的复活：左半平面状态矩阵 + U01 勒让德正交基 = Mamba 长序列记忆！</h4>
+            <span className="lab-badge capstone-badge">状态空间模型 · Mamba / HiPPO</span>
+            <h4 className="lab-title">表示过去的信号时，怎样控制记忆的更新和衰减？</h4>
           </div>
         </div>
         <div className="lab-body">
@@ -136,17 +146,16 @@ export const U09Chapter: React.FC<U09ChapterProps> = ({ onNavigateChapter }) => 
       </section>
 
       <div className="insight-callout">
-        <strong>《五步解剖协议》Step 3 深化：</strong>
-        不管是电路运放、数值迭代还是循环神经网络，只要写成演化算子，<strong>第一眼永远先查本征值相对虚轴（或单位圆）的位置</strong>——顺手别忘了警惕非正规矩阵的“先飙再跌”。
+        <strong>先说观察时长。</strong>对固定线性系统，查长期衰减可看演化矩阵的谱。查某一段时间内最强的变化，就把这段时间的输入到输出当作一台新机器。U10 会教你找出它拉得最长的方向。
       </div>
 
       <div className="prose"><h3>五级问题阶梯（点击展开大白话自测）</h3></div>
       <QuestionLadder items={LADDER_ITEMS} />
 
       <footer className="chapter-footer-nav">
-        <button type="button" className="lab-btn" onClick={() => onNavigateChapter('U08')}><ArrowLeft size={15} /> 上一讲：U08 边界带来离散</button>
+        <button type="button" className="lab-btn" onClick={() => onNavigateChapter('U08')}><ArrowLeft size={15} /> 上一讲 · U08 从边界条件到离散的振动模式</button>
         <span className="hint-text" style={{ alignSelf: 'center' }}><Compass size={14} style={{ verticalAlign: -2, marginRight: 5 }} />第三幕 · 第 9 / 20 讲</span>
-        <button type="button" className="lab-btn primary" onClick={() => onNavigateChapter('U10')}>下一讲：U10 对角化算子本身 <ArrowRight size={15} /></button>
+        <button type="button" className="lab-btn primary" onClick={() => onNavigateChapter('U10')}>下一讲 · U10 从输入输出的两套基到最优低秩逼近 <ArrowRight size={15} /></button>
       </footer>
     </article>
   );

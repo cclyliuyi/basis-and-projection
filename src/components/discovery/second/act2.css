@@ -1,0 +1,119 @@
+/* 读数和指针沿用全书的蓝、琥珀、绿三色。 */
+.a2-stage > * { min-width: 0; }
+.a2-stage :is(.ds-feedback, .ds-line, .ds-cap, .ds-equation, .ds-small, .a2-formula, .ds-evidence) { overflow-wrap: anywhere; }
+.a2-stage .ds-feedback strong { font-weight: 700; }
+.a2-stage .ds-rule h2, .a2-stage h2.ds-rule { margin-bottom: 4px; }
+.a2-stage button:disabled { cursor: default; opacity: .48; }
+.a2-stage .ds-row span { min-width: 0; }
+.a2-stage .ds-legend { margin-bottom: 9px; }
+.a2-stage .ds-legend span + span::before { border-top-style: dashed; }
+.a2-slider > div:last-child { display: grid; align-items: center; grid-template-columns: 38px minmax(0, 1fr) 38px; gap: 12px; margin-top: 6px; }
+.a2-slider button { min-height: 38px; padding: 0; border-color: #c9d3e3; color: var(--ds-blue); }
+.a2-slider .ds-line { font-size: 15px; }
+.a2-slider .ds-line b { font-size: 18px; }
+.a2-dials, .a2-tiles, .a2-collect { display: grid; grid-auto-columns: minmax(0,1fr); grid-auto-flow: column; text-align: center; gap: 6px; }
+.a2-dials b { font: bold clamp(12px,1.7cqi,16px)/1.5 var(--font-mono); overflow-wrap: anywhere; }
+.a2-one-dial .a2-dials { width: 110px; margin-inline: auto; }
+.a2-wrap { color: var(--ds-blue); margin-bottom: 3px; }
+.a2-sum { font: 550 18px/1.6 var(--font-mono); margin-top: 12px; }
+.a2-log > * { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); width: 100%; gap: 3px; text-align: center; }
+.a2-log > div { color: var(--ds-muted); font-size: 14px; margin-bottom: 5px; }
+.a2-log > button { display: grid; font: 550 16px var(--font-mono); border-radius: 5px; padding: 6px 0; gap: 3px; }
+.a2-log > button:nth-child(odd):not([aria-pressed=true]) { background: #f3f6fb; }
+.a2-collect span, .a2-tiles span { padding: 10px 1px; border-radius: 6px; background: #f1f4f8; color: var(--ds-muted); font-size: 14px; }
+.a2-collect span.found, .a2-tiles.ds-green span { background: #e4f4ee; color: var(--ds-green); }
+.a2-tiles > span { font: bold 17px/1.6 var(--font-mono); overflow-wrap: anywhere; }
+.a2-tiles span.a2-complex { font: inherit; padding: 0; }
+.a2-complex i { font-style: normal; }
+.a2-motion { position: relative; overflow: hidden; border-radius: 8px; }
+.a2-tail { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .a2-motion .ds-photo span { animation: a2-slide-in .38s ease-out; }
+  .a2-tail { display: grid; place-items: center; position: absolute; right: 0; inset-block: 0; width: 25%; font: bold clamp(16px,3cqi,20px) var(--font-mono); animation: a2-slide-out .38s ease-out both; }
+  .a2-tail::before { content: attr(data-pixel); }
+}
+@keyframes a2-slide-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes a2-slide-out { from { transform: none; } to { transform: translateX(100%); } }
+.a2-tiles.ds-blue span { background: #edf3fe; color: var(--ds-blue); }
+.a2-tiles.ds-amber span { background: #fff4e4; color: var(--ds-amber); }
+.a2-tiles.ds-red span { background: #fff0df; color: var(--ds-red); }
+.a2-formula { padding: 14px 16px; background: #f5f8fc; border-radius: 9px; font-size: 15px; }
+.a2-formula span { font-family: var(--font-mono); }
+.a2-formula strong { color: var(--ds-green); }
+.a2-proof { border-top: 1px solid var(--border); }
+.a2-proof > div { max-width: 44em; }
+.a2-proof .math-display, .a2-stage .math-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.a2-stage .katex-display { font-size: .96em; }
+.a2-stage .ds-side > .ds-challenge { padding: 18px; }
+.a2-series { padding: 10px; background: #f7f9fc; border-radius: 8px; }
+.a2-series svg text { font-family: var(--font-mono); }
+.a2-stage .a2-tight .ds-row span { font-size: clamp(12px,1.9cqi,17px); min-height: 39px; }
+.a2-stage .a2-tight .ds-row { gap: 3px; }
+.a2-stage .a2-tight .ds-photo { gap: 0; }
+.a2-stage .ds-line strong { font-family: var(--font-mono); }
+.a2-stage .a2-layers { display: grid; gap: 10px; }
+.a2-layers button { display: grid; padding: 9px 12px; border-color: var(--border-strong); grid-template-columns: minmax(0,1fr); text-align: left; }
+.a2-layers button .ds-row span { font-size: 16px; min-height: 34px; }
+.a2-layers button .ds-cap { margin: 0; }
+.a2-layers button[aria-pressed=true] .ds-cap { color: var(--ds-blue); }
+.a2-layers button:not([aria-pressed=true]) .ds-row span { color: #677789; background: #f2f4f7; }
+.a2-stream { display: flex; align-items: end; gap: 7px; }
+.a2-stream > * { min-width: 0; }
+.a2-stream .ds-row { gap: 2px; }
+.a2-stream .ds-row span { min-height: 40px; font-size: 16px; }
+.a2-stream small { display: block; color: var(--ds-muted); font-size: 13px; white-space: nowrap; }
+@container lesson (max-width: 470px) {
+  .a2-stage .ds-side > .ds-challenge { padding: 13px; }
+  .a2-dials, .a2-tiles, .a2-collect { gap: 3px; }
+  .a2-dials b { font-size: 12px; }
+  .a2-tiles > span { font-size: 14px; }
+  .a2-complex i { display: block; }
+  .a2-complex { overflow-wrap: normal; }
+  .a2-collect span, .a2-stream small { font-size: 12px; }
+  .a2-log > button { font-size: 14px; }
+  .a2-series { padding: 6px; }
+  .a2-sum { font-size: 16px; }
+  .a2-stage .katex-display { font-size: .86em; }
+}
+@container lesson (max-width: 320px) {
+  .a2-stage .a2-dials b { font-size: 11px; }
+}
+.a2-stage .a2-ring { max-width: 284px; margin-inline: auto; }
+.a2-field { width: min(100%, 238px); margin-inline: auto !important; }
+.a2-field canvas { width: 100%; height: auto; display: block; border-radius: 50%; outline: 1px solid #a0aec2; }
+.a2-field figcaption { display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 7px; font-size: 13px; }
+.a2-field figcaption i { width: 26%; height: 7px; background: linear-gradient(90deg, #1e51b5, #f8f8f8); }
+.a2-field figcaption i + i { background: linear-gradient(90deg, #f8f8f8, #be5611); }
+.a2-levels { display: flex; text-align: center; gap: 3px; margin-bottom: 30px; }
+.a2-levels > div { position: relative; height: 74px; flex: 1; background: #f1f5fa; }
+.a2-levels i { position: absolute; left: 0; right: 0; border-top: 3px solid #8598b3; transition: bottom .15s; }
+.a2-levels .active i { border-color: var(--ds-blue); }
+.a2-levels small { position: absolute; top: 102%; left: 0; right: 0; font: 12px/1.5 var(--font-mono); }
+.a2-levels .active small { color: var(--ds-blue); font-weight: 700; }
+.a2-sphere-coords { margin: 8px 0; }
+.a2-sphere-coords > div { display: grid; grid-template-columns: 2.3em 1fr 4.4em; align-items: center; gap: 8px; font: 14px/1.9 var(--font-mono); }
+.a2-sphere-coords > div > div { position: relative; height: 10px; background: #e0e7f3; border-radius: 2px; }
+.a2-sphere-coords > div > div::before { content: ''; position: absolute; left: 50%; top: -3px; height: 16px; border-left: 1px solid #7185a1; }
+.a2-sphere-coords i { position: absolute; height: 10px; background: var(--ds-blue); border-radius: 2px; }
+.a2-sphere-coords b { text-align: right; color: var(--ds-blue); }
+.a2-three { grid-template-columns: repeat(3, minmax(0,1fr)); }
+.a2-matrix { display: grid; grid-template-columns: 3.2em repeat(4,minmax(0,1fr)); gap: 4px; text-align: center; align-items: center; }
+.a2-matrix > div { display: contents; }
+.a2-matrix b { display: block; padding: 11px 0; border-radius: 4px; font: 550 15px/1.4 var(--font-mono); }
+.a2-matrix small { font-size: 13px; color: var(--ds-muted); }
+.a2-picks { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 3px; }
+.a2-picks button, .a2-picks button:disabled { padding: 10px 0; background: #fff5e6; border-color: #ead2ab; color: var(--ds-amber); font: 600 16px var(--font-mono); opacity: 1; }
+.a2-stage ~ .ds-challenge { padding: clamp(12px,2cqi,24px); }
+.a2-predict { max-width: 540px; margin-top: 18px; }
+.a2-predict .ds-counts { grid-template-columns: repeat(6,minmax(0,1fr)); }
+.a2-predict .ds-counts label { font-size: 13px; }
+.a2-predict .ds-row span { min-height: 40px; }
+.a2-proof > div.ds-stage { max-width: none; }
+.ds-challenge .a2-stage .ds-bench { padding: clamp(12px,2cqi,22px); }
+@container lesson (max-width: 480px) {
+  .a2-matrix { gap: 3px; grid-template-columns: 2.6em repeat(4, minmax(0,1fr)); }
+  .a2-matrix b { font-size: 13px; }
+  .a2-picks button, .a2-picks button:disabled { font-size: 14px; }
+  .a2-levels small { font-size: 10px; }
+  .a2-stage .ds-segments button { padding-inline: 7px; }
+}

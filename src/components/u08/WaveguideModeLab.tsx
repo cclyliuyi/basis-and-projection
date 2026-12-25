@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { lShapeEigenModes, rectModeField, solveCustomCavityModes } from '../../math/u08';
+import { axialField, lShapeEigenModes, rectModeField, solveCustomCavityModes } from '../../math/u08';
 import { COLORS, drawCurve, drawGridAndAxes, linearScale, makeRect, setupHiDPICanvas } from '../../viz/canvas2d';
 import { useContainerWidth } from '../../viz/useContainerWidth';
 
@@ -67,6 +67,8 @@ export const WaveguideModeLab: React.FC = () => {
 
   const lModes = useMemo(() => lShapeEigenModes(10, 4), []);
   const customModes = useMemo(() => solveCustomCavityModes(mask, 4), [mask]);
+  const available = shape === 'custom' ? customModes.fields.length : 4;
+  const active = Math.min(lIdx, Math.max(0, available - 1));
   const rectField = useMemo(
     () => rectModeField(modeType, modeType === 'TM' ? Math.max(1, m) : m, modeType === 'TM' ? Math.max(1, n) : n, 36, 20),
     [modeType, m, n],
@@ -96,14 +98,15 @@ export const WaveguideModeLab: React.FC = () => {
       } else if (shape === 'lshape') {
         drawDivergingField(canvasRef.current, lModes.fields[lIdx], `异形 L 形腔体第 ${lIdx + 1} 模（灰区为金属墙）`);
       } else {
-        const safeIdx = Math.min(lIdx, Math.max(0, customModes.fields.length - 1));
-        const field = customModes.fields[safeIdx];
+        const field = customModes.fields[active];
         if (field) {
           drawDivergingField(
             canvasRef.current,
             field,
-            `点击增删深灰金属柱 · 第 ${safeIdx + 1} 模 (λ=${customModes.values[safeIdx].toFixed(1)})`,
+            `点击增删深灰柱 · 第 ${active + 1} 模 (λ=${customModes.values[active].toFixed(1)})`,
           );
+        } else {
+          drawDivergingField(canvasRef.current, mask.map(row => row.map(() => NaN)), '内部全是墙。点击任一内部格拆墙');
         }
       }
     }
@@ -113,25 +116,19 @@ export const WaveguideModeLab: React.FC = () => {
       const h2 = 225;
       const ctx2 = setupHiDPICanvas(c2, w2, h2);
       const r2 = makeRect(w2, h2, { l: 42, r: 16, t: 30, b: 28 });
-      const xs = Array.from({ length: 120 }, (_, i) => (4 * i) / 119);
-      const isPass = freqRatio >= 1;
-      const ys = xs.map((z) =>
-        isPass
-          ? Math.cos(Math.sqrt(freqRatio * freqRatio - 1) * 5.2 * z)
-          : Math.exp(-Math.sqrt(1 - freqRatio * freqRatio) * 3.8 * z),
-      );
-      const mx2 = linearScale([0, 4], [r2.left, r2.right]);
+      if (!available) return;
+      const xs = Array.from({ length: 241 }, (_, i) => i / 12);
+      const ys = xs.map(z => axialField(freqRatio, z));
+      const mx2 = linearScale([0, 20], [r2.left, r2.right]);
       const my2 = linearScale([-1.2, 1.2], [r2.bottom, r2.top]);
       drawGridAndAxes(ctx2, r2, mx2, my2, {
-        xTicks: [{ value: 0, label: '入口 0' }, { value: 2, label: '2' }, { value: 4, label: '4' }],
+        xTicks: [{ value: 0, label: '入口 0' }, { value: 10, label: '10' }, { value: 20, label: '20' }],
         yTicks: [{ value: -1, label: '-1' }, { value: 0, label: '0' }, { value: 1, label: '1' }],
-        yLabel: isPass
-          ? `f/fc = ${freqRatio.toFixed(2)} ≥ 1（导通传播波！）`
-          : `f/fc = ${freqRatio.toFixed(2)} < 1（低于截止，指数衰减！）`,
+        yLabel: `f/fc = ${freqRatio.toFixed(2)} · ${freqRatio > 1 ? '行波的一帧' : freqRatio === 1 ? '正好截止，β = 0' : '倏逝场'}`,
       });
-      drawCurve(ctx2, xs, ys, mx2, my2, isPass ? COLORS.proj : COLORS.error, { lineWidth: 2.4 });
+      drawCurve(ctx2, xs, ys, mx2, my2, freqRatio > 1 ? COLORS.proj : COLORS.error, { lineWidth: 2.4 });
     }
-  }, [shape, modeType, m, n, lIdx, rectField, lModes, customModes, freqRatio, width]);
+  }, [shape, modeType, m, n, lIdx, rectField, lModes, customModes, freqRatio, width, active, available, mask]);
 
   return (
     <div className="lab-card" id="u08-modes">
@@ -157,17 +154,17 @@ export const WaveguideModeLab: React.FC = () => {
               </div>
               <div className="slider-control" style={{ minWidth: 110 }}>
                 <div className="slider-label"><span>m</span><span className="slider-value">{modeType === 'TM' ? Math.max(1, m) : m}</span></div>
-                <input type="range" className="styled-range" min={modeType === 'TM' ? 1 : 0} max={4} step={1} value={m} onChange={(e) => setM(parseInt(e.target.value, 10))} />
+                <input type="range" aria-label="横向阶数 m" className="styled-range" min={modeType === 'TM' || n === 0 ? 1 : 0} max={4} step={1} value={m} onChange={(e) => setM(parseInt(e.target.value, 10))} />
               </div>
               <div className="slider-control" style={{ minWidth: 110 }}>
                 <div className="slider-label"><span>n</span><span className="slider-value">{modeType === 'TM' ? Math.max(1, n) : n}</span></div>
-                <input type="range" className="styled-range" min={modeType === 'TM' ? 1 : 0} max={3} step={1} value={n} onChange={(e) => setN(parseInt(e.target.value, 10))} />
+                <input type="range" aria-label="纵向阶数 n" className="styled-range" min={modeType === 'TM' || m === 0 ? 1 : 0} max={3} step={1} value={n} onChange={(e) => setN(parseInt(e.target.value, 10))} />
               </div>
             </>
           ) : (
             <div className="seg-group">
               {[0, 1, 2, 3].map((idx) => (
-                <button key={idx} type="button" className={`seg-btn ${lIdx === idx ? 'active' : ''}`} onClick={() => setLIdx(idx)}>
+                <button key={idx} type="button" disabled={idx >= available} className={`seg-btn ${idx === active && available ? 'active' : ''}`} onClick={() => setLIdx(idx)}>
                   第 {idx + 1} 模
                 </button>
               ))}
@@ -180,7 +177,7 @@ export const WaveguideModeLab: React.FC = () => {
 
           <div className="slider-control" style={{ minWidth: 185 }}>
             <div className="slider-label"><span>工作频率 f / f<sub>c</sub></span><span className="slider-value">{freqRatio.toFixed(2)}</span></div>
-            <input type="range" className="styled-range" min={0.4} max={2.2} step={0.05} value={freqRatio} onChange={(e) => setFreqRatio(parseFloat(e.target.value))} />
+            <input type="range" aria-label="工作频率与截止频率之比" disabled={!available} className="styled-range" min={0.4} max={2.2} step={0.05} value={freqRatio} onChange={(e) => setFreqRatio(parseFloat(e.target.value))} />
           </div>
         </div>
 
@@ -194,9 +191,15 @@ export const WaveguideModeLab: React.FC = () => {
         </div>
 
         <div className="status-banner info">
-          {shape === 'custom'
-            ? '点击左图内部任意格子可实时放/拆金属柱！底层用 Jacobi 特征分解瞬间重算任意奇形怪状边界下的本征模式——没有公式解析解？矩阵数值照样算出来！'
-            : '波导是一台天然“频率筛子”：把上方滑块拖到 f / f_c < 1，电磁波根本塞不进两堵墙之间，只能在入口处指数衰减死去！'}
+          {shape === 'rect' ? modeType === 'TE'
+            ? '图中为纵向磁场，壁上法向斜率为零。空心矩形金属波导没有 TE₀₀ 传播模，m、n 至少一个非零。'
+            : '图中为纵向电场，四边取零。试试把 m 或 n 取零，正弦乘积会处处为零，所以两者都从 1 开始。'
+            : '深灰格是墙，取零值边界。用网格离散负拉普拉斯算子，求低阶特征向量。自定义时，点击内部格加墙或拆墙。'}
+          {available ? <div>轴向图的横坐标是 k<sub>c</sub>z，频率用各自的截止频率作单位。{freqRatio > 1
+            ? '现在可以传播。降低频率，观察沿轴向相邻两个峰的距离。'
+            : freqRatio === 1 ? '正好截止，轴向波数为零。图示极限曲线没有向前推进的相位。'
+              : '低于截止。截面形状依然存在，但场沿轴向指数衰减。注意这里横轴是位置，U09 再看随时间的衰减。'}</div> :
+            <div>没有自由网格点，无法形成非零模式。拆开一格，观察还剩多少个可选模式。</div>}
         </div>
       </div>
     </div>

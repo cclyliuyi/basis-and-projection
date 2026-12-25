@@ -15,8 +15,8 @@ interface U13ChapterProps {
 }
 
 const LADDER_ITEMS: LadderQuestion[] = [
-  { level: 'L1', question: '为什么说“有效自由度”是一道陡峭的台阶，而不是慢慢滑下去的斜坡？', hint: <>双重局域化算子的本征值几乎“非黑即白”：前 <MathTex tex="2WT" /> 个几乎全是 1，后面陡崖式掉到 0。</> },
-  { level: 'L2', question: '持续 T = 2 秒、带宽 W = 500 Hz 的语音信号，大致有多少个独立自由度？', hint: <><MathTex tex="2WT = 2\times 500\times 2 = 2000" /> 个独立自由度！</> },
+  { level: 'L1', question: '为什么 2WT 不是硬截止？', hint: <>它是各方向带内能量占比之和。过渡区还有介于 0 和 1 之间的值，数能用的方向要先约定门槛。</> },
+  { level: 'L2', question: '时长 T = 2 秒，频带为 −500 到 500 Hz，大约有多少个集中方向？', hint: <><MathTex tex="2WT=2\times 500\times 2=2000" /> 给出数量级，这里的 W 是半带宽。</> },
   { level: 'L3', question: 'MIMO 通信“注水算法”为什么差得离谱的信道直接一滴功率不给？', hint: <>拉格朗日乘子导数相等给出 <MathTex tex="p_i = \max(0,\;\mu - 1/g_i)" />——太高的噪声台阶根本淹不到水！</> },
   { level: 'L4', question: '光学/天线衍射极限跟 DPSS 谱台阶有什么关系？', hint: <>把时间-带宽换成“孔径-角谱”，同一个算子给出了有效球面模式上限 <MathTex tex="N\approx ka" />、总自由度 <MathTex tex="\approx (ka)^2" />。</> },
   { level: 'L5', question: '强行“超分辨”求逆为什么会把模糊照片毁成雪花？', hint: <>台阶外的奇异值 <MathTex tex="\sigma_k" /> 极小，直接除以它会把微小噪声狂放大几百倍——必须截断或 Tikhonov 正则。</> },
@@ -36,32 +36,44 @@ export const U13Chapter: React.FC<U13ChapterProps> = ({ onNavigateChapter, onOpe
         </div>
         <h1 className="chapter-title">自由度与信息</h1>
         <p className="chapter-subtitle">
-          一副天线、一台显微镜、一条光纤，到底最多能传多少份互不重复的信息？
-          <strong>答案不在参数个数里，而在本征值谱那个像悬崖一样的“自由度台阶”里。</strong>
+          一台相机会把两盏灯拍成一团亮光。把同一团光多存一倍的像素，能分清是哪盏灯更亮吗？<strong>把总亮度和亮度差看成两个方向。先量能通过多少，再决定怎样分配功率、怎样复原。</strong>
         </p>
       </header>
 
       <ChapterContextRibbon chapterId="U13" onNavigateChapter={onNavigateChapter} />
 
       <section className="prose">
-        <h2><span className="sec-num">01</span> 先点击一下悬崖：亲眼看 Slepian 窗能量怎么断崖归零</h2>
+        <h2><span className="sec-num">01</span> 换半带宽，看 Slepian 序列的能量集中率</h2>
         <p>
-          在 AI 和大数据时代，大家最爱攀比“参数量”或“采样点数”：一段 1 秒钟的音频你用超高采样率存了 100 万个点，或者一张模糊照片你插值放大成 4K 高清（800 万像素）——它里面真的装了 800 万份独立信息吗？
+          在同一段时间内，把记录从 16 点加密到 32 点。仪器能接收的频带没有变，多出来的读数有多少是独立的？一条非零的连续信号不能同时严格限时、严格带限。我们问的是，在有限时段内选一个形状，能让多少能量落入目标频带？
         </p>
         <p>
-          数学家 Slepian、Pollak 和 Landau 在贝尔实验室给出了一个震撼整个信息论与物理学的答案：<strong>完全不是！</strong>只要信号同时受限于有限时间窗 <MathTex tex="[-T/2, T/2]" /> 和有限频带 <MathTex tex="[-W, W]" />，“既在窗内又在带内”的双重投影算子特征值根本不是慢慢滑坡，而是像刀切豆腐一样——<strong>前 <MathTex tex="2WT" /> 个模式特征值几乎紧贴着 1，刚一迈过 <MathTex tex="2WT" /> 这道门，特征值立刻雪崩式摔成 0.00001！</strong>拖动下面的 <MathTex tex="W" /> 和 <MathTex tex="T" />，亲手摸一摸这道宇宙锁死的“自由度悬崖”：
+          令离散序列长度为 N，半带宽为 w 周/样本。下面滑块里的 W 就是这个归一化的 w。若每秒采 <MathTex tex="f_{\mathrm{s}}" /> 点、物理半带宽为 B Hz，那么 <MathTex tex="w=B/f_{\mathrm{s}}" />，<MathTex tex="2Nw=2BT" />。观察过渡区有几根柱子，改动 w 时是否一起跳到零。
         </p>
       </section>
 
       <DofCliffHook />
 
+      <ProofBox title="从一个频带投影算出 2Nw，为什么它只估计可用方向数">
+        <div className="proof-step">
+          <strong>1. 展开带内能量。</strong>对单位向量 x，写下离散时间傅里叶变换在区间 [−w,w] 的能量。展开模方后，得二次型 <MathTex tex="x^*Cx" />，其中
+          <MathTex display tex="C_{mn}=\int_{-w}^{w}\mathrm{e}^{2\pi\mathrm{j}(m-n)\nu}\,\mathrm{d}\nu=2w\,\mathrm{sinc}\bigl(2w(m-n)\bigr)." />
+        </div>
+        <div className="proof-step">
+          <strong>2. 沿正交方向逐个量。</strong>全频率周期的能量为 1，所以各特征值位于 [0,1]。展开到正交特征基，带内能量是特征值的加权平均。最大值由第一条特征向量取得，限制在其正交补就得到第二条。依次得到 DPSS。
+        </div>
+        <div className="proof-step">
+          <strong>3. 加起来。</strong>每个对角元都是 2w，故 <MathTex tex="\sum_k\lambda_k=\mathrm{tr}\, C=2Nw" />。当大部分特征值靠近 1 或 0 时，这个和接近高集中方向的个数。谱的形状需要另行分析，求迹本身推不出阶跃。例如取 16 点、w=⅛，和为 4，超过 90% 的只有 3 个。
+        </div>
+      </ProofBox>
+
       <section className="prose">
         <h2><span className="sec-num">02</span> 既然通道有好有坏，功率怎么分最划算？</h2>
         <p>
-          看清了“算子特征值有高有低、最后还会跌下悬崖”，下一个极其现实的工程问题就来了：假如你手里只有固定的总发射功率 <MathTex tex="P" />（好比一壶有限的水），面前摆着由 SVD 拆出来的几条强弱不均的独立通道（好比底部高低不平的几个水槽），怎么倒水才能让总通信容量 <MathTex tex="\sum\log_2(1+p_i g_i)" /> 最大？
+          再看另一类通道。把有白噪声的线性信道做 SVD，在已知各路增益且输入可按路分配时，给定总功率 <MathTex tex="P" />，怎样使 <MathTex tex="\sum_i\log_2(1+p_i g_i)" /> 最大？
         </p>
         <p>
-          香农和拉格朗日算出来的结果充满生活哲学——<strong>“嫌贫爱富”的注水算法（Waterfilling）</strong>：把水壶往槽里一倒，水面自然齐平；信噪比高的深槽多吃水，而那些已经掉下自由度悬崖、底噪高耸出水面（<MathTex tex="1/g_i \ge \mu" />）的烂通道，<strong>一滴功率都别浪费给它！</strong>
+          给一条通道再加一点功率，容量收益随已有功率递减。把同样一小份功率从收益低的一路挪给收益高的一路，总容量就会增加。直到<strong>已使用通道的边际收益相等</strong>，未使用通道从零开始的收益也不更大。
         </p>
       </section>
 
@@ -71,14 +83,15 @@ export const U13Chapter: React.FC<U13ChapterProps> = ({ onNavigateChapter, onOpe
           <MathTex display tex="\mathcal{J}(\boldsymbol{p},\nu) = \sum_i \log_2(1 + p_i g_i) - \nu\left(\sum_i p_i - P\right)" />
         </div>
         <div className="proof-step">
-          <strong>2. 求导置零并记水位线 <MathTex tex="\mu = 1/(\nu\ln 2)" />：</strong>
+          <strong>2. 比较边际收益。</strong>要求 <MathTex tex="p_i\ge 0" />。若 <MathTex tex="p_i>0" />，令 <MathTex tex="g_i/[(1+p_i g_i)\ln 2]=\nu" />，记 <MathTex tex="\mu=1/(\nu\ln 2)" />。若在零处收益已不超过 ν，这一路就取零。对正增益的各路有
           <MathTex display tex="p_i^* = \max\!\left(0,\; \mu - \frac{1}{g_i}\right)" />
+          调整水位 μ，使各路功率之和恰为 P。零增益通道不增加容量。目标是凹函数，满足这些条件即得到全局最优解。
         </div>
       </ProofBox>
 
       <CollapsibleCard title="进阶小贴士：Tikhonov 软阻尼跟截断 SVD 的本质关系">
         <p>
-          截断 SVD 是“一刀切”滤波器：前 <MathTex tex="K" /> 个乘 <MathTex tex="1/\sigma_k" />，后面全置 0；Tikhonov 正则化则是光滑滤波因子 <MathTex tex="\sigma_k / (\sigma_k^2 + \lambda^2)" />——大奇异值照常求逆，小奇异值温柔压向 0，本质是“在保细节与压噪声之间平滑折中”。
+          截断 SVD 只对保留的非零奇异值取倒数，其余置零。常把惩罚项写成 <MathTex tex="\lambda\|x\|^2" />，下面的反卷积实验用 <MathTex tex="\alpha^2\|x\|^2" />，滤波因子就是 <MathTex tex="\sigma_k/(\sigma_k^2+\alpha^2)" />。取 α=0.1 就等于取 λ=0.01。两种写法代表同一个取舍。
         </p>
       </CollapsibleCard>
 
@@ -111,8 +124,7 @@ export const U13Chapter: React.FC<U13ChapterProps> = ({ onNavigateChapter, onOpe
       <section className="prose">
         <h2><span className="sec-num">04</span> 失效实验室：盲目超分辨爆炸 vs Tikhonov 正则</h2>
         <p>
-          如果有人头铁不信邪：“既然台阶外面第 50 号奇异值 <MathTex tex="\sigma_{50}=10^{-4}" /> 还不完全等于 0，我在反演去模糊时强行乘一个 <MathTex tex="10^4" /> 把它救回来，不就能突破衍射极限实现超级分辨率了吗？”
-          下面的实验台会给你最惨痛的教训：台阶外的真信号早已微弱如尘埃，而传感器白噪声在每个基方向上却一样大——你乘 <MathTex tex="10^4" /> 救回来的不是细节，而是被狂放大一万倍的噪声风暴！只有老老实实守住台阶截断或加上 Tikhonov 阻尼 <MathTex tex="\lambda" />，图像才能重获新生：
+          若某方向的奇异值为 <MathTex tex="10^{-4}" />，直接求逆就会把这一路的噪声也放大一万倍。若恰为零，沿这个方向变化不会改变读数。给定信噪比时，截断或正则化能减少部分误差，代价是压低真实细节。先调噪声，再查使均方根误差最小的设置有没有改变。
         </p>
       </section>
 

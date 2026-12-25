@@ -14,6 +14,10 @@ export const CsRecoveryLab: React.FC = () => {
   const width = useContainerWidth(wrapRef, 860);
 
   const cs = useMemo(() => runCompressedSensingDemo({ denseMode, M: sampleM, lambda: 0.032, iters: 280, seed }), [denseMode, sampleM, seed]);
+  const rms = (v: number[], measured: boolean) => {
+    const delta = v.map((x, i) => x - cs.trueSignal[i]).filter((_, i) => cs.sampleIndices.includes(i) === measured);
+    return Math.sqrt(delta.reduce((s, x) => s + x * x, 0) / delta.length).toFixed(4);
+  };
 
   useEffect(() => {
     const c = csRef.current;
@@ -42,7 +46,7 @@ export const CsRecoveryLab: React.FC = () => {
       <div className="lab-header">
         <div className="lab-title-group">
           <span className="lab-badge">核心实验室</span>
-          <h4 className="lab-title">压缩感知欠采样恢复：重抽随机采样掩码，L¹ 精确复原 vs 非稀疏翻车！</h4>
+          <h4 className="lab-title">压缩感知 · 保持点数不变，换一组位置能否找回信号？</h4>
         </div>
         <button type="button" className="lab-btn" onClick={() => setSeed((s) => s + 13)}>重抽采样掩码</button>
       </div>
@@ -50,25 +54,25 @@ export const CsRecoveryLab: React.FC = () => {
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 10 }}>
           <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)' }}>一键对比预设：</span>
           <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setDenseMode(false); setSampleM(10); }}>
-            稀疏信号 + 10 点精准复原 ✓
+            3 个活跃频率 · 采 10 点
           </button>
           <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setDenseMode(false); setSampleM(6); }}>
-            极限 6 点欠采边界 ⚠
+            3 个活跃频率 · 只采 6 点
           </button>
           <button type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => { setDenseMode(true); setSampleM(10); }}>
-            非稀疏信号 L¹ 失效 ⚠
+            16 个活跃频率 · 采 10 点
           </button>
         </div>
 
         <div className="formula-bar">
-          <LinkedToken id="l1" activeId={activeToken} onActiveChange={setActiveToken} tone="proj" tex="\min \|\boldsymbol{s}\|_1" title="绿色 ISTA 稀疏恢复曲线" />
+          <LinkedToken id="l1" activeId={activeToken} onActiveChange={setActiveToken} tone="proj" tex="\min_s\tfrac12\|As-y\|_2^2+0.032\|s\|_1" title="绿色 ISTA 正则化解" />
           <span style={{ color: 'var(--text-muted)' }}>vs</span>
-          <LinkedToken id="l2" activeId={activeToken} onActiveChange={setActiveToken} tone="error" tex="\min \|\boldsymbol{s}\|_2" title="红色最小能量伪逆解（失真！）" />
+          <LinkedToken id="l2" activeId={activeToken} onActiveChange={setActiveToken} tone="error" tex="\min_{As=y}\|s\|_2" title="红色最小能量伪逆解" />
         </div>
         <div className="lab-controls">
           <div className="slider-control" style={{ minWidth: 200 }}><div className="slider-label"><span>随机采样点数 M/32</span><span className="slider-value">{sampleM}</span></div><input type="range" className="styled-range" min={6} max={20} step={1} value={sampleM} onChange={(e) => setSampleM(parseInt(e.target.value, 10))} /></div>
           <button type="button" className={`lab-btn ${denseMode ? 'danger-active' : 'success-active'}`} onClick={() => setDenseMode((v) => !v)}>
-            {denseMode ? '当前：非稀疏信号（失效测试）' : '当前：稀疏信号（突破 Nyquist）'}
+            {denseMode ? '当前有 16 个非零系数' : '当前有 3 个非零系数'}
           </button>
         </div>
         <div className="canvas-frame"><canvas ref={csRef} /></div>
@@ -77,24 +81,20 @@ export const CsRecoveryLab: React.FC = () => {
           <div className="metric-card"><div className="metric-label">L¹ 相对误差</div><div className={`metric-val ${cs.l1Error < 0.25 ? 'green' : 'red'}`}>{(cs.l1Error * 100).toFixed(1)}%</div></div>
         </div>
 
-        <div className={`live-narrator-bar${denseMode || cs.l1Error >= 0.25 ? ' warn' : ''}`}>
-          {denseMode ? (
-            <>
-              <strong>实时解说（先验失效 ⚠）：</strong>当前信号在变换域里不是稀疏的，仅仅 <strong>{cs.M}/32</strong> 个采样点压根不够锁定无穷多非零分量！
-              L¹ 误差飙到 <strong>{(cs.l1Error * 100).toFixed(1)}%</strong>（L² 为 {(cs.l2Error * 100).toFixed(1)}%）——压缩感知不是无中生有，必须靠“先验稀疏”撑腰！
-            </>
-          ) : cs.l1Error < 0.25 ? (
-            <>
-              <strong>实时解说（以少胜多 ✓）：</strong>只采了 <strong>{cs.M}/32</strong> 个橙点（远低于传统奈奎斯特门槛！），
-              红色 L² 最小能量解把能量摊平产生 <strong>{(cs.l2Error * 100).toFixed(1)}%</strong> 误差；
-              绿色 L¹ 稀疏解精准挑出少数主频，把误差压到仅 <strong>{(cs.l1Error * 100).toFixed(1)}%</strong>！
-            </>
-          ) : (
-            <>
-              <strong>实时解说（欠采样过狠 ⚠）：</strong>采样点数压到极限 <strong>{cs.M}/32</strong>，
-              连稀疏先验也捉襟见肘（L¹ 误差 {(cs.l1Error * 100).toFixed(1)}% vs L² {(cs.l2Error * 100).toFixed(1)}%）。试着把 M 调回 10 或点击「重抽采样掩码」观察随机观测矩阵的运气影响。
-            </>
-          )}
+        <div className="comparison-table-wrap">
+          <table className="comparison-table" aria-label="分开计算采样点和其余点的均方根误差">
+            <thead><tr><th>均方根误差</th><th>实测 {cs.M} 点</th><th>其余 {cs.N - cs.M} 点</th></tr></thead>
+            <tbody>
+              <tr><td>最小能量</td><td>{rms(cs.l2Signal, true)}</td><td>{rms(cs.l2Signal, false)}</td></tr>
+              <tr><td>绝对值惩罚</td><td>{rms(cs.l1Signal, true)}</td><td>{rms(cs.l1Signal, false)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="live-narrator-bar">
+          <strong>{cs.l1Error < cs.l2Error ? '这次绿色曲线的整体误差较小。' : '这次绿色曲线没有胜出。'}</strong>
+          已采样的点能检验是否符合观测。其余点的真值只在这次模拟中可见，可以用来查外推判断。
+          {denseMode ? '非零系数增至 16 个，用相同位置换回 3 个比较。' : '重抽位置，看看先验不变时结果能相差多少。'}
+          绿线经过 280 步软阈值迭代，惩罚还会压低非零幅度。
         </div>
       </div>
     </div>
