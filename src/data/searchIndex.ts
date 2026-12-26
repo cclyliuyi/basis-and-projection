@@ -182,9 +182,9 @@ export function buildSearchCatalog(): SearchHit[] {
     {
       id: 'GL-THEATER',
       category: '全局超级实验',
-      title: '⚡ 跨学科共基震撼馆（7 组同屏双生世界 + 量子测量分水岭）',
-      subtitle: '原子轨道⇄5G天线、音乐⇄激光衍射、Wi-Fi⇄芯片能带、吉他⇄量子能级、经典投影⇄量子坍缩',
-      keywords: '跨学科 共基 震撼馆 量子力学 测量坍缩 玻恩定则 电影推荐 夜景降噪',
+      title: '⚡ 跨学科共基震撼馆（12 组同屏双生世界 + 量子测量分水岭）',
+      subtitle: '原子轨道⇄5G天线、音乐⇄激光衍射、Wi-Fi⇄芯片能带、吉他⇄量子能级、JPEG⇄导热、啸叫⇄无人机、车轮⇄栅瓣、心电⇄地震、MRI⇄射电',
+      keywords: '跨学科 共基 震撼馆 量子力学 测量坍缩 玻恩定则 电影推荐 夜景降噪 JPEG 导热 极点 无人机 啸叫 车轮 栅瓣 心电 地震 MRI 射电 黑洞 压缩感知',
       target: { mode: 'theater' },
     },
     {

@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeDctDual,
   computeDftWifiBloch,
   computeFourierOpticsAudio,
   computeInnerProductDual,
   computeMovieRecommenderSvd,
   computeOrbitalFrame,
+  computePolesDual,
+  computeSamplingDual,
   computeShTwinWorld,
+  computeSparseCsDual,
   computeStandingWaveDual,
+  computeWaveletDual,
   synthesizePluckedHarmonic,
 } from './crossDomainLab';
 
@@ -67,5 +72,47 @@ describe('crossDomainLab atomic orbitals & twin-world exhibits', () => {
     const r1 = computeMovieRecommenderSvd(1);
     const r3 = computeMovieRecommenderSvd(3);
     expect(r3.mae).toBeLessThan(r1.mae);
+  });
+
+  it('DCT dual reduces JPEG error with more modes and cools heat bar monotonically', () => {
+    const low = computeDctDual(2);
+    const high = computeDctDual(14);
+    expect(high.jpegRmse).toBeLessThan(low.jpegRmse);
+    const varOf = (arr: readonly number[]) => {
+      const m = arr.reduce((s, v) => s + v, 0) / arr.length;
+      return arr.reduce((s, v) => s + (v - m) ** 2, 0) / arr.length;
+    };
+    expect(varOf(low.heatTemp)).toBeLessThan(varOf(high.heatTemp));
+  });
+
+  it('poles dual decays when |z|<1 and diverges when |z|>1', () => {
+    const stable = computePolesDual(0.88);
+    const unstable = computePolesDual(1.04);
+    expect(Math.abs(stable.ktvImpulse[stable.ktvImpulse.length - 1])).toBeLessThan(0.05);
+    expect(unstable.unstable).toBe(true);
+    expect(unstable.maxKtv).toBeGreaterThan(3);
+    expect(unstable.maxDrone).toBeGreaterThan(3);
+  });
+
+  it('sampling dual triggers aliasing and grating lobe past Nyquist ratio 1.0', () => {
+    const safe = computeSamplingDual(0.75);
+    const aliased = computeSamplingDual(1.6);
+    expect(safe.isAliased).toBe(false);
+    expect(safe.gratingPeak).toBeLessThan(0.35);
+    expect(aliased.isAliased).toBe(true);
+    expect(aliased.fAlias).not.toBeCloseTo(1.0, 2);
+    expect(aliased.gratingPeak).toBeGreaterThan(0.85);
+  });
+
+  it('wavelet dual improves SNR for both ECG and seismic burst at moderate threshold', () => {
+    const res = computeWaveletDual(0.24);
+    expect(res.ecgSnrOut).toBeGreaterThan(res.ecgSnrIn);
+    expect(res.quakeSnrOut).toBeGreaterThan(res.quakeSnrIn);
+  });
+
+  it('sparse CS dual beats zero-filling for both MRI and radio profiles at 45% samples', () => {
+    const res = computeSparseCsDual(45);
+    expect(res.mriL1Rmse).toBeLessThan(res.mriZeroRmse * 0.5);
+    expect(res.radioL1Rmse).toBeLessThan(res.radioZeroRmse * 0.5);
   });
 });

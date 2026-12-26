@@ -378,7 +378,7 @@ export default function App() {
             aria-current={mode === 'theater' ? 'page' : undefined}
             onClick={() => switchMode('theater')}
           >
-            <Zap size={14} /> 跨学科共基震撼馆（7 组同屏）
+            <Zap size={14} /> 跨学科共基震撼馆（12 组同屏）
           </button>
           <button
             type="button"

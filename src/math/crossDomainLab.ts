@@ -2,8 +2,10 @@
  * 原子外层电子轨道（零辐射定态 vs 叠加态偶极跃迁）与「跨学科共基震撼馆」纯 TypeScript 数值引擎
  * 零 DOM 依赖，严格遵循氢原子精确径向波函数与 GB/T 3102.11 物理符号约定。
  */
-import { dft, makeRng, realSphericalHarmonic, svdReal, svdReconstruct } from './common';
+import { dft, idft, makeRng, realSphericalHarmonic, svdReal, svdReconstruct } from './common';
 import { createRgbImage, fftRadix2, synthesizeMusicalAudio } from './mediaLab';
+import { dct1D, idct1D } from './u06';
+import { haarDwt1D, haarIdwt1D } from './u15';
 
 export type OrbitalPresetId = '1s' | '2p' | '3d' | '4f' | 'superpose' | 'classical';
 export type QuantumOrbitalId = '1s' | '2p' | '3d' | '4f';
@@ -382,6 +384,281 @@ export function computeMovieRecommenderSvd(rankK: number) {
     predRatings,
     singularValues: svd.S,
     mae: errSum / total,
+  };
+}
+
+/** 展品 7（U06）：同一套余弦 DCT 基同时完成「JPEG 图像扫描线压缩」与「绝热金属棒导热演化」 */
+export function computeDctDual(keepModes: number) {
+  const N = 32;
+  const K = Math.max(1, Math.min(16, Math.round(keepModes)));
+  const xs = Array.from({ length: N }, (_, i) => i);
+
+  // 非周期亮度扫描线（阶梯平台 + 斜坡 + 亮边），避免边界跳变伪影
+  const jpegOrig = xs.map((i) => {
+    if (i < 8) return 0.16;
+    if (i < 16) return 0.16 + ((i - 8) / 8) * 0.62;
+    if (i < 24) return 0.88;
+    return 0.34;
+  });
+  const jpegDct = dct1D(jpegOrig);
+  const jpegTrunc = jpegDct.map((v, k) => (k < K ? v : 0));
+  const jpegRec = idct1D(jpegTrunc);
+  const jpegRmse = Math.sqrt(jpegRec.reduce((s, v, i) => s + (v - jpegOrig[i]) ** 2, 0) / N);
+
+  // 绝热端点金属棒初温：左端高温、右端低温 + 一处局部热点
+  const heatInit = xs.map((i) => {
+    const base = i < 12 ? 0.96 : 0.08;
+    const spot = 0.62 * Math.exp(-(((i - 23) / 2.2) ** 2));
+    return Math.min(1.0, base + spot);
+  });
+  const tau = 0.002 + (((16 - K) / 15) ** 2) * 0.42;
+  const heatDct = dct1D(heatInit);
+  const heatDecayed = heatDct.map((v, k) => v * Math.exp(-k * k * tau));
+  const heatTemp = idct1D(heatDecayed);
+
+  return { xs, jpegOrig, jpegRec, jpegRmse, keptPct: (K / N) * 100, heatInit, heatTemp, tau, keepModes: K };
+}
+
+/** 展品 8（U09）：同一对复平面共轭极点同时控制「KTV 啸叫失控」与「无人机闭环震荡」 */
+export function computePolesDual(poleRadius: number) {
+  const r = Math.max(0.7, Math.min(1.06, poleRadius));
+  const omega = 0.42;
+  const a1 = 2 * r * Math.cos(omega);
+  const a2 = -r * r;
+  const N = 64;
+  const ns = Array.from({ length: N }, (_, i) => i);
+
+  const ktvImpulse = new Array<number>(N).fill(0);
+  ktvImpulse[0] = 1;
+  ktvImpulse[1] = a1;
+  for (let n = 2; n < N; n++) {
+    ktvImpulse[n] = a1 * ktvImpulse[n - 1] + a2 * ktvImpulse[n - 2];
+  }
+
+  // 直流增益归一的二阶闭环阶跃响应（当 r >= 0.99 时固定分母，便于看清临界振荡与发散）
+  const refR = Math.min(r, 0.99);
+  const u = Math.max(0.05, 1 - 2 * refR * Math.cos(omega) + refR * refR);
+  const droneStep = new Array<number>(N).fill(0);
+  droneStep[0] = 0;
+  droneStep[1] = u;
+  for (let n = 2; n < N; n++) {
+    droneStep[n] = a1 * droneStep[n - 1] + a2 * droneStep[n - 2] + u;
+  }
+
+  return {
+    ns,
+    ktvImpulse,
+    droneStep,
+    poleRadius: r,
+    omega,
+    unstable: r >= 1.0,
+    maxKtv: Math.max(...ktvImpulse.map(Math.abs)),
+    maxDrone: Math.max(...droneStep.map(Math.abs)),
+  };
+}
+
+/** 展品 9（U11）：同一个 Nyquist 采样比率 α = f₀/(f_s/2) = d/(λ/2) 同步诱发「倒转车轮混叠」与「雷达栅瓣假目标」 */
+export function computeSamplingDual(ratio: number) {
+  const alpha = Math.max(0.4, Math.min(1.8, ratio));
+  const f0 = 1.0;
+  const fs = (2 * f0) / alpha;
+
+  const ts = Array.from({ length: 181 }, (_, i) => (i / 180) * 3.0);
+  const trueWave = ts.map((t) => Math.cos(2 * Math.PI * f0 * t));
+  const sampleTs: number[] = [];
+  for (let k = 0; k / fs <= 3.0001; k++) {
+    sampleTs.push(k / fs);
+  }
+  const sampleYs = sampleTs.map((t) => Math.cos(2 * Math.PI * f0 * t));
+  const fAlias = f0 - Math.round(f0 / fs) * fs;
+  const aliasWave = ts.map((t) => Math.cos(2 * Math.PI * fAlias * t));
+  const isAliased = alpha > 1.001;
+
+  // 相控阵 10 阵元空间采样：d/λ = α/2，主波束指向 20°
+  const M = 10;
+  const dOverLambda = alpha / 2;
+  const theta0Deg = 20;
+  const sin0 = Math.sin((theta0Deg * Math.PI) / 180);
+  const anglesDeg = Array.from({ length: 181 }, (_, i) => -90 + i);
+  const arrayFactor = anglesDeg.map((deg) => {
+    const u = Math.sin((deg * Math.PI) / 180) - sin0;
+    let re = 0;
+    let im = 0;
+    for (let m = 0; m < M; m++) {
+      const psi = 2 * Math.PI * m * dOverLambda * u;
+      re += Math.cos(psi);
+      im += Math.sin(psi);
+    }
+    return Math.hypot(re, im) / M;
+  });
+
+  let gratingPeak = 0;
+  let gratingAngleDeg = -90;
+  for (let i = 0; i < anglesDeg.length; i++) {
+    if (Math.abs(anglesDeg[i] - theta0Deg) > 24 && arrayFactor[i] > gratingPeak) {
+      gratingPeak = arrayFactor[i];
+      gratingAngleDeg = anglesDeg[i];
+    }
+  }
+
+  return {
+    alpha,
+    fs,
+    fAlias,
+    isAliased,
+    ts,
+    trueWave,
+    aliasWave,
+    sampleTs,
+    sampleYs,
+    anglesDeg,
+    arrayFactor,
+    dOverLambda,
+    gratingPeak,
+    gratingAngleDeg,
+  };
+}
+
+/** 展品 10（U15）：同一套 Haar 小波软阈值同时完成「心电图 R 波去噪」与「地震初至波定位」 */
+export function computeWaveletDual(threshold: number) {
+  const N = 64;
+  const xs = Array.from({ length: N }, (_, i) => i);
+  const tau = Math.max(0, Math.min(0.65, threshold));
+
+  const denoiseHaar = (noisy: readonly number[], th: number) => {
+    const coeffs = haarDwt1D(noisy);
+    for (let i = 4; i < coeffs.length; i++) {
+      const v = coeffs[i];
+      coeffs[i] = Math.sign(v) * Math.max(Math.abs(v) - th, 0);
+    }
+    return haarIdwt1D(coeffs);
+  };
+
+  const snrDb = (clean: readonly number[], est: readonly number[]) => {
+    const sig = clean.reduce((s, v) => s + v * v, 0);
+    const err = est.reduce((s, v, i) => s + (v - clean[i]) ** 2, 0);
+    return 10 * Math.log10(sig / Math.max(1e-9, err));
+  };
+
+  const ecgClean = xs.map((i) => {
+    let val = 0;
+    for (const c of [12, 32, 52]) {
+      const d = i - c;
+      val += 1.65 * Math.exp(-(d * d) / 0.85);
+      val -= 0.35 * Math.exp(-(((d + 1.8) ** 2) / 0.9));
+      val -= 0.32 * Math.exp(-(((d - 1.8) ** 2) / 0.9));
+      val += 0.28 * Math.exp(-(((d - 6.2) ** 2) / 3.8));
+    }
+    return val;
+  });
+  const rngEcg = makeRng(2026151);
+  const ecgNoisy = ecgClean.map((v) => v + (rngEcg() - 0.5) * 0.52);
+  const ecgDenoised = denoiseHaar(ecgNoisy, tau);
+
+  const quakeClean = xs.map((i) => {
+    if (i < 26 || i > 45) return 0;
+    return 1.65 * Math.sin((i - 26) * 1.15) * Math.exp(-(((i - 33) / 5.5) ** 2));
+  });
+  const rngQuake = makeRng(2026152);
+  const quakeNoisy = quakeClean.map((v) => v + (rngQuake() - 0.5) * 0.52);
+  const quakeDenoised = denoiseHaar(quakeNoisy, tau);
+
+  return {
+    xs,
+    ecgClean,
+    ecgNoisy,
+    ecgDenoised,
+    ecgSnrIn: snrDb(ecgClean, ecgNoisy),
+    ecgSnrOut: snrDb(ecgClean, ecgDenoised),
+    quakeClean,
+    quakeNoisy,
+    quakeDenoised,
+    quakeSnrIn: snrDb(quakeClean, quakeNoisy),
+    quakeSnrOut: snrDb(quakeClean, quakeDenoised),
+  };
+}
+
+/** 展品 11（U19）：同一套频域欠采样掩码 + L¹ 稀疏复原同时驱动「MRI 加速扫描」与「射电星空稀疏成像」 */
+export function computeSparseCsDual(samplePct: number) {
+  const N = 64;
+  const xs = Array.from({ length: N }, (_, i) => i);
+  const pct = Math.max(25, Math.min(90, Math.round(samplePct)));
+  const targetCount = Math.max(16, Math.round((pct / 100) * N));
+
+  // 共轭对称频域采样掩码（保证逆变换严格为实信号）
+  const mask = new Array<boolean>(N).fill(false);
+  mask[0] = true;
+  let sampledCount = 1;
+  const pairs = Array.from({ length: N / 2 - 1 }, (_, i) => i + 1);
+  const rng = makeRng(2026190);
+  for (let i = pairs.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+  }
+  for (const k of pairs) {
+    if (sampledCount + 2 > targetCount) break;
+    mask[k] = true;
+    mask[N - k] = true;
+    sampledCount += 2;
+  }
+  if (sampledCount + 1 <= targetCount) {
+    mask[N / 2] = true;
+    sampledCount += 1;
+  }
+
+  const recoverSparseFourier = (clean: readonly number[]) => {
+    const fullSpec = dft(clean);
+    const ySpec = fullSpec.map((z, k) => (mask[k] ? z : { re: 0, im: 0 }));
+    const zeroFill = idft(ySpec).map((z) => z.re);
+
+    // 90 步非负 ISTA（L¹ 稀疏先验 + 实测频点一致性）
+    let x = [...zeroFill];
+    for (let it = 0; it < 90; it++) {
+      const curSpec = dft(x);
+      const rSpec = curSpec.map((z, k) =>
+        mask[k] ? { re: ySpec[k].re - z.re, im: ySpec[k].im - z.im } : { re: 0, im: 0 },
+      );
+      const grad = idft(rSpec);
+      x = x.map((v, i) => Math.max(0, v + 0.85 * grad[i].re - 0.032));
+    }
+
+    const rmse = (est: readonly number[]) =>
+      Math.sqrt(est.reduce((s, v, i) => s + (v - clean[i]) ** 2, 0) / N);
+    return { zeroFill, l1Rec: x, zeroRmse: rmse(zeroFill), l1Rmse: rmse(x) };
+  };
+
+  const makePeaks = (specs: [number, number][]) =>
+    xs.map((i) => specs.reduce((s, [pos, amp]) => s + amp * Math.exp(-(((i - pos) ** 2) / 0.8)), 0));
+
+  const mriClean = makePeaks([
+    [10, 1.0],
+    [23, 0.78],
+    [39, 0.92],
+    [53, 0.65],
+  ]);
+  const radioClean = makePeaks([
+    [15, 1.0],
+    [34, 0.85],
+    [49, 0.72],
+  ]);
+
+  const mri = recoverSparseFourier(mriClean);
+  const radio = recoverSparseFourier(radioClean);
+
+  return {
+    xs,
+    sampledCount,
+    actualPct: (sampledCount / N) * 100,
+    mriClean,
+    mriZero: mri.zeroFill,
+    mriL1: mri.l1Rec,
+    mriZeroRmse: mri.zeroRmse,
+    mriL1Rmse: mri.l1Rmse,
+    radioClean,
+    radioZero: radio.zeroFill,
+    radioL1: radio.l1Rec,
+    radioZeroRmse: radio.zeroRmse,
+    radioL1Rmse: radio.l1Rmse,
   };
 }
 

@@ -40,7 +40,7 @@ export const IsomorphismGraphView: React.FC<IsomorphismGraphViewProps> = ({
         {onOpenTheater && (
           <div style={{ marginTop: 10 }}>
             <button type="button" className="lab-btn primary" onClick={onOpenTheater}>
-              ⚡ 打开「跨学科共基震撼馆」实时同屏实验（7 组）
+              ⚡ 打开「跨学科共基震撼馆」实时同屏实验（12 组）
             </button>
           </div>
         )}
