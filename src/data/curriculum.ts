@@ -21,7 +21,7 @@ export function isChapterId(id: string) {
   return /^U(?:[01]\d|20)$/i.test(id);
 }
 
-export const PREFACE_TITLE = '从四格照片到一秒钟的信号';
+export const PREFACE_TITLE = '全书序言与导读';
 
 export interface ActInfo {
   id: number;

@@ -421,6 +421,8 @@ button, select, input {
 }
 
 .context-jump-btn {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
   border: 1px solid rgba(37, 99, 235, 0.3);
   background: #eff6ff;
@@ -430,6 +432,7 @@ button, select, input {
   padding: 2px 8px;
   border-radius: 999px;
   cursor: pointer;
+  text-decoration: none;
 }
 
 .context-jump-btn.next-btn {
@@ -1567,12 +1570,6 @@ input[type="range"].styled-range::-webkit-slider-thumb {
   gap: 16px;
 }
 
-.grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
 /* ================= 双栏/三栏对照表 ================= */
 .comparison-table-wrap {
   overflow-x: auto;
@@ -1835,7 +1832,7 @@ input[type="range"].styled-range::-webkit-slider-thumb {
     padding: 24px 16px 72px;
   }
   .grid-2, .grid-3 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ladder-answer {
     padding-left: 16px;
@@ -1854,6 +1851,85 @@ input[type="range"].styled-range::-webkit-slider-thumb {
 }
 
 /* ================= 第〇章 · 序言与全书导论 ================= */
+a.lab-btn {
+  text-decoration: none;
+}
+
+.preface-start-box {
+  max-width: var(--lab-w);
+  margin: 0 auto 26px;
+  padding: 18px 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid #cbd5e1;
+  background: linear-gradient(135deg, #f8fbff 0%, #f4fbf9 100%);
+  box-shadow: var(--shadow-sm);
+}
+
+.preface-start-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+  margin-bottom: 14px;
+}
+
+.preface-start-head strong {
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.preface-start-head span {
+  font-size: 12.8px;
+  color: var(--text-secondary);
+}
+
+.preface-start-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.preface-start-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--math-signal);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.preface-start-card h4 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.preface-start-card p {
+  margin: 0;
+  font-size: 13.3px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.preface-start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.preface-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .preface-nav-item {
   background: linear-gradient(90deg, rgba(79, 70, 229, 0.08) 0%, rgba(15, 118, 110, 0.06) 100%);
   border: 1px solid rgba(79, 70, 229, 0.2);
@@ -2048,6 +2124,7 @@ input[type="range"].styled-range::-webkit-slider-thumb {
 }
 
 @media (max-width: 780px) {
+  .preface-start-grid,
   .preface-pillars,
   .preface-paths,
   .preface-act-grid {
@@ -2708,4 +2785,25 @@ input[type="range"].styled-range::-webkit-slider-thumb {
   border-radius: 8px;
   background: #ecfeff;
   border: 1px dashed #06b6d4;
+}
+
+@media print {
+  .sidebar,
+  .sidebar-backdrop,
+  .mobile-topbar,
+  .reading-progress,
+  .advanced-banner,
+  .ds-footer,
+  .ds-shortcuts,
+  .ds-reading {
+    display: none !important;
+  }
+  .main-area {
+    margin-left: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  body {
+    background: #fff;
+  }
 }

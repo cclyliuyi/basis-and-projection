@@ -12,6 +12,7 @@ import {
   simulateMicrowaveOven,
   simulateNotchHowl,
   simulateQam16,
+  simulateWifiRoom,
   solvePcbThermal1D,
   svdDenoiseImage16,
   synthesizeArrayPattern,
@@ -33,6 +34,13 @@ describe('everyday real-world engineering cases (U01–U20)', () => {
   it('U03 YCbCr 4:2:0 achieves higher PSNR than naive RGB 2x2 subsampling', () => {
     const res = compareYcbcrSubsample();
     expect(res.ycbcrPsnr).toBeGreaterThan(res.rgbPsnr + 2);
+  });
+
+  it('U05 Wi-Fi room without CP suffers ISI degradation compared with CP enabled', () => {
+    const withCp = simulateWifiRoom('twoWalls', 202605, true);
+    const noCp = simulateWifiRoom('twoWalls', 202605, false);
+    expect(noCp.evm).toBeGreaterThan(withCp.evm * 1.5);
+    expect(noCp.rateMbps).toBeLessThan(withCp.rateMbps);
   });
 
   it('U06 JPEG quality increase raises PSNR and kept coefficients', () => {

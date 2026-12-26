@@ -21,9 +21,11 @@ export const U04CaseLab: React.FC = () => {
   return (
     <div id="u04-case">
       {open ? <EqualizerLab /> : <div className="lab-card case-card">
-        <h4 className="lab-title">进阶案例 · 均衡器怎样改变各频段的增益？</h4>
-        <p className="hint-text">先想想把某一段的乘数调低时，其他频段会怎样。打开实验后可对照原谱和处理后的频谱。</p>
-        <button type="button" className="lab-btn" onClick={() => setOpen(true)}>展开均衡器实验</button>
+        <div className="lab-body">
+          <h4 className="lab-title">进阶案例 · 均衡器怎样改变各频段的增益？</h4>
+          <p className="hint-text">先想想把某一段的乘数调低时，其他频段会怎样。打开实验后可对照原谱和处理后的频谱。</p>
+          <button type="button" className="lab-btn" onClick={() => setOpen(true)}>展开均衡器实验</button>
+        </div>
       </div>}
     </div>
   );

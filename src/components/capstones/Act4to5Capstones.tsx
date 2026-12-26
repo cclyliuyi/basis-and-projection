@@ -86,7 +86,7 @@ export const Act4CapstoneLab: React.FC = () => {
             <div className="lab-controls">
               <div className="slider-control" style={{ minWidth: 250 }}>
                 <div className="slider-label"><span>Tikhonov 正则化阻尼 λ</span><span className="slider-value">{wienerLambda.toFixed(4)}</span></div>
-                <input type="range" className="styled-range" min={-3.7} max={-0.3} step={0.1} value={lambdaLog} onChange={(e) => setLambdaLog(parseFloat(e.target.value))} />
+                <input type="range" className="styled-range" aria-label="Tikhonov 正则化阻尼 λ" min={-3.7} max={-0.3} step={0.1} value={lambdaLog} onChange={(e) => setLambdaLog(parseFloat(e.target.value))} />
               </div>
               <div className="seg-group">
                 <button type="button" className="seg-btn" onClick={() => setLambdaLog(-3.7)}>小阻尼</button>
@@ -116,7 +116,7 @@ export const Act4CapstoneLab: React.FC = () => {
               </div>
               <div className="slider-control" style={{ minWidth: 220 }}>
                 <div className="slider-label"><span>FMCW 扫频带宽 B</span><span className="slider-value">{bwMHz} MHz</span></div>
-                <input type="range" className="styled-range" min={80} max={600} step={20} value={bwMHz} onChange={(e) => setBwMHz(parseInt(e.target.value, 10))} />
+                <input type="range" className="styled-range" aria-label="FMCW 扫频带宽 B" min={80} max={600} step={20} value={bwMHz} onChange={(e) => setBwMHz(parseInt(e.target.value, 10))} />
               </div>
             </div>
             <div className="canvas-frame"><canvas ref={radarRef} /></div>

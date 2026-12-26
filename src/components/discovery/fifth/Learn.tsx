@@ -142,7 +142,7 @@ export function Unseen() {
       {msg && <Feedback tone="retry">{msg}</Feedback>}
     </>}>
     <h2>一次有用的补测应让两份预测分叉</h2>
-    {!p.networkTest ? <TryNumbers labels={['甲预报', '乙预报']} values={p.networkVotes} edit={networkVotes => set({ networkVotes })} text="提交预报再揭晓"
+    {!p.networkTest ? <TryNumbers labels={['甲预报', '乙预报']} values={p.networkVotes} edit={networkVotes => { say(''); set({ networkVotes }); }} text="提交预报再揭晓"
       submit={() => {
         if (p.firstNetwork < 0) set({ firstNetwork: p.networkPoint });
         if (driverA(x) === driverB(x)) { say('这里两条线重合。换到凸起最高的地方试试。'); return '即使测得很准，也没法在这两台模型之间做选择。'; }

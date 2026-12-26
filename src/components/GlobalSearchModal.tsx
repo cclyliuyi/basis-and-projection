@@ -18,6 +18,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const hits = useMemo(() => searchTextbook(query, 14), [query]);
 
@@ -31,6 +32,11 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   useEffect(() => {
     setActiveIdx(0);
   }, [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [open, activeIdx]);
 
   if (!open) return null;
 
@@ -104,7 +110,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           ))}
         </div>
 
-        <div className="search-results-list" role="listbox">
+        <div className="search-results-list" role="listbox" ref={listRef}>
           {hits.length === 0 ? (
             <div style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13.8 }}>
               没有找到匹配「{query}」的条目，试试搜“对称”“傅里叶”“SVD”“小波”“注意力”或“噪声”。

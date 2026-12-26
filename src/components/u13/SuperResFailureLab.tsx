@@ -24,7 +24,7 @@ export const SuperResFailureLab: React.FC = () => {
     const yNoisy = Y_CLEAN.map((v, i) => v + noiseAmp * Math.sin(i * 1.9 + 0.4));
     let xhat: number[];
     if (method === 'tsvd') {
-      xhat = truncatedSvdDeconvolve(H_BLUR, yNoisy, truncK).xhat;
+      xhat = truncatedSvdDeconvolve(H_BLUR, yNoisy, truncK, SVD_H).xhat;
     } else {
       xhat = new Array<number>(N).fill(0);
       for (let k = 0; k < N; k++) {
@@ -54,8 +54,13 @@ export const SuperResFailureLab: React.FC = () => {
       yLabel: `${method === 'tsvd' ? `截断 SVD (K=${truncK})` : `Tikhonov 正则 (α=${lambda.toFixed(3)})`} · RMS 误差 = ${rec.rms.toFixed(3)}`,
     });
     const xs = X_TRUE.map((_, i) => i);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.left, r.top, r.width, r.height);
+    ctx.clip();
     drawCurve(ctx, xs, X_TRUE, mx, my, COLORS.signal, { lineWidth: 2, dashed: true });
     drawCurve(ctx, xs, rec.xhat, mx, my, rec.rms < 0.35 ? COLORS.proj : COLORS.error, { lineWidth: 2.2 });
+    ctx.restore();
   }, [rec, method, truncK, lambda, width]);
 
   return (
@@ -85,7 +90,7 @@ export const SuperResFailureLab: React.FC = () => {
             type="button"
             className="lab-btn"
             style={{ padding: '4px 10px', fontSize: 12 }}
-            onClick={() => { setMethod('tikhonov'); setLambda(0.078); setNoiseAmp(0.014); }}
+            onClick={() => { setMethod('tikhonov'); setLambda(0.08); setNoiseAmp(0.014); }}
           >
             试一档中等阻尼
           </button>
@@ -102,17 +107,17 @@ export const SuperResFailureLab: React.FC = () => {
           {method === 'tsvd' ? (
             <div className="slider-control" style={{ minWidth: 210 }}>
               <div className="slider-label"><span>截断秩 K（拉到 24 看炸屏！）</span><span className="slider-value">{truncK} / {N}</span></div>
-              <input type="range" className="styled-range" min={2} max={N} step={1} value={truncK} onChange={(e) => setTruncK(parseInt(e.target.value, 10))} />
+              <input type="range" className="styled-range" aria-label="截断秩 K" min={2} max={N} step={1} value={truncK} onChange={(e) => setTruncK(parseInt(e.target.value, 10))} />
             </div>
           ) : (
             <div className="slider-control" style={{ minWidth: 210 }}>
               <div className="slider-label"><span>阻尼 α（惩罚系数为 α²）</span><span className="slider-value">{lambda.toFixed(3)}</span></div>
-              <input type="range" className="styled-range" min={0.002} max={0.35} step={0.004} value={lambda} onChange={(e) => setLambda(parseFloat(e.target.value))} />
+              <input type="range" className="styled-range" aria-label="阻尼 α" min={0.002} max={0.35} step={0.002} value={lambda} onChange={(e) => setLambda(parseFloat(e.target.value))} />
             </div>
           )}
           <div className="slider-control" style={{ minWidth: 200 }}>
             <div className="slider-label"><span>测量噪声幅值</span><span className="slider-value">{noiseAmp.toFixed(3)}</span></div>
-            <input type="range" className="styled-range" min={0.0} max={0.04} step={0.002} value={noiseAmp} onChange={(e) => setNoiseAmp(parseFloat(e.target.value))} />
+            <input type="range" className="styled-range" aria-label="测量噪声幅值" min={0.0} max={0.04} step={0.002} value={noiseAmp} onChange={(e) => setNoiseAmp(parseFloat(e.target.value))} />
           </div>
         </div>
         <div className="canvas-frame"><canvas ref={cRef} /></div>

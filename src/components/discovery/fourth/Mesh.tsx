@@ -111,7 +111,8 @@ export function Refine() {
   const log = () => {
     if (!p.meshSeen.every(Boolean)) {
       if (p.meshLevel > 1) return show('先量一下 2 段和 4 段的误差，再估计需要多细。');
-      show(''); set({ meshSeen: withCell(p.meshSeen, p.meshLevel, true), meshLevel: p.meshLevel === 0 ? 1 : 0 });
+      const meshSeen = withCell(p.meshSeen, p.meshLevel, true);
+      show(''); set(meshSeen.every(Boolean) ? { meshSeen } : { meshSeen, meshLevel: p.meshLevel === 0 ? 1 : 0 });
       return;
     }
     if (m.maxError > .07) return show('误差仍超过 0.07。再把每一段分成两段。');

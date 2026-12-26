@@ -105,7 +105,6 @@
 .a2-picks button, .a2-picks button:disabled { padding: 10px 0; background: #fff5e6; border-color: #ead2ab; color: var(--ds-amber); font: 600 16px var(--font-mono); opacity: 1; }
 .a2-stage ~ .ds-challenge { padding: clamp(12px,2cqi,24px); }
 .a2-predict { max-width: 540px; margin-top: 18px; }
-.a2-predict .ds-counts { grid-template-columns: repeat(6,minmax(0,1fr)); }
 .a2-predict .ds-counts label { font-size: 13px; }
 .a2-predict .ds-row span { min-height: 40px; }
 .a2-proof > div.ds-stage { max-width: none; }

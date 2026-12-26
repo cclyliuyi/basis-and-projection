@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dpssEigenvalues, dpssSpectrumAndTapers, gaussianBlurMatrix, truncatedSvdDeconvolve, waterfilling } from './u13';
-import { matVec } from './common';
+import { matVec, svdReal } from './common';
 
 describe('U13 自由度与信息数值核', () => {
   it('DPSS 本征值谱呈陡峭台阶，大于 0.5 的模式数约为 2NW', () => {
@@ -29,6 +29,11 @@ describe('U13 自由度与信息数值核', () => {
     };
     expect(rms(10)).toBeLessThan(rms(3));
     expect(rms(28)).toBeGreaterThan(rms(10) * 3);
+
+    const precomputed = svdReal(H);
+    const a = truncatedSvdDeconvolve(H, yNoisy, 12).xhat;
+    const b = truncatedSvdDeconvolve(H, yNoisy, 12, precomputed).xhat;
+    expect(b).toEqual(a);
   });
 
   it('注水功率分配满足总功率约束，并自动放弃极差子通道', () => {

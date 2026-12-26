@@ -8,7 +8,6 @@ import { useStudyStore } from '../../state/studyStore';
 import { PRACTICE_STOPS } from '../../math/independentPractice';
 import { ActBridge } from './course/Bridge';
 import { PracticeDoor } from './course/Practice';
-import './course/course.css';
 import { PhotoComparison, DesignMeasurement } from './Photos';
 import { Calibration, Residual } from './Projection';
 import { SineBridge } from './SineBridge';
@@ -42,6 +41,7 @@ import { Diagnose, Blind, Leak } from './fifth/Audit';
 import { Wire, Signoff } from './fifth/Observatory';
 import { ShiftTask, AuditTask, Notebook } from './Transfer';
 import './discovery.css';
+import './course/course.css';
 import './act1.css';
 import './second/act2.css';
 import './third/act3.css';
@@ -190,21 +190,21 @@ export default function DiscoveryReader({ id, open, onRead }: Props) {
         </div>
       </footer>
       <nav className="ds-shortcuts" aria-label="导学跳转">
-        {id === 'disk' && <button onClick={() => open('brace')}>顺着鼓面去第三幕</button>}
-        {id === 'listen' && <button onClick={() => open('thirdmic')}>顺着话筒去第四幕</button>}
+        {id === 'disk' && <button type="button" onClick={() => open('brace')}>顺着鼓面去第三幕</button>}
+        {id === 'listen' && <button type="button" onClick={() => open('thirdmic')}>顺着话筒去第四幕</button>}
         {['residual', 'verify', 'independent', 'commission', 'lamps'].includes(id) &&
-          <button onClick={() => open('shifts')}>跳到第五幕 · 独立应用</button>}
-        {act === 5 && <button onClick={() => open('lamps')}>回看第四幕 · 独立验灯</button>}
-        {act === 4 && <button onClick={() => open('listen')}>回看第三幕 · 布置话筒</button>}
-        {act === 3 && <button onClick={() => open('disk')}>回看第二幕 · 敲一面鼓</button>}
-        {act === 2 && <button onClick={() => open('verify')}>回看第一幕 · 独立验收</button>}
+          <button type="button" onClick={() => open('shifts')}>跳到第五幕 · 独立应用</button>}
+        {act === 5 && <button type="button" onClick={() => open('lamps')}>回看第四幕 · 独立验灯</button>}
+        {act === 4 && <button type="button" onClick={() => open('listen')}>回看第三幕 · 布置话筒</button>}
+        {act === 3 && <button type="button" onClick={() => open('disk')}>回看第二幕 · 敲一面鼓</button>}
+        {act === 2 && <button type="button" onClick={() => open('verify')}>回看第一幕 · 独立验收</button>}
       </nav>
       <aside className="ds-reading" aria-label="进阶内容">
         <button className="ds-advanced" type="button" onClick={() => onRead(chapter, lab?.anchorId ?? null)}>
           <BookOpen size={15} /> {lab ? '进阶实验 · ' + lab.short : '进阶阅读 · ' + chapter + ' ' + readingTitle}
         </button>
         {extraReading[section].filter(([, anchor]) => anchor !== lab?.anchorId).map(([title, anchor]) => (
-          <button key={anchor} onClick={() => onRead(chapter, anchor)}>{title}</button>
+          <button type="button" key={anchor} onClick={() => onRead(chapter, anchor)}>{title}</button>
         ))}
       </aside>
     </article>

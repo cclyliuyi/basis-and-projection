@@ -108,7 +108,7 @@ export const U01Chapter: React.FC<U01ChapterProps> = ({
         <div>
           <strong>为什么说“一套基函数，打通十几个学科”？</strong>
           <div style={{ fontSize: 13.5, marginTop: 3 }}>
-            拉动同一个旋钮，左边原子轨道变、右边 5G 天线同步变；左边吉他泛音变、右边量子能级同步变！先去震撼馆体验 6 组跨学科共基奇迹：
+            拉动同一个旋钮，左边原子轨道变、右边 5G 天线同步变；左边吉他泛音变、右边量子能级同步变！先去震撼馆体验 7 组跨学科共基奇迹：
           </div>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

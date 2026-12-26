@@ -89,13 +89,26 @@ export default function App() {
   }, [route]);
 
   useEffect(() => {
-    const onHashChange = () => {
+    const sync = () => {
       setLocation(currentLocation());
       setSidebarOpen(false);
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
 
   // 从搜索、书签和跨幕翻页进入时，也让当前入口在目录自己的滚动区内可见。
   useEffect(() => {
@@ -178,6 +191,7 @@ export default function App() {
         window.clearInterval(timer);
       } else if (attempts >= 40) {
         window.clearInterval(timer);
+        window.scrollTo({ top: 0, behavior: 'instant' });
       }
     }, 60);
     return () => window.clearInterval(timer);
@@ -337,6 +351,7 @@ export default function App() {
           <button
             type="button"
             className={`mode-btn ${mode === 'cards' ? 'active' : ''}`}
+            aria-current={mode === 'cards' ? 'page' : undefined}
             onClick={() => switchMode('cards')}
           >
             <Layers size={14} /> 基函数身份证
@@ -344,6 +359,7 @@ export default function App() {
           <button
             type="button"
             className={`mode-btn ${mode === 'playbook' ? 'active' : ''}`}
+            aria-current={mode === 'playbook' ? 'page' : undefined}
             onClick={() => switchMode('playbook')}
           >
             <Compass size={14} /> 五步方法论
@@ -351,6 +367,7 @@ export default function App() {
           <button
             type="button"
             className={`mode-btn ${mode === 'graph' ? 'active' : ''}`}
+            aria-current={mode === 'graph' ? 'page' : undefined}
             onClick={() => switchMode('graph')}
           >
             <Network size={14} /> 同构图谱
@@ -358,13 +375,15 @@ export default function App() {
           <button
             type="button"
             className={`mode-btn theater-mode-btn ${mode === 'theater' ? 'active' : ''}`}
+            aria-current={mode === 'theater' ? 'page' : undefined}
             onClick={() => switchMode('theater')}
           >
-            <Zap size={14} /> 跨学科共基震撼馆（6 组同屏）
+            <Zap size={14} /> 跨学科共基震撼馆（7 组同屏）
           </button>
           <button
             type="button"
             className={`mode-btn ai-mode-btn ${mode === 'ai-lab' ? 'active' : ''}`}
+            aria-current={mode === 'ai-lab' ? 'page' : undefined}
             onClick={() => switchMode('ai-lab')}
           >
             <Brain size={14} /> AI 架构几何透视（CNN·GNN·TF）

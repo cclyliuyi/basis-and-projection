@@ -7,8 +7,8 @@ import { formatHashRoute, parseHashRoute, stepRoute, guideIndex } from './routes
 import { emptyProgress, pathNotes, restoreProgress } from './discoveryProgress';
 
 describe('问题导学与进阶阅读分别导航', () => {
-  it('首页是第一幕的问题列表。五幕各有入口，问题顺序覆盖所有步骤，手记独立', () => {
-    expect(parseHashRoute('')).toEqual(guideIndex(QUESTION_GUIDES[0]));
+  it('首页默认打开 U00 序言。五幕问题导学各有入口，问题顺序覆盖所有步骤，手记独立', () => {
+    expect(parseHashRoute('')).toEqual({ mode: 'reader', chapterId: 'U00', anchorId: null });
     expect(QUESTION_GUIDES.map(g => g.id)).toEqual(ACTS.map(a => a.id));
     const ids = QUESTION_GUIDES.flatMap(g => g.questions.flatMap(q => q.steps));
     expect(ids).toEqual(DISCOVERY_STEPS.filter(s => s.id !== 'notebook').map(s => s.id));

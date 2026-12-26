@@ -47,23 +47,74 @@ const DEFAULT_STATE: StudyPersistedState = {
   clinicChoices: {},
 };
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function sanitizeBoolArrays(value: unknown): Record<string, boolean[]> {
+  if (!isPlainRecord(value)) return {};
+  const out: Record<string, boolean[]> = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (Array.isArray(v) && v.every((item): item is boolean => typeof item === 'boolean')) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function sanitizeFiniteNumbers(value: unknown): Record<string, number> {
+  if (!isPlainRecord(value)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+  }
+  return out;
+}
+
+function sanitizeCustomBlind(value: unknown): StudyPersistedState['u20CustomBlind'] {
+  if (!isPlainRecord(value)) return undefined;
+  const { title, step1Space, step2Symmetry, step3Boundary, step4Dof, step5Switch } = value;
+  if (
+    typeof title === 'string' &&
+    typeof step1Space === 'string' &&
+    typeof step2Symmetry === 'string' &&
+    typeof step3Boundary === 'string' &&
+    typeof step4Dof === 'string' &&
+    typeof step5Switch === 'string'
+  ) {
+    return { title, step1Space, step2Symmetry, step3Boundary, step4Dof, step5Switch };
+  }
+  return undefined;
+}
+
+export function parseStoredStudyState(raw: unknown): StudyPersistedState {
+  if (!isPlainRecord(raw)) return DEFAULT_STATE;
+  const visitedChapters = Array.isArray(raw.visitedChapters)
+    ? Array.from(
+        new Set(
+          raw.visitedChapters
+            .filter((c): c is string => typeof c === 'string' && isChapterId(c))
+            .map((c) => c.toUpperCase()),
+        ),
+      )
+    : DEFAULT_STATE.visitedChapters;
+  return {
+    discovery: restoreProgress(raw.discovery),
+    visitedChapters,
+    contrastTasksDone: sanitizeBoolArrays(raw.contrastTasksDone),
+    predictBets: sanitizeFiniteNumbers(raw.predictBets),
+    clinicChoices: sanitizeFiniteNumbers(raw.clinicChoices),
+    u20GraphJson: typeof raw.u20GraphJson === 'string' ? raw.u20GraphJson : undefined,
+    u20CustomBlind: sanitizeCustomBlind(raw.u20CustomBlind),
+  };
+}
+
 function loadInitialState(): StudyPersistedState {
   if (typeof window === 'undefined') return DEFAULT_STATE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_STATE;
-    const parsed = JSON.parse(raw) as Partial<StudyPersistedState>;
-    return {
-      discovery: restoreProgress(parsed.discovery),
-      visitedChapters: Array.isArray(parsed.visitedChapters) && parsed.visitedChapters.length > 0
-        ? Array.from(new Set(parsed.visitedChapters))
-        : DEFAULT_STATE.visitedChapters,
-      contrastTasksDone: parsed.contrastTasksDone ?? {},
-      predictBets: parsed.predictBets ?? {},
-      clinicChoices: parsed.clinicChoices ?? {},
-      u20GraphJson: parsed.u20GraphJson,
-      u20CustomBlind: parsed.u20CustomBlind,
-    };
+    return parseStoredStudyState(JSON.parse(raw));
   } catch {
     return DEFAULT_STATE;
   }

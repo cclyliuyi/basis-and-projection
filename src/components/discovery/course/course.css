@@ -105,7 +105,7 @@ dialog.bp-paper::backdrop { background: #172339bd; backdrop-filter: blur(9px); }
 .bp-fold .bp-evidence { background: white; border-left: 3px solid #589b92; }
 .bp-two { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; align-items: center; }
 .discovery .bp-two .ds-row > span { height: 48px; min-height: 0; font-size: 17px; }
-.bp-probes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.bp-probes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .bp-probes button { flex-direction: column; font-variant-numeric: tabular-nums; padding-inline: 0; background: white; color: #1f3c62; }
 .bp-mini-matrix table { background: white; width: 100%; border-collapse: collapse; text-align: center; }
 .bp-mini-matrix :is(th, td) { padding: 6px; border: 1px solid #dce6f2; }

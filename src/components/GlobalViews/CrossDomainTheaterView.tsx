@@ -249,7 +249,7 @@ export const CrossDomainTheaterView: React.FC<CrossDomainTheaterViewProps> = ({
       <header className="global-header">
         <div className="hero-meta-row">
           <span className="meta-chip purple"><Zap size={12} style={{ verticalAlign: -2, marginRight: 3 }} />跨学科共基震撼馆</span>
-          <span className="meta-chip green">6 组完全不同领域的双生世界</span>
+          <span className="meta-chip green">7 组完全不同领域的双生世界</span>
         </div>
         <h1>同一个基函数，拉动一个旋钮，两个世界同步变！</h1>
         <p>

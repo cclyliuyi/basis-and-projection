@@ -49,9 +49,10 @@ export function truncatedSvdDeconvolve(
   H: readonly (readonly number[])[],
   y: readonly number[],
   K: number,
+  precomputedSvd?: { U: number[][]; S: number[]; V: number[][] },
 ): { xhat: number[]; singularValues: number[]; rmsErrVsTrue?: number } {
   const N = H.length;
-  const svd = svdReal(H);
+  const svd = precomputedSvd ?? svdReal(H);
   const xhat = new Array<number>(N).fill(0);
   const rank = Math.max(1, Math.min(K, svd.S.length));
   for (let k = 0; k < rank; k++) {

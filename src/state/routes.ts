@@ -31,7 +31,7 @@ export function chapterRoute(chapter: string, anchor: string | null = null): Stu
 
 export function parseHashRoute(raw: string): StudyRoute {
   const [first, second, third] = raw.replace(/^#\/?/, '').trim().split('/').filter(Boolean);
-  if (!first) return guideIndex(QUESTION_GUIDES[0]);
+  if (!first) return chapterRoute('U00');
   if (first === 'guide') {
     const guide = QUESTION_GUIDES.find(g => String(g.id) === second) ?? QUESTION_GUIDES[0];
     if (third && isGuideStep(third) && guidePosition(third).guide === guide) return stepRoute(third);

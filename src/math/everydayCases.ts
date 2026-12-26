@@ -201,7 +201,7 @@ export function applyAudioEq5Band(gainsDb: readonly number[]) {
 
 /** U05：家庭 Wi-Fi 6 多径房间单抽头均衡 */
 export type RoomPreset = 'living' | 'twoWalls' | 'bathEcho';
-export function simulateWifiRoom(preset: RoomPreset, seed = 202605) {
+export function simulateWifiRoom(preset: RoomPreset, seed = 202605, cpOn = true) {
   const hMap: Record<RoomPreset, number[]> = {
     living: [0.92, 0.25, -0.08],
     twoWalls: [0.65, 0.52, -0.32, 0.20],
@@ -216,14 +216,38 @@ export function simulateWifiRoom(preset: RoomPreset, seed = 202605) {
     re: (rng() >= 0.5 ? 1 : -1) * Math.SQRT1_2,
     im: (rng() >= 0.5 ? 1 : -1) * Math.SQRT1_2,
   }));
-  const rxFreq = tx.map((x, k) => {
-    const nRe = gaussianSample(rng) * 0.08;
-    const nIm = gaussianSample(rng) * 0.08;
-    return {
-      re: x.re * H[k].re - x.im * H[k].im + nRe,
-      im: x.re * H[k].im + x.im * H[k].re + nIm,
-    };
-  });
+  let rxFreq: Complex[];
+  if (cpOn) {
+    rxFreq = tx.map((x, k) => {
+      const nRe = gaussianSample(rng) * 0.08;
+      const nIm = gaussianSample(rng) * 0.08;
+      return {
+        re: x.re * H[k].re - x.im * H[k].im + nRe,
+        im: x.re * H[k].im + x.im * H[k].re + nIm,
+      };
+    });
+  } else {
+    const prevRng = makeRng(seed + 17);
+    const prevTx: Complex[] = Array.from({ length: N }, () => ({
+      re: (prevRng() >= 0.5 ? 1 : -1) * Math.SQRT1_2,
+      im: (prevRng() >= 0.5 ? 1 : -1) * Math.SQRT1_2,
+    }));
+    const stream = [...idft(prevTx), ...idft(tx)];
+    const rxTime: Complex[] = Array.from({ length: N }, (_, idx) => {
+      const n = N + idx;
+      let re = 0;
+      let im = 0;
+      for (let lag = 0; lag < h.length; lag++) {
+        re += h[lag] * stream[n - lag].re;
+        im += h[lag] * stream[n - lag].im;
+      }
+      return { re, im };
+    });
+    rxFreq = dft(rxTime).map((y) => ({
+      re: y.re + gaussianSample(rng) * 0.08,
+      im: y.im + gaussianSample(rng) * 0.08,
+    }));
+  }
   const rxEq = rxFreq.map((y, k) => cDiv(y, { re: H[k].re + 1e-4, im: H[k].im }));
   const Hmag = H.map(cAbs);
   const minSubSnr = Math.min(...Hmag);

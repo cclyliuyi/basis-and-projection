@@ -195,6 +195,7 @@ function LensTask({ shade }: { shade: boolean }) {
   const result = repeatLens(model, HALF_LEVELS, 1);
   const rule = shade ? '左半保持原样，右半的亮度减半。' : '左半留自己的四分之三，混入右半的四分之一。右半也照此办理。';
   const chosen = probeLens(model, guess === 1);
+  const revealBench = p.shadeFirst >= 0 || (tried && guess >= 0) || passed;
   const feedback = guess < 0 ? '先选出一组记法。'
     : !chosen.independent ? `试着只把“${knobs[guess][0]}”增加 1。处理后两个读数的变化是 ${pairText(chosen.first.output)}，另一个也跟着动了。`
     : !validPair(answers, ...result.levels) ? (shade
@@ -214,8 +215,8 @@ function LensTask({ shade }: { shade: boolean }) {
             <summary>换成两组现成的旋钮，逐个验证</summary>
             <ProbeBench shade={false} />
           </details>}
-          {shade && (p.shadeFirst >= 0 || tried || passed) && <ProbeBench shade />}
-          {shade && p.shadeFirst < 0 && !tried && !passed && (
+          {shade && revealBench && <ProbeBench shade />}
+          {shade && !revealBench && (
             <div className="ds-challenge ds-stack">
               <h2>先在纸上试一试</h2>
               <p>挑一组基，只把第一个读数加 1，另一个不动。想想经过遮光以后，第二个读数会不会也改变。然后交换两者再试。</p>
