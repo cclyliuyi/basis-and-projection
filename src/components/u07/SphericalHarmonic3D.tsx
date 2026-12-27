@@ -220,8 +220,9 @@ export const SphericalHarmonic3D: React.FC = () => {
         <div className="canvas-frame">
           <canvas
             ref={canvasRef}
-            style={{ cursor: 'grab' }}
+            style={{ cursor: 'grab', touchAction: 'none' }}
             onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
               dragRef.current = { active: true, x: e.clientX, y: e.clientY };
             }}
             onPointerMove={(e) => {
@@ -230,7 +231,7 @@ export const SphericalHarmonic3D: React.FC = () => {
               const dy = e.clientY - dragRef.current.y;
               dragRef.current.x = e.clientX;
               dragRef.current.y = e.clientY;
-              setYaw((v) => v + dx * 0.012);
+              setYaw((v) => v - dx * 0.012);
               setPitch((v) => Math.max(-1.2, Math.min(1.2, v + dy * 0.012)));
             }}
           />

@@ -368,8 +368,9 @@ export const SubspaceProjection3D: React.FC = () => {
           <div className="canvas-frame">
             <canvas
               ref={c3dRef}
-              style={{ cursor: 'grab' }}
+              style={{ cursor: 'grab', touchAction: 'none' }}
               onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
                 orbitingRef.current = true;
                 lastPtrRef.current = { x: e.clientX, y: e.clientY };
               }}
@@ -379,7 +380,7 @@ export const SubspaceProjection3D: React.FC = () => {
                 const dy = e.clientY - lastPtrRef.current.y;
                 lastPtrRef.current = { x: e.clientX, y: e.clientY };
                 setYaw((v) => v + dx * 0.01);
-                setPitch((v) => Math.max(-0.9, Math.min(1.1, v + dy * 0.01)));
+                setPitch((v) => Math.max(-0.9, Math.min(1.1, v - dy * 0.01)));
               }}
             />
           </div>

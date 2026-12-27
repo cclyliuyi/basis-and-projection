@@ -7,8 +7,11 @@ import {
   computeL1L2Ball3D,
   computeLossLandscape3D,
   computeMembraneMesh3D,
+  computePocs3D,
+  computePowerCollapse3D,
   computeProjGs3D,
   computeSphericalHarmonicMesh3D,
+  computeSurfaceApprox3D,
   computeSvdEllipsoid3D,
 } from '../../math/lab3d';
 import { setupHiDPICanvas } from '../../viz/canvas2d';
@@ -33,7 +36,19 @@ interface SpatialLab3DViewProps {
   onNavigateChapter: (id: string) => void;
 }
 
-type Lab3DId = 'proj' | 'helix' | 'membrane' | 'sh3d' | 'svd' | 'ambiguity' | 'kernel' | 'landscape' | 'l1l2';
+type Lab3DId =
+  | 'proj'
+  | 'helix'
+  | 'membrane'
+  | 'sh3d'
+  | 'svd'
+  | 'ambiguity'
+  | 'kernel'
+  | 'landscape'
+  | 'l1l2'
+  | 'pocs'
+  | 'power'
+  | 'surfapprox';
 
 interface LabTabMeta {
   id: Lab3DId;
@@ -56,6 +71,9 @@ const LAB_TABS: LabTabMeta[] = [
   { id: 'kernel', label: '⑦ 3D 升维核 & 切面', sub: '垂线投影杆 · 错分警示环', chapters: ['U16', 'U17'], defaultYaw: 0.58, defaultPitch: 0.42, hasMesh: true, legend: [['#38bdf8', '类别 +1'], ['#fb7185', '类别 −1'], ['#34d399', '水平切面'], ['#facc15', '错分样本']] },
   { id: 'landscape', label: '⑧ 3D 损失峡谷 & GD', sub: '病态锯齿 vs 特征基白化', chapters: ['U10', 'U17'], defaultYaw: 0.72, defaultPitch: 0.5, hasMesh: true, legend: [['#38bdf8', '低损失谷底'], ['#fb7185', '高损失崖壁'], ['#facc15', 'GD 轨迹'], ['#34d399', '终点']] },
   { id: 'l1l2', label: '⑨ 3D L¹ 八面体 vs L² 球', sub: '实心对比 · 稀疏顶点相切', chapters: ['U19'], defaultYaw: 0.72, defaultPitch: 0.36, hasMesh: true, legend: [['#fbbf24', 'L¹ 八面体/解'], ['#38bdf8', 'L² 球/解'], ['#34d399', '约束平面']] },
+  { id: 'pocs', label: '⑩ 3D 交替投影 POCS', sub: '迭代收敛到交线 / 球面交圆', chapters: ['U02', 'U12', 'U19'], defaultYaw: 0.78, defaultPitch: 0.38, hasMesh: true, legend: [['#facc15', '收敛交集'], ['#fb7185', '起点'], ['#38bdf8', '反弹轨迹'], ['#34d399', '当前点']] },
+  { id: 'power', label: '⑪ 3D 算子幂迭代塌缩', sub: '点云收敛到主本征平面', chapters: ['U03', 'U09', 'U10'], defaultYaw: 0.72, defaultPitch: 0.42, legend: [['#94a3b8', '初始球面'], ['#facc15', '塌缩轨迹'], ['#34d399', '当前点'], ['#38bdf8', '主特征平面']] },
+  { id: 'surfapprox', label: '⑫ 3D 曲面基函数逼近', sub: '2D DCT / Haar 逐阶贴合', chapters: ['U01', 'U06', 'U15'], defaultYaw: 0.68, defaultPitch: 0.54, hasMesh: true, legend: [['#38bdf8', '逼近曲面'], ['#f8fafc', '目标线框'], ['#fb7185', '残差棒']] },
 ];
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -145,6 +163,27 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
   const [elDeg, setElDeg] = useState<number>(24);
   const [ballView, setBallView] = useState<'both' | 'l1' | 'l2'>('both');
 
+  // ⑩ POCS 交替投影收敛
+  const [pocsMode, setPocsMode] = useState<'planes' | 'sphere'>('planes');
+  const [pocsParam, setPocsParam] = useState<number>(24);
+  const [pocsSteps, setPocsSteps] = useState<number>(10);
+  const [pocsPlaying, setPocsPlaying] = useState<boolean>(false);
+
+  // ⑪ 算子幂迭代塌缩
+  const [powLam2, setPowLam2] = useState<number>(0.88);
+  const [powLam3, setPowLam3] = useState<number>(0.32);
+  const [powSpiral, setPowSpiral] = useState<number>(0);
+  const [powStep, setPowStep] = useState<number>(5);
+  const [powPlaying, setPowPlaying] = useState<boolean>(false);
+
+  // ⑫ 曲面正交基逼近
+  const [surfTarget, setSurfTarget] = useState<'peaks' | 'mesa' | 'hat'>('peaks');
+  const [surfBasis, setSurfBasis] = useState<'dct' | 'haar'>('dct');
+  const [surfK, setSurfK] = useState<number>(8);
+  const [surfShowTarget, setSurfShowTarget] = useState<boolean>(true);
+  const [surfShowErr, setSurfShowErr] = useState<boolean>(true);
+  const [surfPlaying, setSurfPlaying] = useState<boolean>(false);
+
   const safeShM = Math.max(-shL, Math.min(shL, shM));
   const activeMeta = LAB_TABS.find((t) => t.id === active) ?? LAB_TABS[0];
 
@@ -154,7 +193,7 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
     setYaw(meta.defaultYaw);
     setPitch(meta.defaultPitch);
     setZoomScale(1.0);
-    setAutoSpin(next !== 'helix' && next !== 'landscape');
+    setAutoSpin(next !== 'helix' && next !== 'landscape' && next !== 'pocs');
   };
 
   // 按需驱动动画循环
@@ -162,13 +201,18 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
     const needMem = active === 'membrane' && memAnimate;
     const needSvd = active === 'svd' && svdPlaying;
     const needHelix = active === 'helix' && helixPlaying;
-    if (!autoSpin && !needMem && !needSvd && !needHelix) return;
+    const needPocs = active === 'pocs' && pocsPlaying;
+    const needPow = active === 'power' && powPlaying;
+    const needSurf = active === 'surfapprox' && surfPlaying;
+    if (!autoSpin && !needMem && !needSvd && !needHelix && !needPocs && !needPow && !needSurf) return;
     let raf = 0;
     let last = performance.now();
+    let accum = 0;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (autoSpin && !dragRef.current) setYaw((v) => v + dt * 0.3);
+      accum += dt;
+      if (autoSpin && !dragRef.current) setYaw((v) => v - dt * 0.28);
       if (needMem) setMemPhase((v) => (v + dt * 3.1) % (Math.PI * 2));
       if (needHelix) setCursorT((v) => (v + dt * 0.22) % 1);
       if (needSvd) {
@@ -181,11 +225,41 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
           return nxt;
         });
       }
+      if (needPocs && accum >= 0.34) {
+        accum = 0;
+        setPocsSteps((v) => {
+          if (v >= 24) {
+            setPocsPlaying(false);
+            return 24;
+          }
+          return v + 1;
+        });
+      }
+      if (needPow && accum >= 0.3) {
+        accum = 0;
+        setPowStep((v) => {
+          if (v >= 16) {
+            setPowPlaying(false);
+            return 16;
+          }
+          return v + 1;
+        });
+      }
+      if (needSurf && accum >= 0.14) {
+        accum = 0;
+        setSurfK((v) => {
+          if (v >= 64) {
+            setSurfPlaying(false);
+            return 64;
+          }
+          return Math.min(64, v + (v < 16 ? 1 : 2));
+        });
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [autoSpin, active, memAnimate, svdPlaying, helixPlaying]);
+  }, [autoSpin, active, memAnimate, svdPlaying, helixPlaying, pocsPlaying, powPlaying, surfPlaying]);
 
   // 计算各 3D 模型
   const projData = useMemo(() => computeProjGs3D([vecX, vecY, vecZ], (tiltDeg * Math.PI) / 180, gsMorph), [vecX, vecY, vecZ, tiltDeg, gsMorph]);
@@ -197,6 +271,9 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
   const kernelData = useMemo(() => computeKernelLift3D(kMode, kLift, kCut), [kMode, kLift, kCut]);
   const lossData = useMemo(() => computeLossLandscape3D(lossKappa, lossLr, lossWhite), [lossKappa, lossLr, lossWhite]);
   const l1l2Data = useMemo(() => computeL1L2Ball3D(azDeg, elDeg), [azDeg, elDeg]);
+  const pocsData = useMemo(() => computePocs3D(pocsMode, pocsParam, pocsSteps), [pocsMode, pocsParam, pocsSteps]);
+  const powData = useMemo(() => computePowerCollapse3D(powLam2, powLam3, powSpiral, powStep), [powLam2, powLam3, powSpiral, powStep]);
+  const surfData = useMemo(() => computeSurfaceApprox3D(surfTarget, surfBasis, surfK), [surfTarget, surfBasis, surfK]);
 
   // 渲染 3D 画布
   useEffect(() => {
@@ -423,6 +500,68 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
       if (ballView !== 'l2') pts.push({ pos: l1l2Data.xL1, color: '#fbbf24', radius: 6.8, stroke: '#fff', label: `L¹ (${l1l2Data.dominantAxis} 稀疏顶点)` });
       if (ballView !== 'l1') pts.push({ pos: l1l2Data.xL2, color: '#38bdf8', radius: 6.2, stroke: '#fff', label: 'L² (3 分量全非零)' });
       drawPoints3D(ctx, cam, pts);
+    } else if (active === 'pocs') {
+      drawFloorGrid3D(ctx, cam, -1.25, 1.45, 6, 'rgba(148,163,184,0.12)');
+      drawAxes3D(ctx, cam, 1.56, ['x₁', 'x₂', 'x₃']);
+      if (pocsData.mode === 'planes') {
+        drawPlane3D(ctx, cam, pocsData.plane1Corners, 'rgba(56,189,248,0.14)', 'rgba(56,189,248,0.58)', 4);
+        drawPlane3D(ctx, cam, pocsData.plane2Corners, 'rgba(251,146,60,0.14)', 'rgba(251,146,60,0.58)', 4);
+        drawPolyline3D(ctx, cam, pocsData.targetLine, '#facc15', { lineWidth: 3.0 });
+        drawPoints3D(ctx, cam, [{ pos: pocsData.limitPt, color: '#facc15', radius: 5.5, stroke: '#0f172a', label: '理论收敛点' }]);
+      } else {
+        const sQuads: Quad3D[] = pocsData.sphereFaces.map((f) => ({
+          verts: f.verts,
+          fill: showWire
+            ? 'rgba(56,189,248,0.06)'
+            : shadeSurfaceColor([56, 189, 248], f.normal, cam.viewDir, { ambient: 0.34, specular: 0.48, shininess: 30, alpha: 0.34 }),
+          stroke: showWire ? 'rgba(56,189,248,0.52)' : 'rgba(56,189,248,0.1)',
+          lineWidth: showWire ? 0.7 : 0.35,
+        }));
+        renderQuads3D(ctx, cam, sQuads);
+        drawPlane3D(ctx, cam, pocsData.plane1Corners, 'rgba(251,146,60,0.14)', 'rgba(251,146,60,0.62)', 4);
+        drawPolyline3D(ctx, cam, pocsData.targetRing, '#facc15', { lineWidth: 3.0, close: true });
+      }
+      drawPolyline3D(ctx, cam, pocsData.trail, '#38bdf8', { lineWidth: 2.4 });
+      const last = pocsData.trail[pocsData.trail.length - 1];
+      drawPoints3D(ctx, cam, [
+        { pos: pocsData.trail[0], color: '#fb7185', radius: 6.0, stroke: '#fff', label: '起点 x₀' },
+        { pos: last, color: '#34d399', radius: 6.2, stroke: '#fff', label: `x_${pocsData.steps}` },
+      ]);
+    } else if (active === 'power') {
+      drawFloorGrid3D(ctx, cam, -1.25, 1.4, 6, 'rgba(148,163,184,0.12)');
+      drawAxes3D(ctx, cam, 1.56, ['x₁', 'x₂', 'x₃']);
+      drawPlane3D(ctx, cam, powData.planeCorners, 'rgba(56,189,248,0.14)', 'rgba(56,189,248,0.6)', 6);
+      drawArrow3D(ctx, cam, [0, 0, 0], powData.q1, '#fb7185', { lineWidth: 2.8, label: 'q₁ (λ₁=1)' });
+      drawArrow3D(ctx, cam, [0, 0, 0], powData.q2, '#fbbf24', { lineWidth: 2.5, label: `q₂ (λ₂=${powData.lam2.toFixed(2)})` });
+      drawArrow3D(ctx, cam, [0, 0, 0], powData.q3, '#94a3b8', { lineWidth: 2.0, dashed: true, label: `q₃ (λ₃=${powData.lam3.toFixed(2)})` });
+      // 初始球面微弱点 + 代表轨迹
+      drawPoints3D(ctx, cam, powData.initPts.map((pos) => ({ pos, color: 'rgba(148,163,184,0.38)', radius: 2.5, stroke: 'rgba(15,23,42,0.3)' })));
+      for (const path of powData.trails) {
+        drawPolyline3D(ctx, cam, path, 'rgba(250,204,21,0.72)', { lineWidth: 1.5 });
+      }
+      drawPoints3D(ctx, cam, powData.currentPts.map((pos) => ({ pos, color: '#34d399', radius: 4.5, stroke: '#0f172a' })));
+    } else if (active === 'surfapprox') {
+      drawFloorGrid3D(ctx, cam, -0.92, 1.35, 6, 'rgba(148,163,184,0.14)');
+      drawAxes3D(ctx, cam, 1.48, ['x', 'y', '高度 f']);
+      const quads: Quad3D[] = surfData.approxFaces.map((f) => ({
+        verts: f.verts,
+        fill: showWire
+          ? 'rgba(15,23,42,0.16)'
+          : shadeSurfaceColor(bipolarRgb(f.value * 1.1), f.normal, cam.viewDir, { ambient: 0.32, specular: 0.44, shininess: 28, alpha: 0.88 }),
+        stroke: showWire ? wireStroke(0.66) : 'rgba(15,23,42,0.16)',
+        lineWidth: showWire ? 0.72 : 0.35,
+      }));
+      renderQuads3D(ctx, cam, quads);
+      if (surfShowTarget) {
+        for (const line of surfData.targetContours) {
+          drawPolyline3D(ctx, cam, line, 'rgba(248,250,252,0.62)', { lineWidth: 1.25, dashed: true });
+        }
+      }
+      if (surfShowErr) {
+        for (const stem of surfData.errorStems) {
+          drawPolyline3D(ctx, cam, [stem.approx, stem.target], 'rgba(251,113,133,0.82)', { lineWidth: 1.5 });
+        }
+      }
     }
 
     // 左上角轻操作提示
@@ -455,7 +594,7 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
       ctx.fillText(text, hx + 22, ly);
     });
     ctx.restore();
-  }, [active, activeMeta, yaw, pitch, zoomScale, showWire, width, projData, helixData, memData, memShape, shData, svdData, ambData, kernelData, kLift, kCut, lossData, l1l2Data, ballView, gsMorph, vecX, vecY, vecZ]);
+  }, [active, activeMeta, yaw, pitch, zoomScale, showWire, width, projData, helixData, memData, memShape, shData, svdData, ambData, kernelData, kLift, kCut, lossData, l1l2Data, ballView, pocsData, powData, surfData, surfShowTarget, surfShowErr, gsMorph, vecX, vecY, vecZ]);
 
   const fmtVec = (v: Vec3) => `(${v.map((x) => (Math.abs(x) < 1e-4 ? '0' : x.toFixed(2))).join(', ')})`;
 
@@ -464,7 +603,7 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
       <header className="global-header">
         <div className="hero-meta-row">
           <span className="meta-chip purple"><Box size={12} style={{ verticalAlign: -2, marginRight: 3 }} />3D 空间几何实验室</span>
-          <span className="meta-chip green">9 组零依赖可旋转立体模型 · Blinn–Phong 光影</span>
+          <span className="meta-chip green">12 组零依赖可旋转立体模型 · 含迭代收敛专题</span>
         </div>
         <h1>转一转视角，数学书上画不出来的几何真相一下就通了！</h1>
         <p>
@@ -776,6 +915,109 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
             </>
           )}
 
+          {active === 'pocs' && (
+            <>
+              <div className="formula-bar">
+                <MathTex tex={pocsMode === 'planes' ? '\\boldsymbol{x}_{k+1} = \\boldsymbol{P}_2\\boldsymbol{P}_1\\boldsymbol{x}_k \\;\\longrightarrow\\; V_1\\cap V_2' : '\\boldsymbol{x}_{k+1} = \\boldsymbol{P}_S\\boldsymbol{P}_V\\boldsymbol{x}_k \\;\\longrightarrow\\; V\\cap S'} />
+                <span style={{ color: 'var(--text-muted)' }}>·</span>
+                <span style={{ fontSize: 13 }}>当前步 <strong>k={pocsData.steps}</strong> · 距目标交集误差 <strong>{pocsData.distToSet.toExponential(1)}</strong></span>
+              </div>
+              <div className="lab-controls">
+                <div className="seg-group">
+                  <button type="button" className={`seg-btn ${pocsMode === 'planes' ? 'active' : ''}`} onClick={() => { setPocsMode('planes'); setPocsParam(24); setPocsSteps(0); setPocsPlaying(true); }}>双平面交线</button>
+                  <button type="button" className={`seg-btn ${pocsMode === 'sphere' ? 'active' : ''}`} onClick={() => { setPocsMode('sphere'); setPocsParam(0.35); setPocsSteps(0); setPocsPlaying(true); }}>平面 ∩ 球面交圆</button>
+                </div>
+                <div className="seg-group">
+                  {pocsMode === 'planes' ? (
+                    <>
+                      <button type="button" className="seg-btn" onClick={() => { setPocsParam(20); setPocsSteps(0); setPocsPlaying(true); }}>锐角 20° 慢锯齿</button>
+                      <button type="button" className="seg-btn" onClick={() => { setPocsParam(90); setPocsSteps(2); setPocsPlaying(false); }}>正交 90° 一步到位</button>
+                    </>
+                  ) : (
+                    <button type="button" className="seg-btn" onClick={() => { setPocsParam(0.35); setPocsSteps(0); setPocsPlaying(true); }}>重播交圆收敛</button>
+                  )}
+                </div>
+                <button type="button" className="lab-btn primary" onClick={() => { if (pocsSteps >= 24) setPocsSteps(0); setPocsPlaying((v) => !v); }}>
+                  {pocsPlaying ? <><Pause size={13} /> 暂停</> : <><Play size={13} /> 播放迭代</>}
+                </button>
+                <div className="slider-control" style={{ minWidth: 145 }}>
+                  <div className="slider-label"><span>{pocsMode === 'planes' ? '两平面夹角 θ' : '平面偏置 d'}</span><span className="slider-value">{pocsMode === 'planes' ? `${pocsParam}°` : pocsParam.toFixed(2)}</span></div>
+                  <input type="range" className="styled-range" aria-label="POCS 几何参数" min={pocsMode === 'planes' ? 12 : 0} max={pocsMode === 'planes' ? 90 : 0.8} step={pocsMode === 'planes' ? 2 : 0.05} value={pocsParam} onChange={(e) => setPocsParam(parseFloat(e.target.value))} />
+                </div>
+                <div className="slider-control" style={{ minWidth: 135 }}>
+                  <div className="slider-label"><span>投影步数 k</span><span className="slider-value">{pocsSteps} / 24</span></div>
+                  <input type="range" className="styled-range" aria-label="交替投影步数 k" min={0} max={24} step={1} value={pocsSteps} onChange={(e) => { setPocsPlaying(false); setPocsSteps(parseInt(e.target.value, 10)); }} />
+                </div>
+              </div>
+            </>
+          )}
+
+          {active === 'power' && (
+            <>
+              <div className="formula-bar">
+                <MathTex tex="\boldsymbol{x}_{k+1} = \frac{\boldsymbol{A}\boldsymbol{x}_k}{\|\boldsymbol{A}\boldsymbol{x}_k\|_2} \;\longrightarrow\; \mathrm{span}(\boldsymbol{q}_1,\boldsymbol{q}_2)" />
+                <span style={{ color: 'var(--text-muted)' }}>·</span>
+                <span style={{ fontSize: 13 }}>点云距主特征平面平均高度：<strong>{powData.meanPlaneDist.toFixed(3)}</strong></span>
+              </div>
+              <div className="lab-controls">
+                <div className="seg-group">
+                  <button type="button" className="seg-btn" onClick={() => { setPowLam2(0.92); setPowLam3(0.32); setPowSpiral(0); setPowStep(0); setPowPlaying(true); }}>塌缩到 2D 平面</button>
+                  <button type="button" className="seg-btn" onClick={() => { setPowLam2(0.38); setPowLam3(0.28); setPowSpiral(0); setPowStep(0); setPowPlaying(true); }}>塌缩到 1D 直线</button>
+                  <button type="button" className="seg-btn" onClick={() => { setPowLam2(1.0); setPowLam3(0.4); setPowSpiral(28); setPowStep(0); setPowPlaying(true); }}>平面螺旋吸引子</button>
+                </div>
+                <button type="button" className="lab-btn primary" onClick={() => { if (powStep >= 16) setPowStep(0); setPowPlaying((v) => !v); }}>
+                  {powPlaying ? <><Pause size={13} /> 暂停</> : <><Play size={13} /> 播放塌缩</>}
+                </button>
+                <div className="slider-control" style={{ minWidth: 115 }}>
+                  <div className="slider-label"><span>迭代 k</span><span className="slider-value">{powStep} / 16</span></div>
+                  <input type="range" className="styled-range" aria-label="幂迭代步数" min={0} max={16} step={1} value={powStep} onChange={(e) => { setPowPlaying(false); setPowStep(parseInt(e.target.value, 10)); }} />
+                </div>
+                <div className="slider-control" style={{ minWidth: 115 }}>
+                  <div className="slider-label"><span>λ₂</span><span className="slider-value">{powLam2.toFixed(2)}</span></div>
+                  <input type="range" className="styled-range" aria-label="第二特征值" min={0.15} max={1.0} step={0.05} value={powLam2} onChange={(e) => setPowLam2(parseFloat(e.target.value))} />
+                </div>
+                <div className="slider-control" style={{ minWidth: 115 }}>
+                  <div className="slider-label"><span>λ₃</span><span className="slider-value">{powLam3.toFixed(2)}</span></div>
+                  <input type="range" className="styled-range" aria-label="第三特征值" min={0.05} max={0.95} step={0.05} value={powLam3} onChange={(e) => setPowLam3(parseFloat(e.target.value))} />
+                </div>
+                <div className="slider-control" style={{ minWidth: 115 }}>
+                  <div className="slider-label"><span>螺旋角 φ</span><span className="slider-value">{powSpiral}°</span></div>
+                  <input type="range" className="styled-range" aria-label="面内螺旋角" min={0} max={45} step={2} value={powSpiral} onChange={(e) => setPowSpiral(parseInt(e.target.value, 10))} />
+                </div>
+              </div>
+            </>
+          )}
+
+          {active === 'surfapprox' && (
+            <>
+              <div className="formula-bar">
+                <MathTex tex="f_K(x,y) = \sum_{i=1}^{K} \langle f,\varphi_i\rangle\,\varphi_i(x,y)" />
+                <span style={{ color: 'var(--text-muted)' }}>·</span>
+                <span style={{ fontSize: 13 }}>保留 <strong>{surfData.keepK}/256</strong> 项 · Parseval 能量 <strong>{surfData.energyPct.toFixed(1)}%</strong> · RMSE <strong>{surfData.rmse.toFixed(3)}</strong></span>
+              </div>
+              <div className="lab-controls">
+                <div className="seg-group">
+                  <button type="button" className={`seg-btn ${surfTarget === 'peaks' ? 'active' : ''}`} onClick={() => setSurfTarget('peaks')}>双峰山谷</button>
+                  <button type="button" className={`seg-btn ${surfTarget === 'mesa' ? 'active' : ''}`} onClick={() => setSurfTarget('mesa')}>悬崖台地 (Gibbs)</button>
+                  <button type="button" className={`seg-btn ${surfTarget === 'hat' ? 'active' : ''}`} onClick={() => setSurfTarget('hat')}>墨西哥帽</button>
+                </div>
+                <div className="seg-group">
+                  <button type="button" className={`seg-btn ${surfBasis === 'dct' ? 'active' : ''}`} onClick={() => setSurfBasis('dct')}>2D 余弦 DCT 基</button>
+                  <button type="button" className={`seg-btn ${surfBasis === 'haar' ? 'active' : ''}`} onClick={() => setSurfBasis('haar')}>2D Haar 小波基</button>
+                </div>
+                <button type="button" className="lab-btn primary" onClick={() => { if (surfK >= 64) setSurfK(1); setSurfPlaying((v) => !v); }}>
+                  {surfPlaying ? <><Pause size={13} /> 暂停叠加</> : <><Play size={13} /> 逐项收敛</>}
+                </button>
+                <button type="button" className={`lab-btn ${surfShowTarget ? 'active' : ''}`} onClick={() => setSurfShowTarget((v) => !v)}>目标线框</button>
+                <button type="button" className={`lab-btn ${surfShowErr ? 'active' : ''}`} onClick={() => setSurfShowErr((v) => !v)}>残差棒</button>
+                <div className="slider-control" style={{ minWidth: 165 }}>
+                  <div className="slider-label"><span>保留主系数 K</span><span className="slider-value">{surfK} / 64</span></div>
+                  <input type="range" className="styled-range" aria-label="保留基函数项数 K" min={1} max={64} step={1} value={surfK} onChange={(e) => { setSurfPlaying(false); setSurfK(parseInt(e.target.value, 10)); }} />
+                </div>
+              </div>
+            </>
+          )}
+
           <div className="canvas-3d-frame">
             <canvas
               ref={canvasRef}
@@ -786,7 +1028,7 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
               }}
               onPointerMove={(e) => {
                 if (!dragRef.current) return;
-                setYaw(dragRef.current.yaw + (e.clientX - dragRef.current.x) * 0.01);
+                setYaw(dragRef.current.yaw - (e.clientX - dragRef.current.x) * 0.01);
                 setPitch(Math.max(-1.42, Math.min(1.42, dragRef.current.pitch + (e.clientY - dragRef.current.y) * 0.01)));
               }}
               onPointerUp={() => { dragRef.current = null; }}
@@ -834,6 +1076,15 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
           )}
           {active === 'l1l2' && (
             <div className="shock-callout" style={{ marginTop: 12 }}><strong>精细看点：</strong>开启「同屏对比」并切换线框模式，亲眼看清绿色约束平面怎样同时碰到圆润蓝色 <strong>L² 球面</strong>（3 个坐标全非零）和尖锐琥珀 <strong>L¹ 八面体顶点</strong>（只有 {l1l2Data.dominantAxis} 非零）！</div>
+          )}
+          {active === 'pocs' && (
+            <div className="shock-callout" style={{ marginTop: 12 }}><strong>迭代收敛真相：</strong>只要反复把点往两个约束集上做正交投影，它就会像乒乓球一样沿着夹角一路弹向两者的交集！<strong>两平面正交（90°）时只需 2 步直达终点</strong>；夹角越尖锐（20°），锯齿收敛越慢。切到「平面 ∩ 球面交圆」，亲眼看点怎样落到弯曲的交圆上——这正是 MRI、CT 与压缩感知交替投影重建（POCS）的几何本质！</div>
+          )}
+          {active === 'power' && (
+            <div className="shock-callout" style={{ marginTop: 12 }}><strong>迭代收敛真相：</strong>一开始 32 个点均匀铺满整颗球面；只要重复施加同一个线性算子再归一化，<strong>所有方向在弱特征轴 <code>q₃</code> 上的分量都按 <code>λ₃ᵏ → 0</code> 指数衰减</strong>，整团 3D 点云像被压扁一样塌缩到主本征平面 <code>span(q₁, q₂)</code>！若 <code>λ₂</code> 也远小于 1，则继续收束成一条直线。</div>
+          )}
+          {active === 'surfapprox' && (
+            <div className="shock-callout" style={{ marginTop: 12 }}><strong>迭代收敛真相：</strong>每一次加一项基函数，都是把当前曲面往下一个正交方向再做一次投影。<strong>切换到「悬崖台地」分别比较 DCT 与 Haar</strong>：2D 余弦 DCT 在平滑坡面上极省系数，但在圆形悬崖边会出现 3D Gibbs 振铃波纹；而局部化的 2D Haar 小波则用阶梯方块迅速贴合陡峭边缘！</div>
           )}
         </div>
       </div>

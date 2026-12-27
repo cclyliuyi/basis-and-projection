@@ -9,8 +9,11 @@ import {
   computeL1L2Ball3D,
   computeLossLandscape3D,
   computeMembraneMesh3D,
+  computePocs3D,
+  computePowerCollapse3D,
   computeProjGs3D,
   computeSphericalHarmonicMesh3D,
+  computeSurfaceApprox3D,
   computeSvdEllipsoid3D,
 } from './lab3d';
 
@@ -104,5 +107,40 @@ describe('lab3d pure-TS 3D geometry & physics engines', () => {
     expect(res.sphereFaces.length).toBe(12 * 22);
     expect(vDot(res.normal, res.xL1)).toBeCloseTo(res.b, 8);
     expect(vDot(res.normal, res.xL2)).toBeCloseTo(res.b, 8);
+  });
+
+  it('pocs3D converges onto plane intersection line and sphere-plane intersection circle', () => {
+    const ortho = computePocs3D('planes', 90, 2);
+    expect(ortho.distToSet).toBeLessThan(1e-10);
+
+    const early = computePocs3D('planes', 25, 2);
+    const late = computePocs3D('planes', 25, 20);
+    expect(late.distToSet).toBeLessThan(early.distToSet * 0.25);
+
+    const sphere = computePocs3D('sphere', 0.35, 20);
+    expect(sphere.circleRadius).toBeGreaterThan(0.9);
+    expect(sphere.distToSet).toBeLessThan(0.02);
+  });
+
+  it('powerCollapse3D collapses Fibonacci sphere onto dominant eigenplane with or without spiral', () => {
+    const p0 = computePowerCollapse3D(0.9, 0.35, 0, 0);
+    const p12 = computePowerCollapse3D(0.9, 0.35, 0, 12);
+    expect(p12.meanPlaneDist).toBeLessThan(0.02);
+    expect(p12.meanPlaneDist).toBeLessThan(p0.meanPlaneDist * 0.05);
+
+    const spiral = computePowerCollapse3D(1.0, 0.4, 30, 12);
+    expect(spiral.meanPlaneDist).toBeLessThan(0.02);
+  });
+
+  it('surfaceApprox3D increases Parseval energy and decreases RMSE monotonically for DCT and Haar', () => {
+    for (const basis of ['dct', 'haar'] as const) {
+      const a = computeSurfaceApprox3D('peaks', basis, 2);
+      const b = computeSurfaceApprox3D('peaks', basis, 12);
+      const c = computeSurfaceApprox3D('peaks', basis, 48);
+      expect(b.energyPct).toBeGreaterThan(a.energyPct);
+      expect(c.energyPct).toBeGreaterThan(b.energyPct);
+      expect(b.rmse).toBeLessThan(a.rmse);
+      expect(c.rmse).toBeLessThan(b.rmse);
+    }
   });
 });

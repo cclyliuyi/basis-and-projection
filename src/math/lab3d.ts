@@ -6,6 +6,8 @@
 import type { Vec3 } from '../viz/canvas3d';
 import { vAdd, vCross, vDot, vNorm, vScale, vSub, vUnit } from '../viz/canvas3d';
 import { makeRng, realSphericalHarmonic } from './common';
+import { dct1D, idct1D } from './u06';
+import { haarDwt1D, haarIdwt1D } from './u15';
 
 export interface ShadedFace {
   verts: readonly Vec3[];
@@ -699,5 +701,337 @@ export function computeL1L2Ball3D(azDeg: number, elDeg: number) {
     sphereFaces,
     planeCorners,
     dominantAxis: ['x₁', 'x₂', 'x₃'][maxIdx],
+  };
+}
+
+/** 10. U02/U12/U19：3D 交替投影（POCS）—— 迭代反弹收敛到两平面交线或平面与球面的交圆 */
+export function computePocs3D(mode: 'planes' | 'sphere', param: number, steps: number) {
+  const K = Math.max(0, Math.min(24, Math.round(steps)));
+
+  if (mode === 'planes') {
+    const thetaDeg = clamp(param, 12, 90);
+    const theta = (thetaDeg * Math.PI) / 180;
+    const e1 = vUnit([0.85, 0.42, 0.31]);
+    const e2 = vUnit(vCross([0, 0, 1], e1));
+    const e3 = vCross(e1, e2);
+
+    const n1 = e3;
+    const u2 = vAdd(vScale(e2, Math.cos(theta)), vScale(e3, Math.sin(theta)));
+    const n2 = vUnit(vAdd(vScale(e2, -Math.sin(theta)), vScale(e3, Math.cos(theta))));
+
+    const x0 = vAdd(vScale(e1, 0.45), vAdd(vScale(e2, 0.95), vScale(e3, 0.95)));
+    const trail: Vec3[] = [x0];
+    let cur = x0;
+    for (let k = 0; k < K; k++) {
+      const n = k % 2 === 0 ? n1 : n2;
+      cur = vSub(cur, vScale(n, vDot(cur, n)));
+      trail.push(cur);
+    }
+
+    const limitPt = vScale(e1, vDot(x0, e1));
+    const distToSet = vNorm(vSub(cur, limitPt));
+    const R = 1.38;
+    const quad = (a: Vec3, b: Vec3): [Vec3, Vec3, Vec3, Vec3] => [
+      vAdd(vScale(a, -R), vScale(b, -R)),
+      vAdd(vScale(a, R), vScale(b, -R)),
+      vAdd(vScale(a, R), vScale(b, R)),
+      vAdd(vScale(a, -R), vScale(b, R)),
+    ];
+
+    return {
+      mode: 'planes' as const,
+      param: thetaDeg,
+      steps: K,
+      plane1Corners: quad(e1, e2),
+      plane2Corners: quad(e1, u2),
+      targetLine: [vScale(e1, -R * 1.1), vScale(e1, R * 1.1)] as [Vec3, Vec3],
+      sphereFaces: [] as ShadedFace[],
+      targetRing: [] as Vec3[],
+      trail,
+      limitPt,
+      distToSet,
+      contraction: Math.abs(Math.cos(theta)),
+      circleRadius: 0,
+    };
+  }
+
+  // 曲面交集：倾斜平面 ∩ 球面 → 交圆
+  const R = 1.05;
+  const d = clamp(param, 0, 0.82);
+  const n = vUnit([0.28, -0.35, 0.89]);
+  const ref: Vec3 = Math.abs(n[2]) < 0.85 ? [0, 0, 1] : [1, 0, 0];
+  const u1 = vUnit(vCross(n, ref));
+  const u2 = vUnit(vCross(n, u1));
+  const center = vScale(n, d);
+  const half = 1.4;
+  const plane1Corners: [Vec3, Vec3, Vec3, Vec3] = [
+    vAdd(center, vAdd(vScale(u1, -half), vScale(u2, -half))),
+    vAdd(center, vAdd(vScale(u1, half), vScale(u2, -half))),
+    vAdd(center, vAdd(vScale(u1, half), vScale(u2, half))),
+    vAdd(center, vAdd(vScale(u1, -half), vScale(u2, half))),
+  ];
+
+  const circleRadius = Math.sqrt(Math.max(0, R * R - d * d));
+  const targetRing: Vec3[] = Array.from({ length: 48 }, (_, i) => {
+    const a = (2 * Math.PI * i) / 48;
+    return vAdd(center, vAdd(vScale(u1, circleRadius * Math.cos(a)), vScale(u2, circleRadius * Math.sin(a))));
+  });
+
+  const nTh = 12;
+  const nPh = 22;
+  const grid: Vec3[][] = [];
+  for (let i = 0; i <= nTh; i++) {
+    const th = (Math.PI * i) / nTh;
+    const row: Vec3[] = [];
+    for (let j = 0; j <= nPh; j++) {
+      const ph = (2 * Math.PI * j) / nPh;
+      row.push([R * Math.sin(th) * Math.cos(ph), R * Math.sin(th) * Math.sin(ph), R * Math.cos(th)]);
+    }
+    grid.push(row);
+  }
+  const sphereFaces: ShadedFace[] = [];
+  for (let i = 0; i < nTh; i++) {
+    for (let j = 0; j < nPh; j++) {
+      const a = grid[i][j], bPt = grid[i + 1][j], cPt = grid[i + 1][j + 1], dPt = grid[i][j + 1];
+      sphereFaces.push({ verts: [a, bPt, cPt, dPt], value: 0, normal: vCross(vSub(bPt, a), vSub(dPt, a)) });
+    }
+  }
+
+  let cur: Vec3 = [1.28, 0.95, -0.65];
+  const trail: Vec3[] = [cur];
+  for (let k = 0; k < K; k++) {
+    if (k % 2 === 0) {
+      // 正交投影到平面 nᵀx = d
+      cur = vSub(cur, vScale(n, vDot(cur, n) - d));
+    } else {
+      // 径向投影到球面 ||x|| = R
+      cur = vScale(vUnit(cur), R);
+    }
+    trail.push(cur);
+  }
+  const distToSet = Math.hypot(vDot(cur, n) - d, vNorm(cur) - R);
+
+  return {
+    mode: 'sphere' as const,
+    param: d,
+    steps: K,
+    plane1Corners,
+    plane2Corners: plane1Corners,
+    targetLine: [center, center] as [Vec3, Vec3],
+    sphereFaces,
+    targetRing,
+    trail,
+    limitPt: cur,
+    distToSet,
+    contraction: 0,
+    circleRadius,
+  };
+}
+
+/** 11. U03/U09/U10：3D 算子幂迭代 —— 整团球面点云在反复映射下塌缩到主本征平面/直线 */
+export function computePowerCollapse3D(
+  lam2: number,
+  lam3: number,
+  spiralDeg: number,
+  iterStep: number,
+) {
+  const l1 = 1.0;
+  const l2 = clamp(lam2, 0.12, 1.0);
+  const l3 = clamp(lam3, 0.05, 0.95);
+  const phi = (spiralDeg * Math.PI) / 180;
+  const K = Math.max(0, Math.min(16, Math.round(iterStep)));
+  const c = Math.cos(phi);
+  const s = Math.sin(phi);
+
+  const q1 = vUnit([0.82, -0.45, 0.35]);
+  const q2 = vUnit(vCross([0, 0, 1], q1));
+  const q3 = vCross(q1, q2);
+
+  const stepOp = (p: Vec3): Vec3 => {
+    const c1 = vDot(p, q1);
+    const c2 = vDot(p, q2);
+    const c3 = vDot(p, q3);
+    const n1 = l1 * c * c1 - l2 * s * c2;
+    const n2 = l1 * s * c1 + l2 * c * c2;
+    const n3 = l3 * c3;
+    return vUnit(vAdd(vScale(q1, n1), vAdd(vScale(q2, n2), vScale(q3, n3))));
+  };
+
+  // Fibonacci 球面均匀采 32 点
+  const count = 32;
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const initPts: Vec3[] = Array.from({ length: count }, (_, i) => {
+    const y = 1 - ((2 * i + 1) / count);
+    const rad = Math.sqrt(Math.max(0, 1 - y * y));
+    const th = golden * i;
+    return [rad * Math.cos(th), rad * Math.sin(th), y];
+  });
+
+  const currentPts: Vec3[] = [];
+  const trails: Vec3[][] = [];
+  let sumPlane = 0;
+  let sumLine = 0;
+
+  initPts.forEach((p0, idx) => {
+    let cur = p0;
+    const track = idx % 3 === 0;
+    const path: Vec3[] = track ? [p0] : [];
+    for (let k = 0; k < K; k++) {
+      cur = stepOp(cur);
+      if (track) path.push(cur);
+    }
+    currentPts.push(cur);
+    if (track) trails.push(path);
+    sumPlane += Math.abs(vDot(cur, q3));
+    sumLine += Math.hypot(vDot(cur, q2), vDot(cur, q3));
+  });
+
+  const R = 1.25;
+  const planeCorners: [Vec3, Vec3, Vec3, Vec3] = [
+    vAdd(vScale(q1, -R), vScale(q2, -R)),
+    vAdd(vScale(q1, R), vScale(q2, -R)),
+    vAdd(vScale(q1, R), vScale(q2, R)),
+    vAdd(vScale(q1, -R), vScale(q2, R)),
+  ];
+
+  return {
+    initPts,
+    currentPts,
+    trails,
+    planeCorners,
+    q1,
+    q2,
+    q3,
+    meanPlaneDist: sumPlane / count,
+    meanLineDist: sumLine / count,
+    steps: K,
+    lam2: l2,
+    lam3: l3,
+    spiralDeg,
+  };
+}
+
+/** 12. U01/U06/U07/U15：3D 曲面正交基逐项叠加逼近（2D DCT vs 2D Haar） */
+export function computeSurfaceApprox3D(
+  target: 'peaks' | 'mesa' | 'hat',
+  basis: 'dct' | 'haar',
+  keepK: number,
+) {
+  const N = 16;
+  const K = Math.max(1, Math.min(64, Math.round(keepK)));
+  const bound = 1.25;
+  const coords = Array.from({ length: N }, (_, i) => -bound + (2 * bound * i) / (N - 1));
+
+  const targetGrid: number[][] = coords.map((x) =>
+    coords.map((y) => {
+      const r2 = x * x + y * y;
+      if (target === 'peaks') {
+        return (
+          0.95 * Math.exp(-((x - 0.42) ** 2 + (y - 0.35) ** 2) / 0.28) -
+          0.78 * Math.exp(-((x + 0.45) ** 2 + (y + 0.32) ** 2) / 0.32) +
+          0.26 * Math.cos(1.8 * x) * Math.sin(1.4 * y)
+        );
+      }
+      if (target === 'mesa') {
+        return Math.sqrt(r2) < 0.65 ? 0.78 : -0.22;
+      }
+      return (1 - 2.6 * r2) * Math.exp(-1.8 * r2);
+    }),
+  );
+
+  const fwd = basis === 'dct' ? dct1D : haarDwt1D;
+  const inv = basis === 'dct' ? idct1D : haarIdwt1D;
+
+  // 可分离 2D 正交变换：先行后列
+  const rowT = targetGrid.map((row) => fwd(row));
+  const coeffs: number[][] = Array.from({ length: N }, () => new Array<number>(N).fill(0));
+  for (let c = 0; c < N; c++) {
+    const col = fwd(rowT.map((r) => r[c]));
+    for (let r = 0; r < N; r++) coeffs[r][c] = col[r];
+  }
+
+  // 按能量 |c| 排序保留前 K 项
+  const flat: { r: number; c: number; v: number; mag: number }[] = [];
+  let totalEnergy = 0;
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const v = coeffs[r][c];
+      totalEnergy += v * v;
+      flat.push({ r, c, v, mag: Math.abs(v) });
+    }
+  }
+  flat.sort((a, b) => b.mag - a.mag);
+
+  const trunc: number[][] = Array.from({ length: N }, () => new Array<number>(N).fill(0));
+  let keptEnergy = 0;
+  for (let i = 0; i < K; i++) {
+    const item = flat[i];
+    trunc[item.r][item.c] = item.v;
+    keptEnergy += item.v * item.v;
+  }
+
+  // 逆变换：先列后行
+  const colInv: number[][] = Array.from({ length: N }, () => new Array<number>(N).fill(0));
+  for (let c = 0; c < N; c++) {
+    const col = inv(trunc.map((r) => r[c]));
+    for (let r = 0; r < N; r++) colInv[r][c] = col[r];
+  }
+  const approxGrid = colInv.map((row) => inv(row));
+
+  let errSq = 0;
+  let maxErr = 0;
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const d = Math.abs(approxGrid[i][j] - targetGrid[i][j]);
+      errSq += d * d;
+      if (d > maxErr) maxErr = d;
+    }
+  }
+
+  const approxFaces: ShadedFace[] = [];
+  for (let i = 0; i < N - 1; i++) {
+    for (let j = 0; j < N - 1; j++) {
+      const a: Vec3 = [coords[i], coords[j], approxGrid[i][j]];
+      const bPt: Vec3 = [coords[i + 1], coords[j], approxGrid[i + 1][j]];
+      const cPt: Vec3 = [coords[i + 1], coords[j + 1], approxGrid[i + 1][j + 1]];
+      const dPt: Vec3 = [coords[i], coords[j + 1], approxGrid[i][j + 1]];
+      const avg = (a[2] + bPt[2] + cPt[2] + dPt[2]) * 0.25;
+      approxFaces.push({
+        verts: [a, bPt, cPt, dPt],
+        value: avg,
+        normal: vCross(vSub(bPt, a), vSub(dPt, a)),
+      });
+    }
+  }
+
+  const sliceIdx = [0, 4, 8, 12, 15];
+  const targetContours: Vec3[][] = [];
+  for (const i of sliceIdx) {
+    targetContours.push(coords.map((y, j) => [coords[i], y, targetGrid[i][j]] as Vec3));
+  }
+  for (const j of sliceIdx) {
+    targetContours.push(coords.map((x, i) => [x, coords[j], targetGrid[i][j]] as Vec3));
+  }
+
+  const errorStems: { approx: Vec3; target: Vec3 }[] = [];
+  for (let i = 1; i < N; i += 3) {
+    for (let j = 1; j < N; j += 3) {
+      errorStems.push({
+        approx: [coords[i], coords[j], approxGrid[i][j]],
+        target: [coords[i], coords[j], targetGrid[i][j]],
+      });
+    }
+  }
+
+  return {
+    approxFaces,
+    targetContours,
+    errorStems,
+    energyPct: (keptEnergy / Math.max(1e-12, totalEnergy)) * 100,
+    rmse: Math.sqrt(errSq / (N * N)),
+    maxErr,
+    keepK: K,
+    target,
+    basis,
   };
 }

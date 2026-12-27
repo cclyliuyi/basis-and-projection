@@ -397,7 +397,7 @@ export default function App() {
             aria-current={mode === 'lab-3d' ? 'page' : undefined}
             onClick={() => switchMode('lab-3d')}
           >
-            <Box size={14} /> 3D 空间几何实验室（9 组可旋转）
+            <Box size={14} /> 3D 空间几何实验室（12 组可旋转）
           </button>
         </div>
 

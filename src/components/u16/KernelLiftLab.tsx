@@ -182,15 +182,18 @@ export const KernelLiftLab: React.FC = () => {
           <div className="canvas-frame">
             <canvas
               ref={liftCanvasRef}
-              style={{ cursor: 'grab' }}
-              onMouseDown={(e) => { dragging.current = { x: e.clientX, y: e.clientY, yaw, pitch }; }}
-              onMouseMove={(e) => {
+              style={{ cursor: 'grab', touchAction: 'none' }}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                dragging.current = { x: e.clientX, y: e.clientY, yaw, pitch };
+              }}
+              onPointerMove={(e) => {
                 if (!dragging.current) return;
-                setYaw(dragging.current.yaw + (e.clientX - dragging.current.x) * 0.01);
+                setYaw(dragging.current.yaw - (e.clientX - dragging.current.x) * 0.01);
                 setPitch(Math.max(-0.2, Math.min(1.3, dragging.current.pitch + (e.clientY - dragging.current.y) * 0.01)));
               }}
-              onMouseUp={() => { dragging.current = null; }}
-              onMouseLeave={() => { dragging.current = null; }}
+              onPointerUp={() => { dragging.current = null; }}
+              onPointerCancel={() => { dragging.current = null; }}
             />
           </div>
           <div className="canvas-frame">
