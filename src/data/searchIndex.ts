@@ -196,6 +196,14 @@ export function buildSearchCatalog(): SearchHit[] {
       target: { mode: 'ai-lab' },
     },
     {
+      id: 'GL-LAB3D',
+      category: '全局超级实验',
+      title: '🧊 3D 空间几何实验室（9 组可旋转立体模型）',
+      subtitle: '正交投影/GS、傅里叶复螺旋、Bessel 鼓面、球谐花瓣、SVD 椭球、时频模糊山丘、升维核、病态损失峡谷、L¹ 八面体 vs L² 球',
+      keywords: '3D 3D实验室 立体 旋转 正交投影 Gram-Schmidt 傅里叶螺旋 鼓面 驻波 Bessel 球谐花瓣 SVD 椭球 模糊函数 Chirp 雷达 抛物面 马鞍面 升维核 损失地形 梯度下降 条件数 白化 八面体 压缩感知',
+      target: { mode: 'lab-3d' },
+    },
+    {
       id: 'GL-PLAYBOOK',
       category: '全局超级实验',
       title: '🧭 陌生系统五步解剖协议 & AI Skill 导出中心',

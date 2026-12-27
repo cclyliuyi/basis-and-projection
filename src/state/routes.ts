@@ -5,7 +5,7 @@ import {
   type GuideStepId, type QuestionGuide,
 } from '../data/questionGuides';
 
-const TOOLS = ['cards', 'playbook', 'graph', 'theater', 'ai-lab', 'notebook'] as const;
+const TOOLS = ['cards', 'playbook', 'graph', 'theater', 'ai-lab', 'lab-3d', 'notebook'] as const;
 export type ToolMode = typeof TOOLS[number];
 export type StudyRoute =
   | { mode: 'reader'; chapterId: string; anchorId: string | null }

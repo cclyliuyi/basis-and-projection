@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  Box,
   Brain,
   CircleHelp,
   Compass,
@@ -26,7 +27,7 @@ import { useContainerWidth } from '../viz/useContainerWidth';
 export interface U00PrefaceChapterProps {
   onNavigateChapter: (id: string) => void;
   onNavigateAnchor: (chapterId: string, anchorId: string) => void;
-  onSwitchMode: (mode: 'cards' | 'playbook' | 'graph' | 'theater' | 'ai-lab') => void;
+  onSwitchMode: (mode: 'cards' | 'playbook' | 'graph' | 'theater' | 'ai-lab' | 'lab-3d') => void;
 }
 
 type LensMode = 'time' | 'fourier' | 'wavelet' | 'sparse';
@@ -294,7 +295,7 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
       <section className="preface-start-box" aria-label="如何开始阅读">
         <div className="preface-start-head">
           <strong>不知从哪点起？先看左侧目录结构</strong>
-          <span>左侧自上而下是「序言导读」「五幕问题导学」「U01–U20 正文」「★ 进阶实验」，上方是 6 个全局工具与搜索（Ctrl+K）。</span>
+          <span>左侧自上而下是「序言导读」「五幕问题导学」「U01–U20 正文」「★ 进阶实验」，上方是 7 个全局工具与搜索（Ctrl+K）。</span>
         </div>
         <div className="preface-start-grid">
           <div className="preface-start-card" style={{ borderTopColor: '#0f766e' }}>
@@ -342,6 +343,9 @@ export const U00PrefaceChapter: React.FC<U00PrefaceChapterProps> = ({
               </button>
               <button type="button" className="lab-btn" onClick={() => onSwitchMode('ai-lab')}>
                 <Brain size={14} /> AI 架构几何透视
+              </button>
+              <button type="button" className="lab-btn" onClick={() => onSwitchMode('lab-3d')}>
+                <Box size={14} /> 3D 空间几何实验室
               </button>
             </div>
           </div>

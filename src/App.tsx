@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Brain, Check, ChevronRight, CircleHelp, Compass, Layers, Link2, Menu, Network, NotebookPen, Search, X, Zap } from 'lucide-react';
+import { ArrowLeft, Box, Brain, Check, ChevronRight, CircleHelp, Compass, Layers, Link2, Menu, Network, NotebookPen, Search, X, Zap } from 'lucide-react';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { BasisCardsView } from './components/GlobalViews/BasisCardsView';
 import { ChapterRoadmapPlaceholder } from './components/GlobalViews/ChapterRoadmapPlaceholder';
@@ -41,10 +41,13 @@ const CrossDomainTheaterView = React.lazy(() =>
 const AiGeometrySuperLabView = React.lazy(() =>
   import('./components/GlobalViews/AiGeometrySuperLabView').then((m) => ({ default: m.AiGeometrySuperLabView })),
 );
+const SpatialLab3DView = React.lazy(() =>
+  import('./components/GlobalViews/SpatialLab3DView').then((m) => ({ default: m.SpatialLab3DView })),
+);
 
 const TOOL_TITLES: Record<ToolMode, string> = {
   cards: '基函数身份证', playbook: '五步方法论', theater: '跨学科共基震撼馆',
-  'ai-lab': 'AI 架构几何透视', graph: '同构图谱', notebook: '我的手记',
+  'ai-lab': 'AI 架构几何透视', 'lab-3d': '3D 空间几何实验室', graph: '同构图谱', notebook: '我的手记',
 };
 
 function currentLocation(): { route: StudyRoute; fromStep: StepId | null } {
@@ -388,6 +391,14 @@ export default function App() {
           >
             <Brain size={14} /> AI 架构几何透视（CNN·GNN·TF）
           </button>
+          <button
+            type="button"
+            className={`mode-btn lab3d-mode-btn ${mode === 'lab-3d' ? 'active' : ''}`}
+            aria-current={mode === 'lab-3d' ? 'page' : undefined}
+            onClick={() => switchMode('lab-3d')}
+          >
+            <Box size={14} /> 3D 空间几何实验室（9 组可旋转）
+          </button>
         </div>
 
         <nav className="sidebar-scroll" ref={sidebarNav} aria-label="五幕导学与正文目录">
@@ -536,6 +547,10 @@ export default function App() {
           ) : mode === 'ai-lab' ? (
             <Suspense fallback={<div className="prose" style={{ padding: '48px 0', color: 'var(--text-muted)' }}>正在打开 AI 架构几何透视实验室…</div>}>
               <AiGeometrySuperLabView onNavigateChapter={navigateChapter} />
+            </Suspense>
+          ) : mode === 'lab-3d' ? (
+            <Suspense fallback={<div className="prose" style={{ padding: '48px 0', color: 'var(--text-muted)' }}>正在打开 3D 空间几何实验室…</div>}>
+              <SpatialLab3DView onNavigateChapter={navigateChapter} />
             </Suspense>
           ) : (
             <IsomorphismGraphView onNavigateChapter={navigateChapter} onOpenTheater={() => switchMode('theater')} />

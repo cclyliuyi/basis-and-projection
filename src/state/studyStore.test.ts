@@ -20,6 +20,7 @@ describe('studyStore hash routing & card unlocking', () => {
     expect(parseHashRoute('#/ai-lab').mode).toBe('ai-lab');
     expect(parseHashRoute('#/playbook').mode).toBe('playbook');
     expect(parseHashRoute('#/theater').mode).toBe('theater');
+    expect(parseHashRoute('#/lab-3d').mode).toBe('lab-3d');
     expect(parseHashRoute('#/mode/cards').mode).toBe('cards');
   });
 

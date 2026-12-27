@@ -205,6 +205,34 @@ button, select, input {
   border-color: transparent;
 }
 
+.mode-btn.lab3d-mode-btn {
+  grid-column: 1 / -1;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.08), rgba(217, 119, 6, 0.12));
+  border-color: rgba(217, 119, 6, 0.36);
+  color: #9a3412;
+  font-weight: 700;
+}
+
+.mode-btn.lab3d-mode-btn:hover {
+  background: linear-gradient(135deg, rgba(30, 58, 138, 0.14), rgba(217, 119, 6, 0.2));
+  color: #7c2d12;
+}
+
+.mode-btn.lab3d-mode-btn.active {
+  background: linear-gradient(135deg, #1e3a8a, #d97706);
+  color: #fff;
+  border-color: transparent;
+}
+
+.canvas-3d-frame {
+  background: #080e1a;
+  border: 1px solid #1e293b;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  touch-action: none;
+}
+
 .ai-stage-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
