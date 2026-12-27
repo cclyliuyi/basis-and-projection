@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LAB3D_GUIDES, LAB3D_THEMES } from '../data/lab3dGuides';
 import { vDot } from '../viz/canvas3d';
 import {
   BESSEL_ZEROS,
@@ -142,5 +143,21 @@ describe('lab3d pure-TS 3D geometry & physics engines', () => {
       expect(b.rmse).toBeLessThan(a.rmse);
       expect(c.rmse).toBeLessThan(b.rmse);
     }
+  });
+
+  it('lab3dGuides covers all 12 3D scenes with complete explanations and unique themes', () => {
+    const ids = Object.keys(LAB3D_GUIDES);
+    expect(ids.length).toBe(12);
+    for (const id of ids) {
+      const g = LAB3D_GUIDES[id as keyof typeof LAB3D_GUIDES];
+      expect(g.headline.length).toBeGreaterThan(8);
+      expect(g.whatYouSee.length).toBeGreaterThanOrEqual(3);
+      expect(g.trySteps.length).toBeGreaterThanOrEqual(3);
+      expect(g.corePrinciple.length).toBeGreaterThan(20);
+      expect(g.realWorld.length).toBeGreaterThan(10);
+    }
+    const themed = LAB3D_THEMES.flatMap((t) => t.ids);
+    expect(themed.length).toBe(12);
+    expect(new Set(themed).size).toBe(12);
   });
 });

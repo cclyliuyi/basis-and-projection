@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Box, Grid3x3, Pause, Play, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { LAB3D_GUIDES, LAB3D_THEMES, type Lab3DId } from '../../data/lab3dGuides';
 import {
   computeAmbiguitySurface3D,
   computeFourierHelix3D,
@@ -35,20 +36,6 @@ import { MathTex } from '../MathTex';
 interface SpatialLab3DViewProps {
   onNavigateChapter: (id: string) => void;
 }
-
-type Lab3DId =
-  | 'proj'
-  | 'helix'
-  | 'membrane'
-  | 'sh3d'
-  | 'svd'
-  | 'ambiguity'
-  | 'kernel'
-  | 'landscape'
-  | 'l1l2'
-  | 'pocs'
-  | 'power'
-  | 'surfapprox';
 
 interface LabTabMeta {
   id: Lab3DId;
@@ -186,6 +173,7 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
 
   const safeShM = Math.max(-shL, Math.min(shL, shM));
   const activeMeta = LAB_TABS.find((t) => t.id === active) ?? LAB_TABS[0];
+  const activeGuide = LAB3D_GUIDES[active];
 
   const switchTab = (next: Lab3DId) => {
     const meta = LAB_TABS.find((t) => t.id === next) ?? LAB_TABS[0];
@@ -194,6 +182,11 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
     setPitch(meta.defaultPitch);
     setZoomScale(1.0);
     setAutoSpin(next !== 'helix' && next !== 'landscape' && next !== 'pocs');
+  };
+
+  const jumpToLab = (next: Lab3DId) => {
+    switchTab(next);
+    wrapRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   // 按需驱动动画循环
@@ -1086,8 +1079,80 @@ export const SpatialLab3DView: React.FC<SpatialLab3DViewProps> = ({ onNavigateCh
           {active === 'surfapprox' && (
             <div className="shock-callout" style={{ marginTop: 12 }}><strong>迭代收敛真相：</strong>每一次加一项基函数，都是把当前曲面往下一个正交方向再做一次投影。<strong>切换到「悬崖台地」分别比较 DCT 与 Haar</strong>：2D 余弦 DCT 在平滑坡面上极省系数，但在圆形悬崖边会出现 3D Gibbs 振铃波纹；而局部化的 2D Haar 小波则用阶梯方块迅速贴合陡峭边缘！</div>
           )}
+
+          <section className="lab3d-guide" aria-label="本实验详细说明">
+            <div className="lab3d-guide-head">
+              <span className="lab3d-guide-tag">看懂当前实验 · {activeMeta.label}</span>
+              <h5>{activeGuide.headline}</h5>
+            </div>
+            <div className="lab3d-guide-grid">
+              <div className="lab3d-guide-box">
+                <h6>画面里每样东西是什么？</h6>
+                <ul className="lab3d-guide-list">
+                  {activeGuide.whatYouSee.map((w) => (
+                    <li key={w.item}><strong>{w.item}：</strong>{w.meaning}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="lab3d-guide-box">
+                <h6>推荐这样动手试（3 步）</h6>
+                <ol className="lab3d-guide-steps">
+                  {activeGuide.trySteps.map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+              <div className="lab3d-guide-box">
+                <h6>这背后到底讲了什么道理？</h6>
+                <p>{activeGuide.corePrinciple}</p>
+              </div>
+              <div className="lab3d-guide-box">
+                <h6>现实工程与 AI 哪里用到了它？</h6>
+                <p>{activeGuide.realWorld}</p>
+                <div className="lab3d-guide-chapters">
+                  {activeMeta.chapters.map((cid) => (
+                    <button key={cid} type="button" className="lab-btn" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => onNavigateChapter(cid)}>
+                      去正文精读 {cid} <ArrowRight size={12} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
+
+      <section className="lab3d-overview" aria-label="12 组 3D 实验总览说明">
+        <h3>这 12 组 3D 实验合在一起想讲什么？</h3>
+        <p>
+          很多时候“看不懂数学”，只是因为二维纸面把最关键的垂直关系、相位旋转和收敛轨迹压扁了。
+          这 12 个场景按《基与投影》的主线排成四组，你可以先看自己最困惑的那一块，再点击任意按钮直接跳到上方舞台旋转观察：
+        </p>
+        <div className="lab3d-overview-grid">
+          {LAB3D_THEMES.map((group) => (
+            <div className="lab3d-overview-card" key={group.title}>
+              <h4>{group.title}</h4>
+              <p>{group.subtitle}</p>
+              <div className="lab3d-overview-pills">
+                {group.ids.map((id) => {
+                  const meta = LAB_TABS.find((t) => t.id === id)!;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`lab-btn ${active === id ? 'primary' : ''}`}
+                      style={{ padding: '4px 10px', fontSize: 12 }}
+                      onClick={() => jumpToLab(id)}
+                    >
+                      {meta.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 };
